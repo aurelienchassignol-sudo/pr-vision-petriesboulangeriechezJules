@@ -398,7 +398,14 @@
       <!-- Category Sub-navigation Floating Pills -->
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div id="categoryPillsContainer" class="flex flex-wrap items-center gap-1.5 p-1.5 bg-white/80 backdrop-blur rounded-2xl border border-slate-200 shadow-sm"></div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="openQuickAddProductModal()" id="btnQuickAddProduct" class="px-3 py-1.5 rounded-xl bg-wheat-600 hover:bg-wheat-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
+            <i class="ph-bold ph-plus-circle text-sm"></i> <span id="btnQuickAddProductLabel">+ Ajouter Pâtisserie / Produit</span>
+          </button>
+          <label class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold cursor-pointer flex items-center gap-1.5 transition" title="Importer un fichier Export-produits.xlsx ou .csv">
+            <i class="ph-bold ph-file-xls text-sm"></i> <span class="hidden sm:inline">Importer .xlsx</span>
+            <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="importProductsFromExcel(this.files[0]); this.value='';">
+          </label>
           <div class="relative">
             <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
             <input id="searchProductInput" oninput="renderForecastTable()" type="text" placeholder="Filtrer un produit..." class="pl-8 pr-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs outline-none focus:border-wheat-500">
@@ -839,6 +846,69 @@
     </div>
   </div>
 
+  <!-- Quick Add Product / Pâtisserie Modal -->
+  <div id="quickAddProductModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm no-print">
+    <div class="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-wheat-200">
+      <div class="p-5 bg-gradient-to-r from-wheat-900 to-slate-900 text-white flex items-center justify-between">
+        <div>
+          <div class="text-[10px] font-bold uppercase tracking-wider text-wheat-300">Catalogue Chez Jules • Synchronisation 9 Boutiques</div>
+          <h4 class="font-display font-bold text-lg">Ajouter un produit (Pâtisserie, Boulangerie, Snacking...)</h4>
+        </div>
+        <button onclick="closeQuickAddProductModal()" class="p-2 rounded-xl hover:bg-white/10 text-slate-300 hover:text-white">
+          <i class="ph-bold ph-x text-lg"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-3.5 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <div class="sm:col-span-8">
+            <label class="block font-bold uppercase text-[10px] text-slate-500 mb-1">Nom du produit *</label>
+            <input id="qaProdName" type="text" placeholder="Ex: Tartelette Pistache Framboise" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold text-sm outline-none focus:border-wheat-600">
+          </div>
+          <div class="sm:col-span-4">
+            <label class="block font-bold uppercase text-[10px] text-slate-500 mb-1">Prix TTC (€) *</label>
+            <input id="qaProdPrice" type="number" step="0.05" value="3.90" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold text-sm text-right outline-none focus:border-wheat-600">
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold uppercase text-[10px] text-slate-500 mb-1">Onglet / Gamme</label>
+            <select id="qaProdCategory" onchange="toggleQaPetrieFields()" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-slate-50 outline-none"></select>
+          </div>
+          <div>
+            <label class="block font-bold uppercase text-[10px] text-slate-500 mb-1">Pétrie fournil (optionnel)</label>
+            <select id="qaProdPetrie" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold bg-slate-50 outline-none"></select>
+          </div>
+        </div>
+        <div id="qaDoughRow" class="grid grid-cols-2 gap-3 hidden">
+          <div>
+            <label class="block font-bold uppercase text-[10px] text-slate-500 mb-1">Poids pâte crue (g)</label>
+            <input id="qaProdDoughG" type="number" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold">
+          </div>
+          <div>
+            <label class="block font-bold uppercase text-[10px] text-slate-500 mb-1">Incorporation (g)</label>
+            <input id="qaProdIncorpoG" type="number" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3 pt-1">
+          <div>
+            <label class="block font-bold uppercase text-[10px] text-slate-500 mb-1">Prévision par défaut Lun–Ven</label>
+            <input id="qaProdDefWeek" type="number" min="0" value="8" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold">
+          </div>
+          <div>
+            <label class="block font-bold uppercase text-[10px] text-slate-500 mb-1">Prévision par défaut Sam–Dim</label>
+            <input id="qaProdDefWknd" type="number" min="0" value="12" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold">
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeQuickAddProductModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">Annuler</button>
+          <button type="button" onclick="submitQuickAddProduct()" class="px-5 py-2 rounded-xl bg-wheat-600 hover:bg-wheat-700 text-white font-bold shadow-sm flex items-center gap-1.5">
+            <i class="ph-bold ph-check"></i> Ajouter au catalogue
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Product Photo & Fiche Modal -->
   <div id="productPhotoModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm no-print">
     <div class="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-wheat-200">
@@ -915,7 +985,7 @@
       brotteaux: { id: 'brotteaux', name: 'Brotteaux', pin: '2026', compRatio: 0.19, closedDays: [], profile: 'Bureaux & gare, sandwichs, viennoiseries et traditions' },
       beynost: { id: 'beynost', name: 'Beynost', pin: '2026', compRatio: 0.16, closedDays: [], profile: 'Panier moyen élevé (~9,68€), grosses pièces, lots & couronnes' },
       berthelot: { id: 'berthelot', name: 'Berthelot', pin: '2026', compRatio: 0.18, closedDays: [], profile: 'Flux étudiant & résidentiel, fort lundi-vendredi' },
-      saintpaul: { id: 'saintpaul', name: 'Saint-Paul', pin: '2026', compRatio: 0.18, closedDays: [], needsTbbImport: true, profile: 'Boutique historique Lyon 5e (TBB à importer)' }
+      saintpaul: { id: 'saintpaul', name: 'Saint-Paul', pin: '2026', compRatio: 0.18, closedDays: [], profile: 'Boutique historique Lyon 5e' }
     };
 
     const INITIAL_PETRIES = {
@@ -1286,12 +1356,47 @@
       { id: 'croque_monsieur', name: 'Croque-Monsieur', category: 'traiteur', priceTTC: 4.50, active: true, breadLink: { targetProductId: 'pain_de_mie', ratio: 0.25, roundUp: true, label: '4 croques = 1 Pain de mie Viennois (300g)' }, defaultWeek: [8, 8, 8, 8, 8, 8, 4] },
       { id: 'quiche_part', name: 'Quiches & Tartes salées (part)', category: 'traiteur', priceTTC: 4.40, active: true, breadLink: null, defaultWeek: [14, 14, 14, 14, 16, 12, 10] },
 
-      // --- PÂTISSERIE ---
-      { id: 'flan_patissier', name: 'Flan Pâtissier Vanille', category: 'patisserie', priceTTC: 3.40, active: true, defaultWeek: [14, 14, 14, 14, 18, 20, 20] },
-      { id: 'eclair_choco_cafe', name: 'Éclair Chocolat / Café', category: 'patisserie', priceTTC: 3.50, active: true, defaultWeek: [14, 14, 16, 14, 18, 22, 24] },
-      { id: 'tartelette_fruits', name: 'Tartelette Citron / Fruits / Praline', category: 'patisserie', priceTTC: 3.90, active: true, defaultWeek: [16, 16, 16, 16, 20, 26, 28] },
-      { id: 'cookie_brownie', name: 'Cookies & Brownies Gourmands', category: 'patisserie', priceTTC: 2.70, active: true, defaultWeek: [20, 20, 22, 20, 24, 24, 18] },
-      { id: 'entremets_6p', name: 'Entremets Partage 6 pers.', category: 'patisserie', priceTTC: 24.90, active: true, defaultWeek: [1, 1, 1, 1, 3, 5, 7] }
+      // --- GAMME COMPLÈTE PÂTISSERIE CHEZ JULES (Individuelles, Tartelettes, Snacking sucré & Partage) ---
+      { id: 'flan_patissier', name: 'Flan Pâtissier Vanille', category: 'patisserie', priceTTC: 3.40, active: true, defaultWeek: [14, 14, 14, 14, 18, 22, 22] },
+      { id: 'flan_marbre_choco', name: 'Flan Chocolat / Praliné', category: 'patisserie', priceTTC: 3.60, active: true, defaultWeek: [6, 6, 6, 6, 8, 10, 10] },
+      { id: 'eclair_choco', name: 'Éclair Chocolat', category: 'patisserie', priceTTC: 3.50, active: true, defaultWeek: [10, 10, 12, 10, 14, 18, 20] },
+      { id: 'eclair_cafe', name: 'Éclair Café', category: 'patisserie', priceTTC: 3.50, active: true, defaultWeek: [8, 8, 8, 8, 10, 14, 14] },
+      { id: 'eclair_vanille', name: 'Éclair Vanille / Caramel', category: 'patisserie', priceTTC: 3.50, active: true, defaultWeek: [6, 6, 6, 6, 8, 10, 12] },
+      { id: 'religieuse_choco', name: 'Religieuse Chocolat', category: 'patisserie', priceTTC: 4.10, active: true, defaultWeek: [4, 4, 4, 4, 6, 8, 10] },
+      { id: 'religieuse_cafe', name: 'Religieuse Café', category: 'patisserie', priceTTC: 4.10, active: true, defaultWeek: [4, 4, 4, 4, 6, 8, 8] },
+      { id: 'millefeuille_trad', name: 'Millefeuille Tradition', category: 'patisserie', priceTTC: 4.10, active: true, defaultWeek: [6, 6, 8, 6, 10, 14, 16] },
+      { id: 'paris_brest', name: 'Paris-Brest Praliné', category: 'patisserie', priceTTC: 4.30, active: true, defaultWeek: [4, 4, 6, 4, 8, 12, 14] },
+      { id: 'tartelette_citron', name: 'Tartelette Citron', category: 'patisserie', priceTTC: 3.90, active: true, defaultWeek: [8, 8, 8, 8, 10, 14, 14] },
+      { id: 'tartelette_citron_mer', name: 'Tartelette Citron Meringuée', category: 'patisserie', priceTTC: 4.10, active: true, defaultWeek: [6, 6, 6, 6, 8, 12, 12] },
+      { id: 'tartelette_praline', name: 'Tartelette Praline Rouge', category: 'patisserie', priceTTC: 3.80, active: true, defaultWeek: [8, 8, 8, 8, 10, 14, 16] },
+      { id: 'tartelette_framboise', name: 'Tartelette Framboise', category: 'patisserie', priceTTC: 4.40, active: true, defaultWeek: [6, 6, 8, 6, 10, 14, 16] },
+      { id: 'tartelette_fraise', name: 'Tartelette Fraise / Fruits Rouges', category: 'patisserie', priceTTC: 4.30, active: true, defaultWeek: [6, 6, 6, 6, 8, 12, 14] },
+      { id: 'tartelette_choco', name: 'Tartelette Chocolat', category: 'patisserie', priceTTC: 3.90, active: true, defaultWeek: [6, 6, 6, 6, 8, 10, 10] },
+      { id: 'tartelette_pomme', name: 'Tartelette Pomme', category: 'patisserie', priceTTC: 3.50, active: true, defaultWeek: [6, 6, 6, 6, 8, 10, 10] },
+      { id: 'tartelette_noix_pecan', name: 'Tartelette Noix / Pécan Caramel', category: 'patisserie', priceTTC: 4.10, active: true, defaultWeek: [4, 4, 4, 4, 6, 8, 8] },
+      { id: 'baba_rhum', name: 'Baba au Rhum Chantilly', category: 'patisserie', priceTTC: 4.40, active: true, defaultWeek: [3, 3, 4, 3, 6, 8, 10] },
+      { id: 'royal_indiv', name: 'Royal Chocolat Individuel', category: 'patisserie', priceTTC: 4.40, active: true, defaultWeek: [6, 6, 6, 6, 8, 12, 14] },
+      { id: 'trois_choco_indiv', name: 'Trois Chocolats Individuel', category: 'patisserie', priceTTC: 4.40, active: true, defaultWeek: [4, 4, 4, 4, 6, 10, 12] },
+      { id: 'framboisier_indiv', name: 'Framboisier / Opéra Individuel', category: 'patisserie', priceTTC: 4.50, active: true, defaultWeek: [4, 4, 4, 4, 6, 10, 12] },
+      { id: 'tropezienne_indiv', name: 'Tropézienne Individuelle', category: 'patisserie', priceTTC: 3.90, active: true, defaultWeek: [4, 4, 4, 4, 6, 8, 8] },
+      { id: 'chou_craquelin', name: 'Chou Craquelin Vanille / Chantilly', category: 'patisserie', priceTTC: 3.30, active: true, defaultWeek: [6, 6, 8, 6, 8, 12, 12] },
+      { id: 'cookie_choco', name: 'Cookie Pépites Chocolat', category: 'patisserie', priceTTC: 2.70, active: true, defaultWeek: [16, 16, 18, 16, 20, 20, 14] },
+      { id: 'cookie_praline_3choco', name: 'Cookie 3 Chocolats / Praline', category: 'patisserie', priceTTC: 2.80, active: true, defaultWeek: [10, 10, 12, 10, 14, 14, 10] },
+      { id: 'brownie_pecan', name: 'Brownie Chocolat Noix de Pécan', category: 'patisserie', priceTTC: 2.90, active: true, defaultWeek: [10, 10, 12, 10, 14, 14, 10] },
+      { id: 'brookie_gourmand', name: 'Brookie Gourmand', category: 'patisserie', priceTTC: 3.10, active: true, defaultWeek: [8, 8, 8, 8, 10, 10, 8] },
+      { id: 'muffin_gourmand', name: 'Muffin Chocolat / Myrtille', category: 'patisserie', priceTTC: 2.90, active: true, defaultWeek: [8, 8, 10, 8, 10, 10, 8] },
+      { id: 'cannele_bordelais', name: 'Cannelé Bordelais', category: 'patisserie', priceTTC: 2.40, active: true, defaultWeek: [10, 10, 12, 10, 14, 16, 14] },
+      { id: 'financier_amande', name: 'Financier Amande / Pistache', category: 'patisserie', priceTTC: 2.30, active: true, defaultWeek: [8, 8, 8, 8, 10, 10, 8] },
+      { id: 'moelleux_choco', name: 'Moelleux / Fondant Chocolat', category: 'patisserie', priceTTC: 3.20, active: true, defaultWeek: [6, 6, 6, 6, 8, 10, 10] },
+      { id: 'beignet_fourre', name: 'Beignet Fourré (Choco / Pomme / Framboise)', category: 'patisserie', priceTTC: 2.50, active: true, defaultWeek: [10, 10, 12, 10, 14, 14, 12] },
+      { id: 'macaron_piece', name: 'Macaron Artisanal (pièce)', category: 'patisserie', priceTTC: 1.90, active: true, defaultWeek: [12, 12, 12, 12, 18, 24, 24] },
+      { id: 'cake_voyage', name: 'Cake Citron / Marbré', category: 'patisserie', priceTTC: 8.90, active: true, defaultWeek: [2, 2, 2, 2, 3, 4, 4] },
+      { id: 'tarte_praline_6p', name: 'Tarte Praline à partager (4/6 pers.)', category: 'patisserie', priceTTC: 16.90, active: true, defaultWeek: [1, 1, 2, 1, 3, 5, 6] },
+      { id: 'tarte_pomme_6p', name: 'Tarte aux Pommes à partager (4/6 pers.)', category: 'patisserie', priceTTC: 15.90, active: true, defaultWeek: [1, 1, 1, 1, 2, 4, 5] },
+      { id: 'tarte_citron_6p', name: 'Tarte Citron Meringuée (6 pers.)', category: 'patisserie', priceTTC: 19.90, active: true, defaultWeek: [0, 0, 1, 0, 2, 4, 5] },
+      { id: 'tarte_fruits_6p', name: 'Tarte Fruits de Saison (6 pers.)', category: 'patisserie', priceTTC: 21.90, active: true, defaultWeek: [0, 0, 1, 0, 2, 4, 6] },
+      { id: 'entremets_6p', name: 'Entremets Royal / 3 Chocolats (6 pers.)', category: 'patisserie', priceTTC: 24.90, active: true, defaultWeek: [1, 1, 1, 1, 3, 5, 7] },
+      { id: 'entremets_fruits_6p', name: 'Entremets Framboisier / Fruits (6 pers.)', category: 'patisserie', priceTTC: 25.90, active: true, defaultWeek: [0, 0, 1, 0, 2, 4, 6] }
     ];
 
     const INITIAL_TBB_OBJECTIVES = {
@@ -1378,7 +1483,7 @@
     } catch (e) {}
 
     let appState = {
-      schemaVersion: 7,
+      schemaVersion: 8,
       config: {
         adminEmail: 'aurelien.chassignol@boulangeriechezjules.fr',
         adminPass: 'jules2026',
@@ -1410,10 +1515,15 @@
       tbb: buildDefaultTbbStoreMap(),
       forecasts: {},
       julvisMemory: {
+        global_admin: [
+          'En mode Admin, toujours analyser et piloter les 9 boutiques sans se limiter à la boutique affichée.',
+          'Garantir les 4 mélanges BioBise (Sportif, Noix, Figue, Olive) sur toutes les feuilles de pétries.'
+        ],
         caluire: ['Fort flux week-end sur Gaspard, Sportif et Traditions.', 'Prévoir les Burgers Resto du lundi au vendredi.'],
         villefranche: ['Boutique fermée samedi et dimanche : couper le levain du vendredi soir en conséquence.'],
         jaures: ['Gros pic snacking midi : sécuriser les pains sandwichs nature et sésame.'],
-        beynost: ['Panier moyen élevé (~9,68€) : privilégier grosses pièces, couronnes et pains au poids.']
+        beynost: ['Panier moyen élevé (~9,68€) : privilégier grosses pièces, couronnes et pains au poids.'],
+        saintpaul: ['Boutique Saint-Paul Lyon 5e : forte demande pâtisserie individuelle et snacking.']
       },
       auditLogs: [
         { id: 'init1', ts: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }), store: 'Système', user: 'Julvis v4.0', action: 'Initialisation des 14 pétries Caluire, mélanges BioBise & Objectifs TBB Décembre 2026' }
@@ -1494,7 +1604,18 @@
       if (!stateObj.subRecipes || !stateObj.subRecipes.melange_sportif) {
         stateObj.subRecipes = { ...(stateObj.subRecipes || {}), ...JSON.parse(JSON.stringify(INITIAL_SUB_RECIPES)) };
       }
-      if (!stateObj.schemaVersion || stateObj.schemaVersion < 7) {
+      if (!stateObj.julvisMemory) stateObj.julvisMemory = {};
+      if (!Array.isArray(stateObj.julvisMemory.global_admin)) {
+        stateObj.julvisMemory.global_admin = [
+          'En mode Admin, toujours analyser et piloter les 9 boutiques sans se limiter à la boutique affichée.'
+        ];
+      }
+      // Toujours nettoyer le libellé Saint-Paul (sans mention TBB à imp.)
+      if (stateObj.stores && stateObj.stores.saintpaul) {
+        stateObj.stores.saintpaul.name = 'Saint-Paul';
+        delete stateObj.stores.saintpaul.needsTbbImport;
+      }
+      if (!stateObj.schemaVersion || stateObj.schemaVersion < 8) {
         Object.keys(INITIAL_PETRIES).forEach(pid => {
           if (stateObj.petries && stateObj.petries[pid]) {
             stateObj.petries[pid].kneading = INITIAL_PETRIES[pid].kneading;
@@ -1507,11 +1628,28 @@
         });
 
         if (!Array.isArray(stateObj.products)) stateObj.products = [];
-        const existingIds = new Set(stateObj.products.map(p => p.id));
+        // Remplace les 3 anciens intitulés pâtisserie génériques regroupés par les vraies fiches détaillées Chez Jules
+        const obsoleteGroupedIds = new Set(['eclair_choco_cafe', 'tartelette_fruits', 'cookie_brownie']);
+        stateObj.products = stateObj.products.filter(p => !obsoleteGroupedIds.has(p.id));
 
+        const existingIds = new Set(stateObj.products.map(p => p.id));
         INITIAL_PRODUCTS.forEach(initProd => {
           if (!existingIds.has(initProd.id)) {
             stateObj.products.push(JSON.parse(JSON.stringify(initProd)));
+            // Initialise aussi les prévisions par défaut sur chaque boutique existante
+            if (stateObj.forecasts) {
+              Object.keys(stateObj.stores || INITIAL_STORES).forEach(stId => {
+                if (!stateObj.forecasts[stId]) return;
+                const closed = stateObj.stores?.[stId]?.closedDays || [];
+                Object.keys(WEEKS_CALENDAR).forEach(wk => {
+                  if (!stateObj.forecasts[stId][wk]) stateObj.forecasts[stId][wk] = {};
+                  const weekObjs = INITIAL_TBB_OBJECTIVES[stId]?.[wk] || [3000, 3000, 3000, 3000, 3000, 3000, 3000];
+                  stateObj.forecasts[stId][wk][initProd.id] = (initProd.defaultWeek || [0,0,0,0,0,0,0]).map((v, dIdx) =>
+                    (closed.includes(dIdx) || weekObjs[dIdx] === 0) ? 0 : v
+                  );
+                });
+              });
+            }
           } else {
             const found = stateObj.products.find(p => p.id === initProd.id);
             if (found) {
@@ -1533,7 +1671,7 @@
             }
           }
         });
-        stateObj.schemaVersion = 7;
+        stateObj.schemaVersion = 8;
       }
       return stateObj;
     }
@@ -2187,6 +2325,10 @@
         }
         appState.tbb[storeId][d].pertes = Number(grouped[d].pertes) || 0;
         appState.tbb[storeId][d].note = grouped[d].note || '';
+        // Apprentissage automatique Julvis sur les notes terrain et écarts significatifs
+        if (typeof window.julvisLearnFromRealisedDay === 'function') {
+          window.julvisLearnFromRealisedDay(storeId, d, appState.tbb[storeId][d]);
+        }
       });
       const stillMissing = getMissingCaDatesForStore(storeId);
       if (session.role === 'store' && stillMissing.length > 0) {
@@ -2270,7 +2412,7 @@
         if (session.role === 'admin') {
           storeSel.disabled = false;
           storeSel.innerHTML = Object.values(appState.stores).map(s =>
-            `<option value="${s.id}" ${s.id === session.activeStore ? 'selected' : ''}>${s.name}${s.needsTbbImport ? ' (TBB à imp.)' : ''}</option>`
+            `<option value="${s.id}" ${s.id === session.activeStore ? 'selected' : ''}>${s.name}</option>`
           ).join('');
         } else {
           const st = appState.stores[session.activeStore];
@@ -2377,11 +2519,20 @@
       }).join('');
 
       const hint = document.getElementById('categoryContextHint');
+      const addLbl = document.getElementById('btnQuickAddProductLabel');
+      if (addLbl) {
+        const activeCatObj = appState.categories.find(c => c.id === session.activeCategory);
+        addLbl.textContent = session.activeCategory === 'patisserie'
+          ? '+ Ajouter une Pâtisserie'
+          : `+ Ajouter (${activeCatObj?.name.split(' ')[0] || 'Produit'})`;
+      }
       if (hint) {
         if (session.activeCategory === 'traiteur') {
           hint.innerHTML = `<div class="flex items-center gap-2"><i class="ph-fill ph-link text-wheat-700 text-base"></i><span><strong>Cascade Automatique Traiteur → Boulangerie → Pétries :</strong> chaque sandwich saisi ici ajoute automatiquement les pains nécessaires dans vos pétries du fournil !</span></div>`;
         } else if (session.activeCategory === 'viennoiserie') {
           hint.innerHTML = `<div class="flex items-center gap-2"><i class="ph-fill ph-squares-four text-wheat-700 text-base"></i><span><strong>Saisie flexible Unités ou Plaques :</strong> saisissez un nombre d'unités (ex: <code>15</code>) ou en plaques (ex: <code>10pl+2</code> ou <code>8pl</code>).</span></div>`;
+        } else if (session.activeCategory === 'patisserie') {
+          hint.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2 w-full"><div class="flex items-center gap-2"><i class="ph-fill ph-cake text-wheat-700 text-base"></i><span><strong>Gamme Pâtisserie Chez Jules :</strong> saisissez vos quantités quotidiennes (valorisées automatiquement dans le CA Prévisionnel) ou cliquez sur <strong>+ Ajouter une Pâtisserie</strong> / <strong>Importer .xlsx</strong> pour enrichir la carte.</span></div></div>`;
         } else {
           hint.innerHTML = `<div class="flex items-center gap-2"><i class="ph-fill ph-scales text-wheat-700 text-base"></i><span><strong>Calcul en direct :</strong> les quantités boutique s'additionnent aux besoins Sandwichs/Traiteur pour calculer vos <strong>14 pétries</strong>, les <strong>4 mélanges BioBise</strong> et le <strong>Levain J-1</strong> au gramme près.</span></div>`;
         }
@@ -2769,6 +2920,9 @@
       if (field === 'realiseCA') appState.tbb[storeId][dateStr].realiseCA = rawVal === '' ? null : Math.round(Number(rawVal) || 0);
       else if (field === 'objectifCA' || field === 'pertes') appState.tbb[storeId][dateStr][field] = Math.max(0, Math.round(Number(rawVal) || 0));
       else appState.tbb[storeId][dateStr][field] = String(rawVal || '');
+      if (typeof window.julvisLearnFromRealisedDay === 'function') {
+        window.julvisLearnFromRealisedDay(storeId, dateStr, appState.tbb[storeId][dateStr]);
+      }
       persistState(`Mise à jour TBB ${dateStr} (${field})`);
       renderHeaderBar();
       renderObjectifsTbbView();
@@ -4222,9 +4376,177 @@
     }
 
     // =========================================================================
-    // 14. DUAL-CORE "JULVIS" AI ASSISTANT (AUTONOMOUS BRAIN + GEMINI HYBRID)
+    // 14. AJOUT / IMPORT PRODUITS PÂTISSERIE & MOTEUR "JULVIS" v5.0 AUTO-APPRENANT
+    // =========================================================================
+    window.openQuickAddProductModal = function(defaultCat = null) {
+      const catSel = document.getElementById('qaProdCategory');
+      const petSel = document.getElementById('qaProdPetrie');
+      const targetCat = defaultCat || session.activeCategory || 'patisserie';
+      if (catSel) {
+        catSel.innerHTML = appState.categories.map(c =>
+          `<option value="${c.id}" ${c.id === targetCat ? 'selected' : ''}>${c.name}</option>`
+        ).join('');
+      }
+      if (petSel) {
+        petSel.innerHTML = `<option value="">— Aucune pétrie (Pâtisserie / Négoce / Prêt à cuire) —</option>` +
+          Object.values(appState.petries).map(pt => `<option value="${pt.id}">${pt.name}</option>`).join('');
+      }
+      document.getElementById('qaProdName').value = '';
+      document.getElementById('qaProdPrice').value = targetCat === 'patisserie' ? '3.90' : '2.50';
+      document.getElementById('qaProdDoughG').value = '0';
+      document.getElementById('qaProdIncorpoG').value = '0';
+      window.toggleQaPetrieFields();
+      const modal = document.getElementById('quickAddProductModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('qaProdName')?.focus(), 60);
+    };
+
+    window.closeQuickAddProductModal = function() {
+      const modal = document.getElementById('quickAddProductModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    window.toggleQaPetrieFields = function() {
+      const cat = document.getElementById('qaProdCategory')?.value;
+      const petSel = document.getElementById('qaProdPetrie');
+      if (cat === 'patisserie' && petSel) petSel.value = '';
+      const showDough = Boolean(petSel?.value) || cat === 'boulangerie';
+      document.getElementById('qaDoughRow')?.classList.toggle('hidden', !showDough);
+    };
+
+    window.submitQuickAddProduct = function() {
+      const name = (document.getElementById('qaProdName')?.value || '').trim();
+      const priceTTC = Math.max(0, parseFloat(document.getElementById('qaProdPrice')?.value) || 0);
+      const category = document.getElementById('qaProdCategory')?.value || 'patisserie';
+      const petrieId = document.getElementById('qaProdPetrie')?.value || null;
+      const doughG = Math.max(0, Number(document.getElementById('qaProdDoughG')?.value) || 0);
+      const incorpoG = Math.max(0, Number(document.getElementById('qaProdIncorpoG')?.value) || 0);
+      const qWeek = Math.max(0, Math.round(Number(document.getElementById('qaProdDefWeek')?.value) || 0));
+      const qWknd = Math.max(0, Math.round(Number(document.getElementById('qaProdDefWknd')?.value) || 0));
+
+      if (!name) {
+        showToast('Veuillez saisir le nom du produit.', 'error');
+        return;
+      }
+
+      const newId = 'prod_' + normStr(name).replace(/[^a-z0-9]+/g, '_').slice(0, 24) + '_' + Date.now().toString().slice(-4);
+      const defArr = [qWeek, qWeek, qWeek, qWeek, qWeek, qWknd, qWknd];
+      const newProd = {
+        id: newId,
+        name,
+        category,
+        petrieId: petrieId || null,
+        doughG: petrieId ? doughG : 0,
+        incorpoG: petrieId ? incorpoG : 0,
+        priceTTC,
+        active: true,
+        defaultWeek: defArr
+      };
+
+      appState.products.unshift(newProd);
+      Object.keys(appState.stores).forEach(stId => {
+        const closed = appState.stores[stId]?.closedDays || [];
+        if (!appState.forecasts[stId]) appState.forecasts[stId] = {};
+        Object.keys(WEEKS_CALENDAR).forEach(wk => {
+          if (!appState.forecasts[stId][wk]) appState.forecasts[stId][wk] = {};
+          const weekObjs = INITIAL_TBB_OBJECTIVES[stId]?.[wk] || [3000, 3000, 3000, 3000, 3000, 3000, 3000];
+          appState.forecasts[stId][wk][newId] = defArr.map((v, dIdx) =>
+            (closed.includes(dIdx) || weekObjs[dIdx] === 0) ? 0 : v
+          );
+        });
+      });
+
+      session.activeCategory = category;
+      closeQuickAddProductModal();
+      persistState(`Ajout produit "${name}" (${priceTTC.toFixed(2)} €) dans ${category}`);
+      refreshAllViews();
+      showToast(`"${name}" ajouté dans ${category} sur les 9 boutiques !`);
+    };
+
+    // Importateur intelligent de fichier Export-produits.xlsx / .csv (extrait automatiquement la Pâtisserie ou toutes familles)
+    window.importProductsFromExcel = async function(file) {
+      if (!file || !window.XLSX) return;
+      try {
+        const buf = await file.arrayBuffer();
+        const wb = window.XLSX.read(buf, { type: 'array' });
+        let added = 0, updated = 0;
+
+        wb.SheetNames.forEach(sheetName => {
+          const rows = window.XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: '' });
+          rows.forEach(row => {
+            const keys = Object.keys(row);
+            const getCol = (regex) => {
+              const k = keys.find(key => regex.test(normStr(key)));
+              return k ? row[k] : '';
+            };
+            const rawName = String(getCol(/^(nom|libelle|designation|produit|article|titre)/) || row[keys[0]] || '').trim();
+            if (!rawName || rawName.length < 2 || /^(total|nom|libelle|code|id)$/i.test(rawName)) return;
+
+            const rawFam = normStr(String(getCol(/(famille|categorie|rayon|gamme|type|groupe)/) || sheetName || ''));
+            const rawPriceStr = String(getCol(/(ttc|prix|pv|tarif|montant)/) || '').replace(',', '.').replace(/[^0-9.]/g, '');
+            const price = parseFloat(rawPriceStr);
+
+            let targetCat = null;
+            if (/(patiss|gateau|tarte|entremets|eclair|flan|macaron|choux|dessert|sucre|biscuit|cookie|brownie)/.test(rawFam) || /(eclair|tarte|flan|millefeuille|paris-brest|religieuse|entremets|baba|macaron|brownie|cookie|muffin|cannele|financier|tropezienne|fraisier|framboisier|opera|royal)/.test(normStr(rawName))) {
+              targetCat = 'patisserie';
+            } else if (session.activeCategory === 'patisserie' && !/(pain|baguette|sandwich|panini|salade|boisson|formule|menu)/.test(rawFam + ' ' + normStr(rawName))) {
+              targetCat = 'patisserie';
+            } else if (/(viennois|croissant|brioche)/.test(rawFam)) {
+              targetCat = 'viennoiserie';
+            } else if (/(traiteur|sandwich|snacking|salade|panini|burger)/.test(rawFam)) {
+              targetCat = 'traiteur';
+            } else if (/(boulanger|pain|baguette)/.test(rawFam)) {
+              targetCat = 'boulangerie';
+            }
+
+            if (!targetCat) return;
+            // Filtre les lignes purement boissons / emballages / formules caisse
+            if (/(boisson|coca|orangina|eau |cafe expresso|formule|menu |sac papier|consigne)/.test(normStr(rawName))) return;
+
+            const existing = appState.products.find(p => normStr(p.name) === normStr(rawName));
+            if (existing) {
+              if (!isNaN(price) && price > 0) existing.priceTTC = price;
+              existing.active = true;
+              updated++;
+            } else {
+              const id = 'imp_' + normStr(rawName).replace(/[^a-z0-9]+/g, '_').slice(0, 22) + '_' + Math.random().toString(36).slice(2, 5);
+              appState.products.push({
+                id,
+                name: rawName,
+                category: targetCat,
+                petrieId: null,
+                doughG: 0,
+                incorpoG: 0,
+                priceTTC: (!isNaN(price) && price > 0) ? price : 3.60,
+                active: true,
+                defaultWeek: [6, 6, 6, 6, 8, 10, 10]
+              });
+              added++;
+            }
+          });
+        });
+
+        if (added > 0 || updated > 0) {
+          session.activeCategory = 'patisserie';
+          persistState(`Import fichier produits Excel : ${added} ajouté(s), ${updated} mis à jour`);
+          refreshAllViews();
+          showToast(`Import réussi : ${added} nouveau(x) produit(s) et ${updated} tarif(s) mis à jour !`);
+        } else {
+          showToast('Aucune ligne Pâtisserie/Produit détectée dans ce fichier.', 'info');
+        }
+      } catch (err) {
+        console.warn('Excel product import error:', err);
+        showToast('Erreur de lecture du fichier Excel.', 'error');
+      }
+    };
+
+    // =========================================================================
+    // MOTEUR JULVIS v5.0 : MULTI-BOUTIQUES ADMIN + EXÉCUTION DIRECTE + AUTO-APPRENTISSAGE
     // =========================================================================
     let julvisUndoStack = [];
+    let julvisConversationHistory = [];
 
     function normStr(s) {
       return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
@@ -4238,9 +4560,9 @@
         petries: appState.petries,
         subRecipes: appState.subRecipes,
         products: appState.products,
-        forecasts: appState.forecasts[session.activeStore]?.[session.activeWeek]
+        forecasts: appState.forecasts
       }));
-      if (julvisUndoStack.length > 10) julvisUndoStack.shift();
+      if (julvisUndoStack.length > 8) julvisUndoStack.shift();
       const undoBtn = document.getElementById('julvisUndoBtn');
       if (undoBtn) {
         undoBtn.classList.remove('hidden');
@@ -4251,16 +4573,96 @@
     window.undoLastJulvisAdminChange = function() {
       if (julvisUndoStack.length === 0) return;
       const snap = JSON.parse(julvisUndoStack.pop());
-      if (snap.forecasts && appState.forecasts[session.activeStore]) {
-        appState.forecasts[session.activeStore][session.activeWeek] = snap.forecasts;
-      }
-      delete snap.forecasts;
       Object.assign(appState, snap);
       if (julvisUndoStack.length === 0) document.getElementById('julvisUndoBtn')?.classList.add('hidden');
       persistState('Annulation de la dernière modification Julvis');
       refreshAllViews();
-      appendJulvisBubble('assistant', '↩️ Dernière modification annulée avec succès.');
+      appendJulvisBubble('assistant', '↩️ Dernière modification annulée avec succès sur l\'ensemble du périmètre.');
     };
+
+    // Enregistrement mémoire évolutif sans doublon (par boutique ou mémoire globale Admin)
+    function recordJulvisLearning(ruleText, scopeKey = null) {
+      const clean = String(ruleText || '').trim();
+      if (!clean || clean.length < 5) return false;
+      const key = scopeKey || (session.role === 'admin' ? 'global_admin' : session.activeStore);
+      if (!appState.julvisMemory) appState.julvisMemory = {};
+      if (!Array.isArray(appState.julvisMemory[key])) appState.julvisMemory[key] = [];
+      const exists = appState.julvisMemory[key].some(m => normStr(m) === normStr(clean));
+      if (!exists) {
+        appState.julvisMemory[key].unshift(clean);
+        if (appState.julvisMemory[key].length > 35) appState.julvisMemory[key] = appState.julvisMemory[key].slice(0, 35);
+        renderJulvisMemorySummary();
+        return true;
+      }
+      return false;
+    }
+
+    // Apprentissage automatique à partir des saisies CA Réalisé, pertes et commentaires terrain
+    window.julvisLearnFromRealisedDay = function(storeId, dateStr, entry) {
+      if (!entry) return;
+      const stName = appState.stores[storeId]?.name || storeId;
+      const obj = Number(entry.objectifCA) || 0;
+      const real = entry.realiseCA !== null && entry.realiseCA !== undefined && entry.realiseCA !== '' ? Number(entry.realiseCA) : null;
+      const pertes = Number(entry.pertes) || 0;
+      const note = String(entry.note || '').trim();
+
+      if (note.length >= 4) {
+        recordJulvisLearning(`[Terrain ${formatShortDate(dateStr)}] ${note}${real !== null ? ` (CA Réalisé: ${real}€ / Obj: ${obj}€)` : ''}`, storeId);
+      } else if (real !== null && obj > 0) {
+        const pct = ((real - obj) / obj) * 100;
+        if (Math.abs(pct) >= 12) {
+          const dayName = DAYS_LABELS[(new Date(dateStr + 'T12:00:00').getDay() + 6) % 7] || dateStr;
+          recordJulvisLearning(`[Auto-analyse ${dayName} ${formatShortDate(dateStr)}] CA réalisé ${real}€ vs Obj ${obj}€ (${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%)${pertes > 40 ? `, casse ${pertes}€` : ''}.`, storeId);
+        }
+      }
+    };
+
+    // Apprentissage automatique continu lors des échanges avec l'utilisateur
+    function autoLearnFromUserPrompt(msg, targetStores) {
+      const n = normStr(msg);
+      const targetKey = (targetStores.length === 1) ? targetStores[0] : (session.role === 'admin' ? 'global_admin' : session.activeStore);
+      if (/(toujours|jamais|retiens|memorise|souviens|note que|habitude|important|attention|regle|prefere|il faut que|ne pas oublier)/.test(n)) {
+        const cleaned = msg.replace(/^(?:julvis\s*,?\s*)?(?:retiens\s+que|m[eé]morise\s+que|souviens-toi\s+que|note\s+que)\s*/i, '').trim();
+        return recordJulvisLearning(cleaned, targetKey);
+      }
+      return false;
+    }
+
+    // Détection multi-boutiques : en Admin, Julvis n'est JAMAIS bloqué sur le visuel en cours !
+    function resolveTargetStoresFromPrompt(msg) {
+      const n = normStr(msg);
+      if (session.role !== 'admin') return { stores: [session.activeStore], isGlobalNetwork: false, explicitStore: true };
+
+      const aliases = {
+        caluire: ['caluire'],
+        zola: ['zola', 'villeurbanne'],
+        vitton: ['vitton'],
+        villefranche: ['villefranche'],
+        jaures: ['jaures', 'jean jaures'],
+        brotteaux: ['brotteaux'],
+        beynost: ['beynost'],
+        berthelot: ['berthelot'],
+        saintpaul: ['saint-paul', 'saint paul', 'st paul', 'st-paul', 'saintpaul']
+      };
+
+      if (/(toutes les boutiques|les 9 boutiques|9 boutiques|tout le reseau|tous les magasins|partout|global|reseau complet)/.test(n)) {
+        return { stores: Object.keys(appState.stores), isGlobalNetwork: true, explicitStore: true };
+      }
+
+      const matched = [];
+      Object.entries(aliases).forEach(([stId, words]) => {
+        if (words.some(w => n.includes(w)) && appState.stores[stId]) matched.push(stId);
+      });
+
+      if (matched.length > 0) {
+        return { stores: matched, isGlobalNetwork: matched.length > 1, explicitStore: true };
+      }
+      if (/(ce magasin|cette boutique|boutique affichee|magasin en cours|ici\b)/.test(n)) {
+        return { stores: [session.activeStore], isGlobalNetwork: false, explicitStore: true };
+      }
+      // Par défaut en Admin : vision globale des 9 boutiques !
+      return { stores: Object.keys(appState.stores), isGlobalNetwork: true, explicitStore: false };
+    }
 
     function renderJulvisRoleInterface() {
       const badge = document.getElementById('julvisModeBadge');
@@ -4268,24 +4670,24 @@
       const chips = document.getElementById('julvisQuickChips');
 
       if (session.role === 'admin') {
-        badge.textContent = 'Architecte Omega • Accès Total';
+        badge.textContent = 'Architecte Réseau 9 Boutiques • Auto-Apprenant';
         badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-300 font-bold';
-        ctxLabel.textContent = 'Contrôle intégral : Recettes, FT, Prix, Onglets, Impression & Réseau';
+        ctxLabel.textContent = 'Pilotage multi-boutiques libre (indépendant de l\'écran actif) & exécution directe';
         chips.innerHTML = [
-          { label: '🥣 Mélanges BioBise PDF', prompt: 'Vérifie les mélanges BioBise Sportif Noix Figue et Olive dans les feuilles de pétries imprimables' },
-          { label: '📐 Espacer l\'impression', prompt: 'Augmente l\'espacement des pétries à l\'impression à 11mm et grossis la police d\'impression à 110%' },
-          { label: '🏢 Bilan 9 Boutiques', prompt: 'Donne-moi le bilan supervision des 9 boutiques de la semaine' },
+          { label: '🏢 Synthèse 9 Boutiques', prompt: 'Fais-moi le point complet sur les 9 boutiques cette semaine et les écarts CA' },
+          { label: '🍰 + Ajouter Pâtisserie', prompt: 'Ajoute Tartelette Pistache Framboise à 4.30€ en pâtisserie' },
+          { label: '📈 +15% Pâtisserie Week-end Réseau', prompt: 'Augmente toute la pâtisserie de 15% samedi et dimanche sur toutes les boutiques' },
           { label: '📦 Commandes MP Réseau', prompt: 'Donne-moi les matières premières du 01/12/2026 au 31/12/2026 pour toutes les boutiques' }
         ].map(c => `<button onclick="openJulvisWithPrompt('${c.prompt.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-amber-200 whitespace-nowrap font-semibold">${c.label}</button>`).join('');
       } else {
         const stName = appState.stores[session.activeStore]?.name || '';
         badge.textContent = `Compagnon 360° • ${stName}`;
         badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 font-semibold';
-        ctxLabel.textContent = `Aide prévisions, fournil, levain J-1, mélanges BioBise & commandes ${stName}`;
+        ctxLabel.textContent = `Aide prévisions, pâtisserie, levain J-1, mélanges BioBise & mémoire ${stName}`;
         chips.innerHTML = [
           { label: '🎯 Calibrer CA Semaine', prompt: 'Analyse mes prévisions par rapport à mon objectif TBB et propose-moi des ajustements.' },
+          { label: '🍰 Point Pâtisserie', prompt: 'Quel est le détail de ma gamme pâtisserie sur la semaine ?' },
           { label: '🥣 Mélanges BioBise Jour', prompt: 'Quelles sont les pesées des mélanges BioBise Sportif, Noix, Figue et Olive aujourd\'hui ?' },
-          { label: '🫙 Levain pour demain', prompt: 'Combien de levain BioBise dois-je pétrir aujourd\'hui pour demain ?' },
           { label: '⚡ PDF 3×A4 Paysage', prompt: 'Télécharge le PDF des pétries du jour' }
         ].map(c => `<button onclick="openJulvisWithPrompt('${c.prompt.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-sky-200 whitespace-nowrap font-semibold">${c.label}</button>`).join('');
       }
@@ -4296,10 +4698,11 @@
       if (!feed) return;
       const stName = appState.stores[session.activeStore]?.name || '';
       feed.innerHTML = '';
+      julvisConversationHistory = [];
       if (session.role === 'admin') {
-        appendJulvisBubble('assistant', `Bonjour Aurélien ! Je suis **JULVIS Architecte Omega** (réponse instantanée garantie). Demandez-moi n'importe quelle action ou analyse : mise en page d'impression, vérification des mélanges BioBise (Sportif, Noix, Figue, Olive), modification d'ingrédient FT, prix, prévisions, levain J-1, commandes MP ou supervision des 9 boutiques.`);
+        appendJulvisBubble('assistant', `Bonjour Aurélien ! Je suis **JULVIS v5.0 Architecte Réseau**.\n• **Vision 9 boutiques débridée** : même si votre écran affiche ${stName}, demandez-moi d'agir sur **Saint-Paul, Zola, Jaurès ou les 9 boutiques en même temps**.\n• **Exécution immédiate** : ajout/suppression de pâtisseries ou pains, changement de prix, hausse/baisse de quantités, réglage d'impression.\n• **Apprentissage continu actif** : chaque consigne ou retour terrain que vous me donnez enrichit ma mémoire permanente.`);
       } else {
-        appendJulvisBubble('assistant', `Bonjour l'équipe **${stName}** ! Je suis **JULVIS**, votre compagnon fournil & vente. Demandez-moi vos pesées BioBise (Sportif, Noix, Figue, Olive), votre levain J-1, le calibrage CA / Objectif TBB, une fiche sandwich ou une température d'eau !`);
+        appendJulvisBubble('assistant', `Bonjour l'équipe **${stName}** ! Je suis **JULVIS**, votre compagnon fournil & vente. Demandez-moi d'ajuster vos quantités, d'ajouter une pâtisserie, de vérifier vos mélanges BioBise ou votre levain J-1 : j'apprends vos habitudes au fur et à mesure !`);
       }
     }
 
@@ -4332,20 +4735,37 @@
     };
 
     window.renderJulvisMemorySummary = function() {
-      const mems = appState.julvisMemory?.[session.activeStore] || [];
+      const storeMems = appState.julvisMemory?.[session.activeStore] || [];
+      const adminMems = appState.julvisMemory?.global_admin || [];
+      const totalLearned = session.role === 'admin'
+        ? Object.values(appState.julvisMemory || {}).reduce((acc, arr) => acc + (Array.isArray(arr) ? arr.length : 0), 0)
+        : storeMems.length;
+
       const lbl = document.getElementById('julvisMemoryCountLabel');
-      if (lbl) lbl.innerHTML = `<i class="ph-fill ph-brain text-sky-400 mr-1"></i> Mémoire ${appState.stores[session.activeStore]?.name || ''} : ${mems.length} règle(s) apprise(s)`;
+      if (lbl) {
+        lbl.innerHTML = session.role === 'admin'
+          ? `<i class="ph-fill ph-brain text-amber-400 mr-1"></i> Mémoire Évolutive Réseau : ${totalLearned} apprentissage(s)`
+          : `<i class="ph-fill ph-brain text-sky-400 mr-1"></i> Mémoire ${appState.stores[session.activeStore]?.name || ''} : ${storeMems.length} règle(s) apprise(s)`;
+      }
+
       const viewer = document.getElementById('julvisMemoryViewer');
       if (viewer) {
+        const listToShow = session.role === 'admin'
+          ? [
+              ...adminMems.map((m, i) => ({ scope: 'global_admin', tag: 'Réseau', text: m, idx: i })),
+              ...storeMems.map((m, i) => ({ scope: session.activeStore, tag: appState.stores[session.activeStore]?.name || '', text: m, idx: i }))
+            ]
+          : storeMems.map((m, i) => ({ scope: session.activeStore, tag: appState.stores[session.activeStore]?.name || '', text: m, idx: i }));
+
         viewer.innerHTML = `
-          ${mems.map((m, i) => `
+          ${listToShow.map(item => `
             <div class="flex items-center justify-between gap-2 bg-slate-800 px-2.5 py-1.5 rounded-lg">
-              <span>• ${m}</span>
-              <button onclick="deleteJulvisMemory(${i})" class="text-red-400 hover:text-red-300 font-bold">×</button>
+              <span><strong class="text-amber-300">[${item.tag}]</strong> ${item.text}</span>
+              <button onclick="deleteJulvisMemory('${item.scope}', ${item.idx})" class="text-red-400 hover:text-red-300 font-bold">×</button>
             </div>
           `).join('')}
           <div class="flex gap-1.5 pt-1">
-            <input id="newMemoryInput" placeholder="Apprendre une habitude boutique à Julvis..." class="flex-1 bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700 text-white text-[11px]" />
+            <input id="newMemoryInput" placeholder="${session.role === 'admin' ? 'Apprendre une règle réseau ou boutique à Julvis...' : 'Apprendre une habitude boutique à Julvis...'}" class="flex-1 bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700 text-white text-[11px]" />
             <button onclick="addManualJulvisMemory()" class="px-2.5 py-1 rounded-lg bg-sky-500 text-slate-950 font-bold text-[11px]">Mémoriser</button>
           </div>
         `;
@@ -4360,19 +4780,22 @@
       const inp = document.getElementById('newMemoryInput');
       const val = (inp?.value || '').trim();
       if (!val) return;
-      if (!appState.julvisMemory[session.activeStore]) appState.julvisMemory[session.activeStore] = [];
-      appState.julvisMemory[session.activeStore].push(val);
+      const scope = session.role === 'admin' ? 'global_admin' : session.activeStore;
+      recordJulvisLearning(val, scope);
       inp.value = '';
-      persistState(`Nouvelle règle apprise par Julvis (${appState.stores[session.activeStore]?.name})`);
+      persistState(`Nouvel apprentissage Julvis (${scope})`);
       renderJulvisMemorySummary();
     };
 
-    window.deleteJulvisMemory = function(idx) {
-      appState.julvisMemory[session.activeStore]?.splice(idx, 1);
+    window.deleteJulvisMemory = function(scopeOrIdx, maybeIdx) {
+      const scope = typeof scopeOrIdx === 'string' ? scopeOrIdx : session.activeStore;
+      const idx = typeof scopeOrIdx === 'string' ? maybeIdx : scopeOrIdx;
+      appState.julvisMemory[scope]?.splice(idx, 1);
       persistState('Suppression règle mémoire Julvis');
       renderJulvisMemorySummary();
     };
 
+    // Exécuteur universel d'actions structurées (multi-boutiques, produits, pâtisserie, prévisions, objectifs, thème, navigation)
     function executeJulvisAdminActions(actions) {
       if (!Array.isArray(actions) || actions.length === 0) return [];
       pushJulvisUndoSnapshot();
@@ -4380,7 +4803,27 @@
 
       actions.forEach(act => {
         if (!act || !act.type) return;
-        if (act.type === 'RENAME_INGREDIENT' && act.oldName && act.newName) {
+
+        if (act.type === 'SWITCH_CONTEXT') {
+          if (act.storeId && appState.stores[act.storeId] && session.role === 'admin') {
+            session.activeStore = act.storeId;
+            appliedLogs.push(`Affichage basculé sur la boutique ${appState.stores[act.storeId].name}.`);
+          }
+          if (act.view && ['previsions','petries','objectifs','matieres','fiches','print','admin'].includes(act.view)) {
+            if (act.view !== 'admin' || session.role === 'admin') {
+              window.switchMainView(act.view);
+              appliedLogs.push(`Navigation ouverte sur l'onglet "${act.view}".`);
+            }
+          }
+          if (act.category && appState.categories.some(c => c.id === act.category)) {
+            session.activeCategory = act.category;
+            appliedLogs.push(`Catégorie affichée : ${act.category}.`);
+          }
+        } else if (act.type === 'RENAME_STORE' && act.storeId && act.newName && appState.stores[act.storeId]) {
+          appState.stores[act.storeId].name = act.newName.trim();
+          delete appState.stores[act.storeId].needsTbbImport;
+          appliedLogs.push(`Boutique renommée en "${act.newName.trim()}".`);
+        } else if (act.type === 'RENAME_INGREDIENT' && act.oldName && act.newName) {
           let count = 0;
           const targetNorm = normStr(act.oldName);
           Object.values(appState.petries).forEach(pet => {
@@ -4393,34 +4836,127 @@
               if (normStr(ing.name).includes(targetNorm)) { ing.name = act.newName; count++; }
             });
           });
-          appliedLogs.push(`Ingrédient "${act.oldName}" remplacé par "${act.newName}" (${count} fiche(s) mise(s) à jour).`);
+          appliedLogs.push(`Ingrédient "${act.oldName}" remplacé par "${act.newName}" (${count} fiche(s)).`);
         } else if (act.type === 'ADD_TAB' && act.name) {
           appState.categories.push({ id: 'cat_' + Date.now(), name: act.name, icon: 'ph-star' });
           appliedLogs.push(`Nouvel onglet "${act.name}" ajouté.`);
         } else if (act.type === 'ADD_PRODUCT' && act.name) {
+          const cat = act.category || 'patisserie';
+          const price = Number(act.priceTTC) || (cat === 'patisserie' ? 3.90 : 2.50);
+          const defW = Array.isArray(act.defaultWeek) && act.defaultWeek.length === 7 ? act.defaultWeek : [8, 8, 8, 8, 10, 12, 12];
+          const newId = 'prod_' + normStr(act.name).replace(/[^a-z0-9]+/g, '_').slice(0, 20) + '_' + Date.now().toString().slice(-4);
           appState.products.unshift({
-            id: 'prod_' + Date.now() + Math.random().toString(36).slice(2, 4),
+            id: newId,
             name: act.name,
-            category: act.category || 'boulangerie',
+            category: cat,
             petrieId: act.petrieId || null,
             doughG: Number(act.doughG) || 0,
             incorpoG: Number(act.incorpoG) || 0,
-            priceTTC: Number(act.priceTTC) || 2.5,
+            priceTTC: price,
             active: true,
-            defaultWeek: [0, 0, 0, 0, 0, 0, 0]
+            defaultWeek: defW
           });
-          appliedLogs.push(`Produit "${act.name}" créé (${Number(act.priceTTC || 2.5).toFixed(2)} €).`);
+          Object.keys(appState.stores).forEach(stId => {
+            const closed = appState.stores[stId]?.closedDays || [];
+            if (!appState.forecasts[stId]) appState.forecasts[stId] = {};
+            Object.keys(WEEKS_CALENDAR).forEach(wk => {
+              if (!appState.forecasts[stId][wk]) appState.forecasts[stId][wk] = {};
+              const weekObjs = INITIAL_TBB_OBJECTIVES[stId]?.[wk] || [3000,3000,3000,3000,3000,3000,3000];
+              appState.forecasts[stId][wk][newId] = defW.map((v, dIdx) => (closed.includes(dIdx) || weekObjs[dIdx] === 0) ? 0 : v);
+            });
+          });
+          session.activeCategory = cat;
+          appliedLogs.push(`Produit "${act.name}" créé dans ${cat} (${price.toFixed(2)} €) sur les 9 boutiques.`);
+        } else if (act.type === 'DELETE_PRODUCT' && act.productName) {
+          const pNorm = normStr(act.productName);
+          const target = appState.products.find(p => normStr(p.name).includes(pNorm));
+          if (target) {
+            target.active = false;
+            appliedLogs.push(`Produit "${target.name}" retiré des grilles actives.`);
+          }
         } else if (act.type === 'UPDATE_PRODUCT' && act.productName) {
           const pNorm = normStr(act.productName);
           const target = appState.products.find(p => normStr(p.name).includes(pNorm));
           if (target) {
+            if (act.newName) target.name = String(act.newName);
+            if (act.category) target.category = String(act.category);
             if (act.priceTTC !== undefined) target.priceTTC = Number(act.priceTTC);
             if (act.doughG !== undefined) target.doughG = Number(act.doughG);
             if (act.incorpoG !== undefined) target.incorpoG = Number(act.incorpoG);
             if (act.active !== undefined) target.active = Boolean(act.active);
             if (act.miniRecipe !== undefined) target.miniRecipe = String(act.miniRecipe);
-            appliedLogs.push(`Produit "${target.name}" mis à jour.`);
+            appliedLogs.push(`Produit "${target.name}" mis à jour (${target.priceTTC.toFixed(2)} €).`);
           }
+        } else if (act.type === 'SET_FORECAST' || act.type === 'SCALE_FORECAST') {
+          const targetStores = act.storeId === 'ALL'
+            ? Object.keys(appState.stores)
+            : (Array.isArray(act.storeIds) ? act.storeIds : [act.storeId || session.activeStore]);
+          const wk = act.weekKey || session.activeWeek;
+          const days = Array.isArray(act.days) ? act.days : [0, 1, 2, 3, 4, 5, 6];
+          let touchedCount = 0;
+
+          targetStores.forEach(sId => {
+            if (!appState.stores[sId]) return;
+            ensureStoreForecastExists(sId, wk);
+            appState.products.forEach(prod => {
+              if (prod.active === false) return;
+              const matchCat = act.category ? prod.category === act.category : false;
+              const matchProd = act.productName ? normStr(prod.name).includes(normStr(act.productName)) : false;
+              const matchAll = Boolean(act.allProducts);
+              if (!matchCat && !matchProd && !matchAll) return;
+
+              days.forEach(dIdx => {
+                if ((appState.stores[sId].closedDays || []).includes(dIdx)) return;
+                const curRaw = appState.forecasts[sId][wk][prod.id]?.[dIdx] ?? 0;
+                const curUnits = parseQtyInput(curRaw, prod.perPlaque || 12);
+                if (act.type === 'SET_FORECAST' && act.value !== undefined) {
+                  appState.forecasts[sId][wk][prod.id][dIdx] = String(act.value).toLowerCase().includes('pl') ? act.value : Math.max(0, Math.round(Number(act.value) || 0));
+                  touchedCount++;
+                } else if (act.type === 'SCALE_FORECAST' && act.deltaPct !== undefined) {
+                  const factor = 1 + (Number(act.deltaPct) / 100);
+                  const newU = Math.max(0, Math.round(curUnits * factor));
+                  if (typeof curRaw === 'string' && curRaw.toLowerCase().includes('pl') && prod.perPlaque) {
+                    const pl = Math.floor(newU / prod.perPlaque), rem = newU % prod.perPlaque;
+                    appState.forecasts[sId][wk][prod.id][dIdx] = rem > 0 ? `${pl}pl+${rem}` : `${pl}pl`;
+                  } else {
+                    appState.forecasts[sId][wk][prod.id][dIdx] = newU;
+                  }
+                  touchedCount++;
+                }
+              });
+            });
+          });
+          if (touchedCount > 0) {
+            const scopeLbl = targetStores.length > 1 ? `${targetStores.length} boutiques` : (appState.stores[targetStores[0]]?.name || targetStores[0]);
+            appliedLogs.push(`Prévisions ajustées sur ${scopeLbl} (${wk}, ${touchedCount} cellule(s) mise(s) à jour).`);
+          }
+        } else if (act.type === 'AUTO_CALIBRATE_STORES') {
+          const targetStores = act.storeId === 'ALL' ? Object.keys(appState.stores) : (act.storeIds || [session.activeStore]);
+          const wk = act.weekKey || session.activeWeek;
+          let calCount = 0;
+          targetStores.forEach(sId => {
+            ensureStoreForecastExists(sId, wk);
+            for (let dIdx = 0; dIdx < 7; dIdx++) {
+              const st = computeDayCaStats(sId, wk, dIdx);
+              if (st.objectifCA <= 0 || st.totalPrevuCA <= 0) continue;
+              const ratio = Math.max(0.55, Math.min(1.65, (st.objectifCA * 1.025) / st.totalPrevuCA));
+              appState.products.forEach(prod => {
+                if (prod.active === false) return;
+                const curRaw = appState.forecasts[sId][wk][prod.id]?.[dIdx] ?? 0;
+                const curU = parseQtyInput(curRaw, prod.perPlaque || 12);
+                if (curU <= 0) return;
+                const newU = Math.max(0, Math.round(curU * ratio));
+                appState.forecasts[sId][wk][prod.id][dIdx] = (typeof curRaw === 'string' && curRaw.toLowerCase().includes('pl') && prod.perPlaque)
+                  ? ((newU % prod.perPlaque) > 0 ? `${Math.floor(newU / prod.perPlaque)}pl+${newU % prod.perPlaque}` : `${Math.floor(newU / prod.perPlaque)}pl`)
+                  : newU;
+              });
+              calCount++;
+            }
+          });
+          appliedLogs.push(`Calibrage CA (+2,5% cible TBB) appliqué sur ${targetStores.length} boutique(s) (${calCount} journées ajustées).`);
+        } else if (act.type === 'LEARN_MEMORY' && act.rule) {
+          recordJulvisLearning(act.rule, act.scope || (session.role === 'admin' ? 'global_admin' : session.activeStore));
+          appliedLogs.push(`Nouvel apprentissage enregistré en mémoire : "${act.rule}".`);
         } else if (act.type === 'UI_THEME') {
           if (act.darkMode !== undefined) appState.uiTheme.darkMode = Boolean(act.darkMode);
           if (act.fontScalePct !== undefined) appState.uiTheme.fontScalePct = Number(act.fontScalePct);
@@ -4453,81 +4989,169 @@
       return appliedLogs;
     }
 
-    function detectDayIdxInText(norm) {
+    function detectDaysArrayInText(norm) {
       const map = [['lundi', 0], ['mardi', 1], ['mercredi', 2], ['jeudi', 3], ['vendredi', 4], ['samedi', 5], ['dimanche', 6]];
-      for (const [name, idx] of map) {
-        if (norm.includes(name)) return idx;
-      }
-      if (norm.includes('demain')) return (session.activePetrieDay + 1) % 7;
+      if (/(week-end|weekend|sam.*dim)/.test(norm)) return [5, 6];
+      if (/(semaine entiere|toute la semaine|lundi au dimanche)/.test(norm)) return [0, 1, 2, 3, 4, 5, 6];
+      if (/(lundi au vendredi|en semaine)/.test(norm)) return [0, 1, 2, 3, 4];
+      const found = [];
+      map.forEach(([name, idx]) => { if (norm.includes(name)) found.push(idx); });
+      if (found.length > 0) return found;
+      if (norm.includes('demain')) return [(session.activePetrieDay + 1) % 7];
       return null;
     }
 
-    // Moteur d'intelligence autonome de Julvis : comprend et répond à 100% des requêtes instantanément
+    // Cerveau d'exécution & d'analyse multi-boutiques de Julvis v5.0
     function runAutonomousJulvisBrain(msg) {
       const n = normStr(msg);
-      const stId = session.activeStore;
-      const stName = appState.stores[stId]?.name || stId;
       const wk = session.activeWeek;
-      const dayMentioned = detectDayIdxInText(n);
-      const targetDay = dayMentioned !== null ? dayMentioned : session.activePetrieDay;
+      const scopeInfo = resolveTargetStoresFromPrompt(msg);
+      const targetStores = scopeInfo.stores;
+      const primaryStore = targetStores[0] || session.activeStore;
+      const primaryStoreName = appState.stores[primaryStore]?.name || primaryStore;
+      const daysDetected = detectDaysArrayInText(n);
+      const targetDay = daysDetected ? daysDetected[0] : session.activePetrieDay;
 
-      // 1. Mise en page, espacement A4, taille de police, colonnes, mode sombre, bandeau réseau
-      if (/(espacement|ecart|marge|aerer|colonne|police|taille|grossi|agrandi|redui|mode sombre|mode clair|bandeau|annonce)/.test(n)) {
+      // Apprentissage continu automatique
+      const justLearned = autoLearnFromUserPrompt(msg, targetStores);
+
+      // 0. Navigation / Changement de boutique ou d'onglet demandé ("affiche Saint-Paul", "ouvre la pâtisserie", "va sur Zola")
+      if (/^(affiche|ouvre|va sur|montre|bascule sur|passe sur)\b/.test(n)) {
+        const navAct = { type: 'SWITCH_CONTEXT' };
+        if (scopeInfo.explicitStore && targetStores.length === 1) navAct.storeId = targetStores[0];
+        if (n.includes('patiss')) { navAct.view = 'previsions'; navAct.category = 'patisserie'; }
+        else if (n.includes('viennois')) { navAct.view = 'previsions'; navAct.category = 'viennoiserie'; }
+        else if (n.includes('traiteur') || n.includes('sandwich')) { navAct.view = 'previsions'; navAct.category = 'traiteur'; }
+        else if (n.includes('petrie')) navAct.view = 'petries';
+        else if (n.includes('impr') || n.includes('pdf')) navAct.view = 'print';
+        else if (n.includes('objectif') || n.includes('tbb')) navAct.view = 'objectifs';
+        else if (n.includes('matiere') || n.includes('commande')) navAct.view = 'matieres';
+        if (navAct.storeId || navAct.view || navAct.category) {
+          const logs = executeJulvisAdminActions([navAct]);
+          return { reply: `🧭 **Navigation exécutée :**\n• ${logs.join('\n• ')}` };
+        }
+      }
+
+      // 1. Ajout direct d'un produit en Pâtisserie / Boulangerie / Viennoiserie / Traiteur
+      const addProdMatch = msg.match(/(?:ajoute|cree|creer|nouveau produit|rajoute)\s+(?:une?\s+|le\s+|la\s+|l'|en\s+p[aâ]tisserie\s+)?(.+?)(?:\s+(?:a|à|au prix de)\s*(\d+(?:[.,]\d+)?)\s*€?)?(?:\s+(?:en|dans)\s+(p[aâ]tisserie|boulangerie|viennoiserie|traiteur))?$/i);
+      if (addProdMatch && /(ajoute|cree|creer|rajoute)/.test(n) && !n.includes('onglet') && !/(augmente|\+\s*\d+\s*%)/.test(n)) {
+        let rawTitle = addProdMatch[1]
+          .replace(/\b(en\s+p[aâ]tisserie|dans\s+la\s+p[aâ]tisserie|en\s+boulangerie|en\s+viennoiserie|en\s+traiteur)\b/gi, '')
+          .replace(/\s+(?:a|à)\s*\d+(?:[.,]\d+)?\s*€?$/i, '')
+          .trim();
+        const priceExtract = msg.match(/(\d+(?:[.,]\d+)?)\s*€/);
+        const priceVal = addProdMatch[2] ? parseFloat(addProdMatch[2].replace(',', '.')) : (priceExtract ? parseFloat(priceExtract[1].replace(',', '.')) : 3.90);
+        let cat = 'patisserie';
+        if (n.includes('viennoiserie')) cat = 'viennoiserie';
+        else if (n.includes('traiteur') || n.includes('sandwich')) cat = 'traiteur';
+        else if (n.includes('boulangerie') || n.includes('pain')) cat = 'boulangerie';
+
+        if (rawTitle.length >= 2) {
+          const logs = executeJulvisAdminActions([{ type: 'ADD_PRODUCT', name: rawTitle, category: cat, priceTTC: priceVal }]);
+          recordJulvisLearning(`Produit ajouté au catalogue (${cat}) : ${rawTitle} à ${priceVal.toFixed(2)}€.`);
+          return {
+            reply: `🍰 **Nouveau produit ajouté et synchronisé sur les 9 boutiques :**\n• ${logs.join('\n• ')}`,
+            actionHtml: `<button onclick="selectForecastCategory('${cat}');switchMainView('previsions')" class="px-3 py-1.5 rounded-xl bg-wheat-500 text-slate-950 font-bold text-[11px]">Voir dans l'onglet ${cat}</button>`
+          };
+        }
+      }
+
+      // 2. Suppression / Désactivation d'un produit
+      const delMatch = msg.match(/(?:supprime|retire|desactive|enleve)\s+(?:le\s+|la\s+|les\s+|l')?(.+?)$/i);
+      if (delMatch && !n.includes('mode sombre')) {
+        const logs = executeJulvisAdminActions([{ type: 'DELETE_PRODUCT', productName: delMatch[1].trim() }]);
+        if (logs.length > 0) return { reply: `🗑️ **Catalogue mis à jour :**\n• ${logs.join('\n• ')}` };
+      }
+
+      // 3. Hausse / Baisse en % sur une catégorie (ex: Pâtisserie) ou un produit, sur 1 boutique ou TOUTES les boutiques !
+      const scaleMatch = n.match(/(augmente|monte|hausse|baisse|diminue|reduis)\s+(.+?)\s+de\s+(\d+(?:[.,]\d+)?)\s*%/);
+      if (scaleMatch) {
+        const sign = /(baisse|diminue|reduis)/.test(scaleMatch[1]) ? -1 : 1;
+        const pct = sign * parseFloat(scaleMatch[3].replace(',', '.'));
+        const subject = scaleMatch[2];
+        let cat = null, prodName = null, allProds = false;
+        if (subject.includes('patiss')) cat = 'patisserie';
+        else if (subject.includes('viennois')) cat = 'viennoiserie';
+        else if (subject.includes('traiteur') || subject.includes('sandwich')) cat = 'traiteur';
+        else if (subject.includes('boulanger')) cat = 'boulangerie';
+        else if (/(tout|toutes les previsions|tous les produits)/.test(subject)) allProds = true;
+        else prodName = subject.replace(/\b(les|la|le|des|du|de|sur|a)\b/g, ' ').trim();
+
+        const logs = executeJulvisAdminActions([{
+          type: 'SCALE_FORECAST',
+          storeIds: targetStores,
+          weekKey: wk,
+          days: daysDetected || [0, 1, 2, 3, 4, 5, 6],
+          category: cat,
+          productName: prodName,
+          allProducts: allProds,
+          deltaPct: pct
+        }]);
+        if (logs.length > 0) {
+          return { reply: `📈 **Ajustement exécuté (${pct >= 0 ? '+' : ''}${pct}%) :**\n• ${logs.join('\n• ')}` };
+        }
+      }
+
+      // 4. Modification directe d'une prévision sur 1 boutique précise (même non affichée !) ou sur les 9 boutiques
+      const setQtyMatch = msg.match(/(?:mets?|passe|fixe|prevois?)\s+(\d+(?:pl(?:\+\d+)?)?)\s+(.+?)$/i);
+      if (setQtyMatch && !n.includes('prix')) {
+        const rawVal = setQtyMatch[1].trim();
+        let cleanedTarget = normStr(setQtyMatch[2])
+          .replace(/\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|week-end|weekend|semaine|demain|sur|pour|a|au|aux|chez|dans|toutes les boutiques|les 9 boutiques|caluire|zola|vitton|villefranche|jaures|brotteaux|beynost|berthelot|saint-paul|saint paul|st paul)\b/g, ' ')
+          .replace(/\s+/g, ' ').trim();
+        const matchedProd = appState.products.find(p => normStr(p.name).includes(cleanedTarget) || cleanedTarget.includes(normStr(p.name)));
+        if (matchedProd && cleanedTarget.length >= 3) {
+          const targetStoresForSet = scopeInfo.explicitStore ? targetStores : [session.activeStore];
+          const daysForSet = daysDetected || [session.activePetrieDay];
+          const logs = executeJulvisAdminActions([{
+            type: 'SET_FORECAST',
+            storeIds: targetStoresForSet,
+            weekKey: wk,
+            days: daysForSet,
+            productName: matchedProd.name,
+            value: rawVal
+          }]);
+          if (targetStoresForSet.length === 1 && session.role === 'admin' && targetStoresForSet[0] !== session.activeStore) {
+            // Optionnel : ne bloque pas l'écran mais propose d'afficher la boutique modifiée
+            const stAfter = computeDayCaStats(targetStoresForSet[0], wk, daysForSet[0]);
+            return {
+              reply: `✅ **Action appliquée à distance sur ${appState.stores[targetStoresForSet[0]].name}** *(sans bloquer votre écran actuel)* :\n• **${matchedProd.name}** → **${rawVal}** (${daysForSet.map(d => DAYS_LABELS[d]).join(', ')})\n• Nouveau CA Prévu ${appState.stores[targetStoresForSet[0]].name} (${DAYS_LABELS[daysForSet[0]]}) : **${stAfter.totalPrevuCA.toLocaleString('fr-FR')} €** / Obj **${stAfter.objectifCA.toLocaleString('fr-FR')} €**.`,
+              actionHtml: `<button onclick="changeActiveStore('${targetStoresForSet[0]}')" class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-bold text-[11px]">👁️ Basculer l'écran sur ${appState.stores[targetStoresForSet[0]].name}</button>`
+            };
+          }
+          return { reply: `✅ **Prévisions mises à jour :**\n• ${logs.join('\n• ')}` };
+        }
+      }
+
+      // 5. Mise en page, espacement A4, police, colonnes, mode sombre, bandeau
+      if (/(espacement|ecart.*mm|aerer|colonne|police|grossi|agrandi|mode sombre|mode clair|bandeau|annonce)/.test(n)) {
         const uiAct = { type: 'UI_THEME' };
         let touched = false;
         const mmMatch = n.match(/(\d+(?:[.,]\d+)?)\s*mm/);
         if (mmMatch) { uiAct.printGapMm = parseFloat(mmMatch[1].replace(',', '.')); touched = true; }
-        else if (n.includes('espacement') || n.includes('aerer')) {
-          uiAct.printGapMm = Math.min(15, (Number(appState.uiTheme.printGapMm) || 9.0) + 1.5);
-          touched = true;
-        }
+        else if (n.includes('espacement') || n.includes('aerer')) { uiAct.printGapMm = Math.min(15, (Number(appState.uiTheme.printGapMm) || 9.0) + 1.5); touched = true; }
         const pctMatches = [...n.matchAll(/(\d{2,3})\s*%/g)].map(m => Number(m[1]));
-        if (pctMatches.length > 0 && (n.includes('impr') || n.includes('petrie') || n.includes('pdf'))) {
-          uiAct.printFontScalePct = pctMatches[0]; touched = true;
-        } else if (pctMatches.length > 0 && (n.includes('police') || n.includes('texte') || n.includes('ecran'))) {
-          uiAct.fontScalePct = pctMatches[0]; touched = true;
-        } else if ((n.includes('grossi') || n.includes('agrandi') || n.includes('plus grand')) && n.includes('impr')) {
-          uiAct.printFontScalePct = Math.min(130, (Number(appState.uiTheme.printFontScalePct) || 100) + 10);
-          touched = true;
-        }
+        if (pctMatches.length > 0 && (n.includes('impr') || n.includes('petrie') || n.includes('pdf'))) { uiAct.printFontScalePct = pctMatches[0]; touched = true; }
+        else if (pctMatches.length > 0 && (n.includes('police') || n.includes('texte'))) { uiAct.fontScalePct = pctMatches[0]; touched = true; }
         const colM = n.match(/([123])\s*colonne/);
         if (colM) { uiAct.petrieGridCols = Number(colM[1]); touched = true; }
         if (n.includes('mode sombre')) { uiAct.darkMode = !(n.includes('desactive') || n.includes('enleve')); touched = true; }
         if (n.includes('mode clair')) { uiAct.darkMode = false; touched = true; }
         const banM = msg.match(/(?:bandeau|annonce)\s*(?:en|:)\s*["«]?(.+?)["»]?$/i);
         if (banM) { uiAct.networkBanner = banM[1].trim(); touched = true; }
-
         if (touched) {
           const logs = executeJulvisAdminActions([uiAct]);
-          return {
-            reply: `✅ **Mise en page appliquée immédiatement :**\n• ${logs.join('\n• ')}\n\nVos feuilles 3×A4 Paysage et votre aperçu d'impression ont été mis à jour en direct.`,
-            actionHtml: `<div class="flex gap-2 pt-1"><button onclick="switchMainView('print')" class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-bold text-[11px]">🖨️ Voir l'aperçu A4</button><button onclick="quickPetrieExport('pdf')" class="px-3 py-1.5 rounded-xl bg-sky-400 text-slate-950 font-bold text-[11px]">⚡ PDF Direct</button></div>`
-          };
+          return { reply: `✅ **Mise en page appliquée :**\n• ${logs.join('\n• ')}` };
         }
       }
 
-      // 2. Questions & Contrôle sur les Mélanges BioBise (Sportif, Noix, Figue, Olive) et Feuilles Imprimables
-      if (/(biobise|sportif|noix|figue|olive|melange|incorpo|feuille.*petrie|manque.*petrie)/.test(n)) {
-        const { petrieResults } = computePetriesForDay(stId, wk, targetDay);
-        const bioRes = petrieResults.biobise;
-        const mixes = getGuaranteedBiobiseMixes(bioRes, false);
-        const mixLines = mixes.map(([k, v]) => {
-          const pG = Math.round(v.doughG || 0);
-          const iG = Math.round(v.incorpoG || 0);
-          const sub = (v.subRecipeId === 'melange_sportif' || k.toLowerCase().includes('sportif')) ? computeSportifSubBreakdownText(iG) : '';
-          return `• **${k}** : **${pG} g** pâte + **${iG} g** incorpo = **${pG + iG} g cru**${sub ? `\n   ↳ *FT Sportif : ${sub}*` : ''}`;
-        }).join('\n');
-
-        return {
-          reply: `🥣 **Mélanges BioBise intégrés sur la feuille imprimable & PDF — ${stName} (${DAYS_LABELS[targetDay]})**\nTotal Pétrie BioBise : **${(bioRes.doughTotalG / 1000).toFixed(2)} kg** pâte + **${bioRes.incorpoTotalG} g** d'incorporations (Colonne 3 dédiée en Page 1/3 sans aucune coupure) :\n\n${mixLines}`,
-          actionHtml: `<div class="flex flex-wrap gap-2 pt-1">
-            <button onclick="selectQuickPrintDay(${targetDay});switchMainView('print')" class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-bold text-[11px]">🖨️ Ouvrir Feuille A4 (${DAYS_LABELS[targetDay].slice(0,3)})</button>
-            <button onclick="session.activePetrieDay=${targetDay};quickPetrieExport('pdf')" class="px-3 py-1.5 rounded-xl bg-sky-400 text-slate-950 font-bold text-[11px]">⚡ Télécharger PDF 3×A4</button>
-          </div>`
-        };
+      // 6. Édition Admin : prix, ingrédient FT, onglet, ratio boissons
+      const priceMatch = msg.match(/prix\s+(?:de|du|des|la|le|l')?\s*(.+?)\s+(?:a|à|=)\s*(\d+(?:[.,]\d+)?)\s*€?/i);
+      if (priceMatch) {
+        const logs = executeJulvisAdminActions([{ type: 'UPDATE_PRODUCT', productName: priceMatch[1].trim(), priceTTC: parseFloat(priceMatch[2].replace(',', '.')) }]);
+        if (logs.length > 0) return { reply: `💶 **Tarif mis à jour sur tout le réseau :**\n• ${logs.join('\n• ')}` };
       }
 
-      // 3. Éditions Admin : renommer ingrédient FT, créer onglet, ajuster ratio boissons/Voisin, modifier prix/produit
       const renMatch = msg.match(/(?:remplace|renomme|change)\s+(.+?)\s+(?:par|en)\s+(.+?)(?:\s+dans|$)/i);
       if (renMatch && session.role === 'admin') {
         const logs = executeJulvisAdminActions([{ type: 'RENAME_INGREDIENT', oldName: renMatch[1].trim(), newName: renMatch[2].trim() }]);
@@ -4537,150 +5161,206 @@
       const tabMatch = msg.match(/(?:cree|creer|ajoute|nouvel)\s+(?:un\s+)?onglet\s+["«]?(.+?)["»]?$/i);
       if (tabMatch && session.role === 'admin') {
         const logs = executeJulvisAdminActions([{ type: 'ADD_TAB', name: tabMatch[1].trim() }]);
-        return { reply: `🗂️ **Structure mise à jour :**\n• ${logs.join('\n• ')}` };
+        return { reply: `🗂️ **Nouvel onglet créé :**\n• ${logs.join('\n• ')}` };
       }
 
-      if (/(boisson|revente|voisin|cafe|comp\s*ratio)/.test(n)) {
-        const pctM = n.match(/(\d{1,2}(?:[.,]\d+)?)\s*%/);
-        if (pctM && session.role === 'admin') {
-          const targetStore = n.includes('toutes') || n.includes('reseau') ? 'ALL' : stId;
-          const logs = executeJulvisAdminActions([{ type: 'SET_COMP_RATIO', storeId: targetStore, ratioPct: parseFloat(pctM[1].replace(',', '.')) }]);
-          return { reply: `☕ **Ratio Revente / Boissons hors fabrication ajusté :**\n• ${logs.join('\n• ')}` };
-        }
-        const curPct = Math.round((appState.stores[stId]?.compRatio ?? 0.18) * 100);
-        return { reply: `☕ Sur **${stName}**, la part estimée Revente / Boissons / Café / Voisin est fixée à **${curPct}%** du CA produits fabriqués.` };
-      }
-
-      const priceMatch = msg.match(/prix\s+(?:de|du|des|la|le|l')?\s*(.+?)\s+(?:a|à|=)\s*(\d+(?:[.,]\d+)?)\s*€?/i);
-      if (priceMatch && session.role === 'admin') {
-        const logs = executeJulvisAdminActions([{ type: 'UPDATE_PRODUCT', productName: priceMatch[1].trim(), priceTTC: parseFloat(priceMatch[2].replace(',', '.')) }]);
-        if (logs.length > 0) return { reply: `💶 **Tarif mis à jour en direct :**\n• ${logs.join('\n• ')}` };
-      }
-
-      // 4. Modification directe d'une prévision par texte ("mets 420 traditions vendredi", "passe croissants à 10pl samedi")
-      const setQtyMatch = msg.match(/(?:mets?|passe|fixe|prevois?)\s+(\d+(?:pl(?:\+\d+)?)?)\s+(.+?)(?:\s+(?:le\s+|ce\s+|pour\s+)?(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche))?$/i);
-      if (setQtyMatch) {
-        const rawVal = setQtyMatch[1].trim();
-        const prodQuery = normStr(setQtyMatch[2].replace(/\b(a|au|aux|de|des|du|le|la|les)\b/g, ' '));
-        const matchedProd = appState.products.find(p => normStr(p.name).includes(prodQuery) || prodQuery.includes(normStr(p.name)));
-        if (matchedProd) {
-          pushJulvisUndoSnapshot();
-          const dIdx = dayMentioned !== null ? dayMentioned : session.activePetrieDay;
-          ensureStoreForecastExists(stId, wk);
-          appState.forecasts[stId][wk][matchedProd.id][dIdx] = rawVal.toLowerCase().includes('pl') ? rawVal : Number(rawVal);
-          persistState(`Prévision Julvis : ${matchedProd.name} → ${rawVal} (${DAYS_LABELS[dIdx]} ${wk})`);
-          refreshAllViews();
-          const stAfter = computeDayCaStats(stId, wk, dIdx);
+      // 7. Point Pâtisserie (Multi-boutiques en Admin ou Boutique ciblée)
+      if (n.includes('patiss')) {
+        const patProds = appState.products.filter(p => p.active !== false && p.category === 'patisserie');
+        if (scopeInfo.isGlobalNetwork && session.role === 'admin') {
+          const storeBreak = Object.values(appState.stores).map(st => {
+            ensureStoreForecastExists(st.id, wk);
+            let units = 0, ca = 0;
+            patProds.forEach(p => {
+              const sumU = (appState.forecasts[st.id][wk][p.id] || []).reduce((a, v) => a + parseQtyInput(v, 12), 0);
+              units += sumU; ca += sumU * (Number(p.priceTTC) || 0);
+            });
+            return `• **${st.name}** : **${units} pces** (${Math.round(ca).toLocaleString('fr-FR')} € TTC)`;
+          }).join('\n');
           return {
-            reply: `✅ **Prévision mise à jour sur ${stName} (${DAYS_LABELS[dIdx]} ${wk}) :**\n• **${matchedProd.name}** : **${rawVal}**\n• Nouveau CA Prévu du ${DAYS_LABELS[dIdx]} : **${stAfter.totalPrevuCA.toLocaleString('fr-FR')} €** / Obj TBB **${stAfter.objectifCA.toLocaleString('fr-FR')} €** (${stAfter.deltaPct >= 0 ? '+' : ''}${stAfter.deltaPct.toFixed(1)}%).`
+            reply: `🍰 **Synthèse Pâtisserie Réseau (9 Boutiques • ${wk} • ${patProds.length} références actives) :**\n${storeBreak}`,
+            actionHtml: `<div class="flex flex-wrap gap-2 pt-1"><button onclick="selectForecastCategory('patisserie');switchMainView('previsions')" class="px-3 py-1.5 rounded-xl bg-wheat-500 text-slate-950 font-bold text-[11px]">Ouvrir l'onglet Pâtisserie</button><button onclick="openQuickAddProductModal('patisserie')" class="px-3 py-1.5 rounded-xl bg-sky-400 text-slate-950 font-bold text-[11px]">+ Ajouter une Pâtisserie</button></div>`
+          };
+        } else {
+          ensureStoreForecastExists(primaryStore, wk);
+          let totU = 0, totCa = 0;
+          const topPat = patProds.map(p => {
+            const u = (appState.forecasts[primaryStore][wk][p.id] || []).reduce((a, v) => a + parseQtyInput(v, 12), 0);
+            totU += u; totCa += u * (Number(p.priceTTC) || 0);
+            return { name: p.name, u, price: p.priceTTC };
+          }).sort((a, b) => b.u - a.u).slice(0, 8).map(x => `• **${x.name}** (${x.price.toFixed(2)}€) : **${x.u} pces/sem.**`).join('\n');
+          return {
+            reply: `🍰 **Gamme Pâtisserie — ${primaryStoreName} (${wk})**\n**${patProds.length} références actives** • Volume : **${totU} pièces** (**${Math.round(totCa).toLocaleString('fr-FR')} € TTC**)\n\nTop prévisions semaine :\n${topPat}`,
+            actionHtml: `<button onclick="openQuickAddProductModal('patisserie')" class="px-3 py-1.5 rounded-xl bg-wheat-500 text-slate-950 font-bold text-[11px]">+ Ajouter une Pâtisserie</button>`
           };
         }
       }
 
-      // 5. Calcul Levain BioBise J-1 & Planning 7 jours
-      if (/(levain|rafraichi)/.test(n)) {
-        if (n.includes('semaine') || n.includes('tous les jours')) {
-          const lines = DAYS_LABELS.map((d, idx) => {
-            const lv = computeLevainForTomorrow(stId, wk, idx);
-            return `• **${d}** (pour ${lv.tomorrowDayName}) : **${(lv.totalToProduceG / 1000).toFixed(2)} kg** *(Farine BioBise ${lv.farineBioBiseG}g + Eau ${lv.eauG}g + Chef ${lv.levainChefG}g)*`;
+      // 8. Mélanges BioBise (Sportif, Noix, Figue, Olive) — Multi-boutiques ou Boutique précise
+      if (/(biobise|sportif|noix|figue|olive|melange|incorpo)/.test(n)) {
+        if (scopeInfo.isGlobalNetwork && session.role === 'admin' && !scopeInfo.explicitStore) {
+          const lines = Object.values(appState.stores).map(st => {
+            const { petrieResults } = computePetriesForDay(st.id, wk, targetDay);
+            const bio = petrieResults.biobise;
+            return `• **${st.name}** : **${(bio.doughTotalG / 1000).toFixed(2)} kg** pâte + **${bio.incorpoTotalG} g** incorpos`;
           }).join('\n');
-          return { reply: `🫙 **Planning Levain BioBise J-1 — ${stName} (${wk}) :**\n${lines}` };
+          return {
+            reply: `🥣 **Pétrie & Mélanges BioBise sur les 9 Boutiques (${DAYS_LABELS[targetDay]} • ${wk}) :**\n${lines}\n\n*(Précisez le nom d'une boutique, ex: "mélanges BioBise à Saint-Paul", pour le détail gramme par gramme Sportif/Noix/Figue/Olive).*`
+          };
         }
-        const lv = computeLevainForTomorrow(stId, wk, targetDay);
-        const consumers = lv.breakdown.map(b => `${b.petrieName} (${b.weightG}g)`).join(', ');
+        const { petrieResults } = computePetriesForDay(primaryStore, wk, targetDay);
+        const bioRes = petrieResults.biobise;
+        const mixes = getGuaranteedBiobiseMixes(bioRes, false);
+        const mixLines = mixes.map(([k, v]) => {
+          const pG = Math.round(v.doughG || 0), iG = Math.round(v.incorpoG || 0);
+          const sub = (v.subRecipeId === 'melange_sportif' || k.toLowerCase().includes('sportif')) ? computeSportifSubBreakdownText(iG) : '';
+          return `• **${k}** : **${pG} g** pâte + **${iG} g** incorpo = **${pG + iG} g cru**${sub ? `\n   ↳ *FT Sportif : ${sub}*` : ''}`;
+        }).join('\n');
         return {
-          reply: `🫙 **Levain BioBise à pétrir le ${lv.todayDayName} (${lv.todayDateShort}) pour ${lv.tomorrowDayName} (${lv.tomorrowDateShort}) :**\n• **Total à produire : ${(lv.totalToProduceG / 1000).toFixed(2)} kg (${lv.totalToProduceG} g)**\n• Farine BIOBISE : **${lv.farineBioBiseG} g**\n• Eau : **${lv.eauG} g**\n• Levain chef : **${lv.levainChefG} g**\n• Pétrissage : *${lv.kneadingSpec}*\n• Besoin net pétries ${lv.tomorrowDayName} (${lv.totalNeededNetG} g) : ${consumers || '0 g'}.`
+          reply: `🥣 **Mélanges BioBise — ${primaryStoreName} (${DAYS_LABELS[targetDay]})**\nTotal Pétrie BioBise : **${(bioRes.doughTotalG / 1000).toFixed(2)} kg** pâte + **${bioRes.incorpoTotalG} g** incorpos :\n\n${mixLines}`
         };
       }
 
-      // 6. Supervision globale des 9 boutiques (Admin)
-      if (session.role === 'admin' && /(9 boutiques|toutes les boutiques|supervision|reseau|bilan|comparatif|manquant)/.test(n)) {
-        const rows = Object.values(appState.stores).map(st => {
+      // 9. Levain J-1 (Multi-boutiques en Admin ou Boutique ciblée)
+      if (/(levain|rafraichi)/.test(n)) {
+        if (scopeInfo.isGlobalNetwork && session.role === 'admin') {
+          const lines = Object.values(appState.stores).map(st => {
+            const lv = computeLevainForTomorrow(st.id, wk, targetDay);
+            return `• **${st.name}** : **${(lv.totalToProduceG / 1000).toFixed(2)} kg** *(Farine BioBise ${lv.farineBioBiseG}g + Eau ${lv.eauG}g + Chef ${lv.levainChefG}g)*`;
+          }).join('\n');
+          return { reply: `🫙 **Levain BioBise J-1 sur les 9 Boutiques (${DAYS_LABELS[targetDay]} pour demain) :**\n${lines}` };
+        }
+        const lv = computeLevainForTomorrow(primaryStore, wk, targetDay);
+        return {
+          reply: `🫙 **Levain BioBise — ${primaryStoreName} (${lv.todayDayName} pour ${lv.tomorrowDayName}) :**\n• **Total à produire : ${(lv.totalToProduceG / 1000).toFixed(2)} kg (${lv.totalToProduceG} g)**\n• Farine BIOBISE : **${lv.farineBioBiseG} g** | Eau : **${lv.eauG} g** | Levain chef : **${lv.levainChefG} g**`
+        };
+      }
+
+      // 10. Calibrage automatique demandé ("calibre Saint-Paul", "calibre toutes les boutiques")
+      if (/(calibr|compromis auto|ajuste automatiquement)/.test(n)) {
+        const storesToCal = scopeInfo.explicitStore ? targetStores : (session.role === 'admin' ? Object.keys(appState.stores) : [session.activeStore]);
+        const logs = executeJulvisAdminActions([{ type: 'AUTO_CALIBRATE_STORES', storeIds: storesToCal, weekKey: wk }]);
+        return { reply: `✨ **Calibrage automatique exécuté :**\n• ${logs.join('\n• ')}` };
+      }
+
+      // 11. Mémorisation explicite confirmée
+      if (justLearned) {
+        const memScopeName = (targetStores.length === 1) ? (appState.stores[targetStores[0]]?.name || targetStores[0]) : 'Réseau Global Admin';
+        return { reply: `🧠 **Nouvel apprentissage intégré dans la mémoire permanente (${memScopeName}) !**\nJe m'en servirai systématiquement dans mes prochains calculs et conseils.` };
+      }
+
+      // 12. Synthèse intelligente adaptée au rôle : en Admin -> Vision globale des 9 boutiques (JAMAIS bloquée sur la boutique à l'écran !)
+      if (session.role === 'admin' && scopeInfo.isGlobalNetwork) {
+        let netPrevu = 0, netObj = 0;
+        const storeLines = Object.values(appState.stores).map(st => {
           let p = 0, o = 0;
           for (let d = 0; d < 7; d++) { const s = computeDayCaStats(st.id, wk, d); p += s.totalPrevuCA; o += s.objectifCA; }
+          netPrevu += p; netObj += o;
           const pct = o > 0 ? ((p - o) / o) * 100 : 0;
+          const icon = pct < 0 ? '🔴' : (pct <= 8 ? '🟢' : '🟠');
           const miss = getMissingCaDatesForStore(st.id).length;
-          return `• **${st.name}** : ${p.toLocaleString('fr-FR')} € / ${o.toLocaleString('fr-FR')} € (**${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%**)${miss > 0 ? ` — ⚠️ ${miss} CA réal. manquant(s)` : ' — ✓ OK'}`;
+          return `${icon} **${st.name}** : **${p.toLocaleString('fr-FR')} €** / Obj ${o.toLocaleString('fr-FR')} € (**${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%**)${miss > 0 ? ` • ⚠️ ${miss} CA réal.` : ''}`;
         }).join('\n');
+        const netPct = netObj > 0 ? ((netPrevu - netObj) / netObj) * 100 : 0;
+
         return {
-          reply: `🏢 **Supervision Réseau des 9 Boutiques Chez Jules (${wk}) :**\n${rows}`,
-          actionHtml: `<button onclick="switchMainView('admin');switchAdminSubTab('supervision')" class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-bold text-[11px]">Ouvrir Console Supervision</button>`
+          reply: `🏢 **Pilotage Réseau 9 Boutiques Chez Jules (${wk})** *(indépendant de l'écran actif)* :\nCA Réseau Prévu : **${netPrevu.toLocaleString('fr-FR')} €** / Objectif TBB Réseau : **${netObj.toLocaleString('fr-FR')} €** (**${netPct >= 0 ? '+' : ''}${netPct.toFixed(1)}%**)\n\n${storeLines}\n\n💡 *Demandez-moi n'importe quelle action ciblée ou réseau : "mets 25 éclairs chocolat samedi à Saint-Paul", "augmente la pâtisserie de 15% ce week-end partout", "ajoute Tarte Tatin à 4.10€ en pâtisserie".*`,
+          actionHtml: `<div class="flex flex-wrap gap-1.5 pt-1">
+            <button onclick="openJulvisWithPrompt('Calibre automatiquement toutes les boutiques sur la semaine')" class="px-2.5 py-1 rounded-xl bg-wheat-500 text-slate-950 font-bold text-[11px]">✨ Calibrer les 9 Boutiques</button>
+            <button onclick="openQuickAddProductModal('patisserie')" class="px-2.5 py-1 rounded-xl bg-sky-400 text-slate-950 font-bold text-[11px]">🍰 + Pâtisserie</button>
+          </div>`
         };
       }
 
-      // 7. Diagnostic CA Prévisionnel vs Objectifs TBB & Calibrage
-      if (/(analyse|objectif|tbb|calibr|ajuste|compromis|ecart|chiffre|ca\b|prevision)/.test(n)) {
-        let totP = 0, totO = 0;
-        const details = DAYS_LABELS.map((d, i) => {
-          const s = computeDayCaStats(stId, wk, i);
-          totP += s.totalPrevuCA; totO += s.objectifCA;
-          if (s.objectifCA <= 0) return `• **${d}** : Fermé / Obj 0 €`;
-          const icon = s.deltaPct < 0 ? '🔴' : (s.deltaPct <= 8 ? '🟢' : '🟠');
-          const diffTrad = Math.round(Math.abs(s.objectifCA * 1.025 - s.totalPrevuCA) / (1.30 * (1 + (appState.stores[stId]?.compRatio || 0.18))));
-          const hint = s.deltaPct < 0 ? ` *(manque ~${Math.abs(s.deltaEur)}€, ex: +${Math.min(45, Math.round(diffTrad * 0.4))} Trad & +${Math.max(4, Math.round(Math.abs(s.deltaEur) / 14))} Sand./Vienn.)*`
-                     : (s.deltaPct > 8 ? ` *(+${s.deltaEur}€ au-dessus, surveiller la casse)*` : ' *(dans le tunnel idéal 0% à +8%)*');
-          return `${icon} **${d}** : **${s.totalPrevuCA} €** / Obj **${s.objectifCA} €** (${s.deltaPct >= 0 ? '+' : ''}${s.deltaPct.toFixed(1)}%)${hint}`;
-        }).join('\n');
-        const wkPct = totO > 0 ? ((totP - totO) / totO) * 100 : 0;
-        return {
-          reply: `🎯 **Diagnostic Prévisions vs Objectif TBB — ${stName} (${wk})**\nTotal Semaine : **${totP.toLocaleString('fr-FR')} €** prévus pour **${totO.toLocaleString('fr-FR')} €** d'objectif (**${wkPct >= 0 ? '+' : ''}${wkPct.toFixed(1)}%**).\n\n${details}`,
-          actionHtml: `<button onclick="autoAdjustWeekWithJulvis()" class="px-3.5 py-1.5 rounded-xl bg-wheat-500 text-slate-950 font-bold text-[11px]">✨ Appliquer le calibrage automatique (+2,5% cible TBB)</button>`
-        };
-      }
-
-      // 8. Recherche directe Fiche Pétrie ou Produit / Sandwich Traiteur 2026
-      const matchedPetrie = Object.values(appState.petries).find(pt => {
-        const pn = normStr(pt.name);
-        return n.includes(pn) || n.includes(pt.id) || (pn.split(/\s+/)[0].length > 3 && n.includes(pn.split(/\s+/)[0]));
-      });
-      if (matchedPetrie) {
-        const { petrieResults } = computePetriesForDay(stId, wk, targetDay);
-        const res = petrieResults[matchedPetrie.id];
-        const ings = (res?.scaledIngredients || []).map(i => `• ${i.name} : **${i.weightG} g**`).join('\n');
-        return {
-          reply: `⚖️ **Fiche & Pesée Pétrie ${matchedPetrie.name} — ${stName} (${DAYS_LABELS[targetDay]})**\n• Pétrissage : **1ère : ${matchedPetrie.v1 || '—'}** | **2ème : ${matchedPetrie.v2 || '—'}** | T° Base : **${matchedPetrie.tempBase || '—'}**\n• Total pâte du jour : **${(res.doughTotalG / 1000).toFixed(2)} kg (${res.doughTotalG} g)**\n\n${ings}`
-        };
-      }
-
-      const matchedProd = appState.products.find(p => {
-        const words = normStr(p.name).split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !['pain','sandwich','avec','sans','cru'].includes(w));
-        return words.some(w => n.includes(w));
-      });
-      if (matchedProd) {
-        ensureStoreForecastExists(stId, wk);
-        const weekArr = appState.forecasts[stId][wk][matchedProd.id] || [0,0,0,0,0,0,0];
-        const cru = (Number(matchedProd.doughG) || 0) + (Number(matchedProd.incorpoG) || 0);
-        return {
-          reply: `🥖 **Fiche Produit : ${matchedProd.name}**\n• Catégorie : **${matchedProd.category}** • Prix TTC : **${Number(matchedProd.priceTTC || 0).toFixed(2)} €**\n${cru > 0 ? `• Grammage cru : **${Math.round(cru)} g** (${matchedProd.doughG}g pâte${matchedProd.incorpoG > 0 ? ` + ${matchedProd.incorpoG}g ${matchedProd.incorpoName || 'incorpo'}` : ''})\n` : ''}${matchedProd.breadLink ? `• Lien pain fournil : **${matchedProd.breadLink.label}**\n` : ''}${matchedProd.miniRecipe ? `• Montage / Mini-Recette : *${matchedProd.miniRecipe}*\n` : ''}• Prévisions ${stName} (${wk}) : Lun **${weekArr[0]}** | Mar **${weekArr[1]}** | Mer **${weekArr[2]}** | Jeu **${weekArr[3]}** | Ven **${weekArr[4]}** | Sam **${weekArr[5]}** | Dim **${weekArr[6]}**`
-        };
-      }
-
-      // 9. Apprentissage mémoire boutique
-      if (/(retiens|memorise|souviens|note que|habitude)/.test(n)) {
-        const cleaned = msg.replace(/^(?:julvis\s*,?\s*)?(?:retiens\s+que|m[eé]morise\s+que|souviens-toi\s+que|note\s+que)\s*/i, '').trim();
-        if (cleaned) {
-          if (!appState.julvisMemory[stId]) appState.julvisMemory[stId] = [];
-          appState.julvisMemory[stId].push(cleaned);
-          persistState(`Règle mémorisée par Julvis (${stName})`);
-          renderJulvisMemorySummary();
-          return { reply: `🧠 **Mémorisé pour la boutique ${stName} :**\n« *${cleaned}* »` };
-        }
-      }
-
-      // 10. Réponse opérationnelle complète en direct (Zéro impasse !)
-      const dayStat = computeDayCaStats(stId, wk, targetDay);
-      const { petrieResults, summary } = computePetriesForDay(stId, wk, targetDay);
-      const lv = computeLevainForTomorrow(stId, wk, targetDay);
-      const totalDoughKg = (Object.values(petrieResults).reduce((s, r) => s + (r.doughTotalG || 0), 0) / 1000).toFixed(1);
+      // Diagnostic détaillé d'une boutique précise (soit nommée par l'Admin, soit mode Boutique)
+      let totP = 0, totO = 0;
+      const dayLines = DAYS_LABELS.map((d, i) => {
+        const s = computeDayCaStats(primaryStore, wk, i);
+        totP += s.totalPrevuCA; totO += s.objectifCA;
+        if (s.objectifCA <= 0) return `• **${d}** : Fermé`;
+        const icon = s.deltaPct < 0 ? '🔴' : (s.deltaPct <= 8 ? '🟢' : '🟠');
+        return `${icon} **${d}** : **${s.totalPrevuCA} €** / Obj **${s.objectifCA} €** (${s.deltaPct >= 0 ? '+' : ''}${s.deltaPct.toFixed(1)}%)`;
+      }).join('\n');
+      const wkPct = totO > 0 ? ((totP - totO) / totO) * 100 : 0;
+      const storeMems = (appState.julvisMemory[primaryStore] || []).slice(0, 2);
 
       return {
-        reply: `🤖 **Point opérationnel en direct — ${stName} (${DAYS_LABELS[targetDay]} • ${wk})** :\n• **CA Prévu / Objectif TBB** : **${dayStat.totalPrevuCA.toLocaleString('fr-FR')} €** / **${dayStat.objectifCA.toLocaleString('fr-FR')} €** (**${dayStat.deltaPct >= 0 ? '+' : ''}${dayStat.deltaPct.toFixed(1)}%**)\n• **Volume fournil du jour** : **${totalDoughKg} kg** de pâte (Levure : ${summary.levureG}g • Incorporations : ${summary.incorpoG}g)\n• **Levain BioBise à pétrir pour ${lv.tomorrowDayName}** : **${(lv.totalToProduceG / 1000).toFixed(2)} kg** *(Farine BioBise ${lv.farineBioBiseG}g)*\n• **Mélanges BioBise (Sportif, Noix, Figue, Olive)** : intégrés sur Page 1/3 de vos feuilles A4 & PDF.\n\nExemples d'actions immédiates : *"mets 390 traditions vendredi"*, *"mélanges BioBise samedi"*, *"espacement impression 11mm"*, *"commandes MP du 01/12 au 15/12"*, *"recette Dolce Vita"*.`,
+        reply: `🎯 **Analyse ${primaryStoreName} (${wk})** :\nTotal Semaine : **${totP.toLocaleString('fr-FR')} €** / Obj **${totO.toLocaleString('fr-FR')} €** (**${wkPct >= 0 ? '+' : ''}${wkPct.toFixed(1)}%**)\n\n${dayLines}${storeMems.length ? `\n\n🧠 *Mémoire ${primaryStoreName} prise en compte : ${storeMems.join(' | ')}*` : ''}`,
         actionHtml: `<div class="flex flex-wrap gap-1.5 pt-1">
-          <button onclick="autoAdjustWeekWithJulvis()" class="px-2.5 py-1 rounded-xl bg-wheat-500 text-slate-950 font-bold text-[11px]">✨ Calibrer CA Semaine</button>
-          <button onclick="quickPetrieExport('pdf')" class="px-2.5 py-1 rounded-xl bg-sky-400 text-slate-950 font-bold text-[11px]">⚡ PDF Pétries 3×A4</button>
-          <button onclick="switchMainView('matieres')" class="px-2.5 py-1 rounded-xl bg-emerald-400 text-slate-950 font-bold text-[11px]">📦 Commandes MP</button>
+          ${session.role === 'admin' && primaryStore !== session.activeStore ? `<button onclick="changeActiveStore('${primaryStore}')" class="px-2.5 py-1 rounded-xl bg-amber-400 text-slate-950 font-bold text-[11px]">👁️ Afficher ${primaryStoreName}</button>` : ''}
+          <button onclick="openJulvisWithPrompt('Calibre automatiquement ${primaryStoreName}')" class="px-2.5 py-1 rounded-xl bg-wheat-500 text-slate-950 font-bold text-[11px]">✨ Calibrer ${primaryStoreName}</button>
         </div>`
       };
+    }
+
+    // Appel Gemini rapide avec timeout court (2.8s) + contexte multi-boutiques complet & mémoire évolutive
+    async function trySmartGeminiJulvis(msg) {
+      const wk = session.activeWeek;
+      const allStoresSummary = Object.values(appState.stores).map(st => {
+        let p = 0, o = 0;
+        for (let d = 0; d < 7; d++) { const s = computeDayCaStats(st.id, wk, d); p += s.totalPrevuCA; o += s.objectifCA; }
+        return `${st.id} (${st.name}): Prévu ${p}€ / Obj ${o}€ (${o > 0 ? (((p - o) / o) * 100).toFixed(1) : 0}%)`;
+      }).join(' | ');
+
+      const learnedRules = session.role === 'admin'
+        ? [...(appState.julvisMemory?.global_admin || []), ...Object.entries(appState.julvisMemory || {}).filter(([k]) => k !== 'global_admin').flatMap(([k, arr]) => (arr || []).slice(0, 2).map(x => `[${k}] ${x}`))].slice(0, 15).join(' ; ')
+        : (appState.julvisMemory?.[session.activeStore] || []).join(' ; ');
+
+      const sysInstruction = `Tu es JULVIS v5.0, l'IA opérationnelle et auto-apprenante des Boulangeries Chez Jules (9 boutiques: caluire, zola, vitton, villefranche, jaures, brotteaux, beynost, berthelot, saintpaul).
+Rôle utilisateur actuel: ${session.role === 'admin' ? 'ADMINISTRATEUR RÉSEAU (Aurélien) — NE TE BLOQUE JAMAIS sur la boutique affichée à l\'écran (' + session.activeStore + '), tu pilotes les 9 boutiques librement !' : 'Équipe Boutique ' + appState.stores[session.activeStore]?.name}.
+Semaine active: ${wk}. État live des 9 boutiques: ${allStoresSummary}.
+Mémoire apprise à respecter: ${learnedRules || 'Aucune'}.
+Catégories: boulangerie, viennoiserie, traiteur, patisserie (${appState.products.filter(p=>p.category==='patisserie' && p.active!==false).length} réf pâtisserie).
+
+Réponds UNIQUEMENT en JSON strict:
+{
+  "reply": "Réponse claire, précise, pertinente et directe en français (utilise **gras** pour les chiffres clés)",
+  "learnedRule": "Optionnel: si l'utilisateur exprime une préférence, habitude, consigne ou règle métier nouvelle, résume-la en 1 phrase courte pour ta mémoire permanente, sinon vide",
+  "learnedScope": "global_admin ou id boutique",
+  "actions": [
+    // Actions optionnelles à exécuter immédiatement si l'utilisateur demande une modification:
+    // {"type":"ADD_PRODUCT","name":"...","category":"patisserie|boulangerie|viennoiserie|traiteur","priceTTC":3.9,"defaultWeek":[8,8,8,8,10,12,12]}
+    // {"type":"UPDATE_PRODUCT","productName":"...","priceTTC":3.6,"active":true}
+    // {"type":"DELETE_PRODUCT","productName":"..."}
+    // {"type":"SET_FORECAST","storeId":"saintpaul|ALL|...","days":[0,1,2,3,4,5,6],"productName":"...","value":25}
+    // {"type":"SCALE_FORECAST","storeId":"ALL|zola|...","days":[5,6],"category":"patisserie","deltaPct":15}
+    // {"type":"AUTO_CALIBRATE_STORES","storeId":"ALL|caluire|..."}
+    // {"type":"SWITCH_CONTEXT","storeId":"saintpaul","view":"previsions","category":"patisserie"}
+    // {"type":"RENAME_INGREDIENT","oldName":"...","newName":"..."}
+    // {"type":"ADD_TAB","name":"..."}
+    // {"type":"UI_THEME","darkMode":false,"printGapMm":10,"printFontScalePct":105,"networkBanner":"..."}
+  ]
+}`;
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 3200);
+      try {
+        const apiKey = appState.config.geminiApiKey || '';
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+        const contents = [
+          ...julvisConversationHistory.slice(-6),
+          { role: 'user', parts: [{ text: msg }] }
+        ];
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: sysInstruction }] },
+            contents,
+            generationConfig: { responseMimeType: 'application/json' }
+          }),
+          signal: controller.signal
+        });
+        clearTimeout(timer);
+        if (!resp.ok) return null;
+        const data = await resp.json();
+        const rawTxt = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawTxt) return null;
+        return JSON.parse(rawTxt.replace(/```json|```/g, '').trim());
+      } catch (e) {
+        clearTimeout(timer);
+        return null;
+      }
     }
 
     window.sendJulvisMessage = async function() {
@@ -4692,7 +5372,7 @@
 
       const lower = msg.toLowerCase();
 
-      // 1. Commandes Matières Premières "Du ... Au ..."
+      // 1. Commandes Matières Premières "Du ... Au ..." (calcul mathématique exact 0ms)
       const mpQuery = extractMpQueryFromMessage(msg);
       if (mpQuery) {
         session.mpRange.scope = mpQuery.scope;
@@ -4715,46 +5395,44 @@
       if (lower.includes('eau de coulage') || lower.includes('t° eau') || lower.includes('température d\'eau') || lower.includes('temperature d\'eau')) {
         const nums = (msg.match(/\d+/g) || []).map(Number);
         const tBase = nums[0] || 56, tFournil = nums[1] || 22, tFarine = nums[2] || 20;
-        const tEau = tBase - (tFournil + tFarine);
-        appendJulvisBubble('assistant', `🌡️ **Calcul Température d'Eau de Coulage :**\nPour T° de base **${tBase}°C**, Fournil **${tFournil}°C** et Farine **${tFarine}°C** :\n👉 **Eau à couler à ${tEau}°C** *(Rappel Chez Jules : le levain BioBise n'entre pas dans le calcul de T° de base)*.`);
+        appendJulvisBubble('assistant', `🌡️ **Calcul Température d'Eau de Coulage :**\nPour T° de base **${tBase}°C**, Fournil **${tFournil}°C** et Farine **${tFarine}°C** :\n👉 **Eau à couler à ${tBase - (tFournil + tFarine)}°C** *(le levain BioBise n'entre pas dans le calcul)*.`);
         return;
       }
 
-      // 3. Téléchargement PDF rapide en 1 clic
+      // 3. Téléchargement PDF rapide (supporte le ciblage d'une autre boutique en Admin !)
       if ((lower.includes('télécharge') || lower.includes('telecharge')) && lower.includes('pdf')) {
+        const sc = resolveTargetStoresFromPrompt(msg);
+        if (session.role === 'admin' && sc.explicitStore && sc.stores.length === 1) {
+          session.activeStore = sc.stores[0];
+          refreshAllViews();
+        }
         window.quickPetrieExport('pdf');
-        appendJulvisBubble('assistant', '⚡ Votre feuille de pétries **3 × A4 Paysage** (incluant les 4 mélanges BioBise Sportif, Noix, Figue et Olive en Page 1/3) vient d\'être téléchargée !');
+        appendJulvisBubble('assistant', `⚡ Feuille de pétries **3 × A4 Paysage** de **${appState.stores[session.activeStore]?.name}** téléchargée !`);
         return;
       }
 
-      // 4. Si une clé Gemini est explicitement renseignée dans config, enrichissement API rapide ; sinon exécution 0ms du moteur autonome
-      const hasExplicitApiKey = Boolean(appState.config.geminiApiKey && appState.config.geminiApiKey.trim().length > 10);
-      if (hasExplicitApiKey) {
-        const sysPrompt = session.role === 'admin'
-          ? `Tu es JULVIS Architecte Omega des Boulangeries Chez Jules. Réponds en JSON strict {"reply":"...","actions":[...]}.`
-          : `Tu es JULVIS Compagnon 360° de la boutique Chez Jules ${appState.stores[session.activeStore]?.name}. Réponds de façon concise et concrète.`;
-        const aiRes = await callGeminiApi({
-          systemInstruction: { parts: [{ text: sysPrompt }] },
-          contents: [{ role: 'user', parts: [{ text: msg }] }],
-          ...(session.role === 'admin' ? { generationConfig: { responseMimeType: 'application/json' } } : {})
-        }, 1);
-        const rawTxt = aiRes?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (rawTxt) {
-          if (session.role === 'admin') {
-            try {
-              const parsed = JSON.parse(rawTxt.replace(/```json|```/g, '').trim());
-              if (parsed.actions?.length) executeJulvisAdminActions(parsed.actions);
-              if (parsed.reply) { appendJulvisBubble('assistant', parsed.reply); return; }
-            } catch (e) {}
-          } else {
-            appendJulvisBubble('assistant', rawTxt);
-            return;
-          }
+      // 4. Essai hybride ultra-rapide Gemini (avec mémoire multi-tours + vision 9 boutiques) puis repli 0ms sur le Cerveau Autonome v5.0
+      const aiParsed = await trySmartGeminiJulvis(msg);
+      if (aiParsed && aiParsed.reply) {
+        let actionFeedback = '';
+        if (Array.isArray(aiParsed.actions) && aiParsed.actions.length > 0) {
+          const logs = executeJulvisAdminActions(aiParsed.actions);
+          if (logs.length > 0) actionFeedback = `\n\n✅ **Exécuté en direct :**\n• ${logs.join('\n• ')}`;
         }
+        if (aiParsed.learnedRule && aiParsed.learnedRule.trim().length > 4) {
+          const added = recordJulvisLearning(aiParsed.learnedRule, aiParsed.learnedScope || (session.role === 'admin' ? 'global_admin' : session.activeStore));
+          if (added) persistState(`Apprentissage auto Julvis : ${aiParsed.learnedRule}`);
+        }
+        julvisConversationHistory.push({ role: 'user', parts: [{ text: msg }] });
+        julvisConversationHistory.push({ role: 'model', parts: [{ text: aiParsed.reply }] });
+        appendJulvisBubble('assistant', aiParsed.reply + actionFeedback);
+        return;
       }
 
-      // 5. Exécution instantanée par le moteur d'intelligence autonome de Julvis
+      // 5. Exécution autonome locale garantie (sans latence, multi-boutiques en Admin & auto-apprenante)
       const localResult = runAutonomousJulvisBrain(msg);
+      julvisConversationHistory.push({ role: 'user', parts: [{ text: msg }] });
+      julvisConversationHistory.push({ role: 'model', parts: [{ text: localResult.reply }] });
       appendJulvisBubble('assistant', localResult.reply, localResult.actionHtml || '');
     };
 
