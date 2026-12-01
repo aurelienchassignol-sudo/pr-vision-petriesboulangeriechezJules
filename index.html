@@ -593,13 +593,15 @@
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div id="categoryPillsContainer" class="flex flex-wrap items-center gap-1.5 p-1.5 bg-white/80 backdrop-blur rounded-2xl border border-slate-200 shadow-sm"></div>
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="openQuickAddProductModal()" id="btnQuickAddProduct" class="px-3 py-1.5 rounded-xl bg-wheat-600 hover:bg-wheat-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
-            <i class="ph-bold ph-plus-circle text-sm"></i> <span id="btnQuickAddProductLabel">+ Ajouter Pâtisserie / Produit</span>
+          <button type="button" onclick="openQuickAddProductModal(null, 'single')" id="btnQuickAddProduct" class="px-3 py-1.5 rounded-xl bg-wheat-600 hover:bg-wheat-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
+            <i class="ph-bold ph-plus-circle text-sm"></i> <span id="btnQuickAddProductLabel">+ Ajouter (1 par 1)</span>
           </button>
-          <label class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold cursor-pointer flex items-center gap-1.5 transition" title="Importer un fichier Export-produits.xlsx ou .csv">
-            <i class="ph-bold ph-file-xls text-sm"></i> <span class="hidden sm:inline">Importer .xlsx</span>
-            <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="importProductsFromExcel(this.files[0]); this.value='';">
-          </label>
+          <button type="button" onclick="openQuickAddProductModal(null, 'import')" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold flex items-center gap-1.5 transition" title="Importer la gamme depuis Excel (.xlsx/.csv), PDF, Photo ou Liste">
+            <i class="ph-bold ph-file-arrow-up text-sm"></i> <span>Importer Excel / PDF</span>
+          </button>
+          <button type="button" onclick="openPriceManagerModal()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-300 text-xs font-bold shadow-sm flex items-center gap-1.5 transition" title="Modifier rapidement tous les prix TTC, noms et produits actifs">
+            <i class="ph-bold ph-currency-eur text-sm"></i> <span>Gérer Prix &amp; Gamme</span>
+          </button>
           <div class="relative">
             <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
             <input id="searchProductInput" oninput="debouncedFilterForecast()" type="text" placeholder="Filtrer un produit..." class="pl-8 pr-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs outline-none focus:border-wheat-500">
@@ -912,11 +914,14 @@
             Console Centrale RR Production • Aurélien Chassignol
           </div>
           <h2 class="font-display text-2xl font-extrabold">Administration A à Z &amp; Supervision Temps Réel des 9 Boutiques</h2>
-          <p class="text-xs text-slate-300 mt-1">Toutes vos évolutions (produits, pétries, prix, onglets, règles sandwichs, dates GO) sont synchronisées en direct sans regénérer le HTML.</p>
+          <p class="text-xs text-slate-300 mt-1">Toutes vos évolutions (produits, pâtisseries, pétries, prix, onglets, règles sandwichs, dates GO) sont synchronisées en direct.</p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <button onclick="openJulvisWithPrompt('Mode Architecte Admin : donne-moi le bilan supervision des 9 boutiques et vérifie ma configuration.')" class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs flex items-center gap-2 shadow-md transition">
+          <button onclick="openJulvisWithPrompt('Fais-moi le point complet sur les 9 boutiques cette semaine et les écarts CA')" class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs flex items-center gap-2 shadow-md transition">
             <i class="ph-fill ph-cpu text-base"></i> Co-Pilote Architecte JULVIS
+          </button>
+          <button onclick="openPriceManagerModal('all')" class="px-3.5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs flex items-center gap-1.5 transition">
+            <i class="ph-bold ph-currency-eur"></i> Gérer Prix &amp; Gamme
           </button>
           <button onclick="exportFullDatabaseJson()" class="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs flex items-center gap-1.5 transition">
             <i class="ph-bold ph-download-simple"></i> Backup JSON
@@ -930,7 +935,7 @@
       <div class="flex flex-wrap gap-1.5 p-1.5 bg-white rounded-2xl border border-slate-200 shadow-sm">
         <button onclick="switchAdminSubTab('supervision')" id="adminTab-supervision" class="admin-subtab px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white">1. Supervision Live &amp; Logs</button>
         <button onclick="switchAdminSubTab('gorule')" id="adminTab-gorule" class="admin-subtab px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">2. Règle du "GO" CA Réalisé &amp; Boutiques</button>
-        <button onclick="switchAdminSubTab('catalogue')" id="adminTab-catalogue" class="admin-subtab px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">3. Catalogue Produits &amp; Liens Sandwichs</button>
+        <button onclick="switchAdminSubTab('catalogue')" id="adminTab-catalogue" class="admin-subtab px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">3. Catalogue Produits &amp; Prix</button>
         <button onclick="switchAdminSubTab('petries')" id="adminTab-petries" class="admin-subtab px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">4. Éditeur de Pétries &amp; Ratios</button>
         <button onclick="switchAdminSubTab('cms')" id="adminTab-cms" class="admin-subtab px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">5. Onglets Personnalisés &amp; Annonces</button>
       </div>
@@ -979,7 +984,6 @@
     </button>
   </div>
 
-  <!-- Julvis Sliding Panel -->
   <aside id="julvisDrawer" class="fixed top-3 bottom-3 right-3 w-[94vw] sm:w-[460px] z-50 bg-julvis-panel text-slate-100 rounded-3xl border border-sky-500/30 shadow-2xl flex flex-col overflow-hidden transition-transform duration-300 no-print translate-x-[115%]">
     <div id="julvisHeaderBar" class="p-4 bg-gradient-to-r from-slate-900 via-julvis-dark to-slate-900 border-b border-slate-800 flex items-center justify-between gap-2">
       <div class="flex items-center gap-3">
@@ -989,13 +993,13 @@
         <div>
           <div class="flex items-center gap-2">
             <h3 class="font-display font-bold text-base text-white">JULVIS</h3>
-            <span id="julvisModeBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 font-bold">Compagnon 360°</span>
+            <span id="julvisModeBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 font-semibold">Compagnon 360°</span>
           </div>
-          <p id="julvisContextLabel" class="text-[11px] text-slate-400">Intelligence temps réel fournil, prévisions &amp; administration</p>
+          <p id="julvisContextLabel" class="text-[11px] text-slate-400">Pilotage prévisions, prix, fournil &amp; commandes</p>
         </div>
       </div>
       <div class="flex items-center gap-1">
-        <button id="julvisUndoBtn" onclick="undoLastJulvisAdminChange()" title="Annuler la dernière modification de Julvis" class="hidden px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-[10px] font-bold items-center gap-1 transition">
+        <button id="julvisUndoBtn" onclick="undoLastJulvisAdminChange()" title="Annuler la dernière modification" class="hidden px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-[10px] font-bold items-center gap-1 transition">
           <i class="ph-bold ph-arrow-u-up-left"></i> Annuler
         </button>
         <button onclick="toggleJulvisDrawer()" class="p-2 rounded-xl hover:bg-white/10 text-slate-400 hover:text-white">
@@ -1007,7 +1011,7 @@
     <div id="julvisQuickChips" class="px-4 py-2.5 bg-slate-900/80 border-b border-slate-800 flex gap-1.5 overflow-x-auto text-[11px]"></div>
 
     <div class="px-4 py-2 bg-slate-950/60 border-b border-slate-800/80 text-[11px] text-slate-300 flex items-center justify-between">
-      <span id="julvisMemoryCountLabel"><i class="ph-fill ph-brain text-sky-400 mr-1"></i> Mémoire boutique</span>
+      <span id="julvisMemoryCountLabel"><i class="ph-fill ph-brain text-sky-400 mr-1"></i> Mémoire évolutive active</span>
       <button onclick="toggleMemoryViewer()" class="text-sky-400 hover:underline font-semibold">Voir / Gérer</button>
     </div>
     <div id="julvisMemoryViewer" class="hidden px-4 py-3 bg-slate-900 border-b border-slate-800 max-h-40 overflow-y-auto space-y-1.5 text-xs"></div>
@@ -1016,7 +1020,7 @@
 
     <div class="p-3 bg-slate-900 border-t border-slate-800">
       <div class="flex items-end gap-2">
-        <textarea id="julvisUserInput" onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault();sendJulvisMessage();}" rows="2" placeholder="Posez n'importe quelle question ou commande à Julvis..." class="flex-1 bg-slate-800 text-white placeholder-slate-400 rounded-2xl px-3.5 py-2.5 text-xs outline-none border border-slate-700 focus:border-sky-400 resize-none"></textarea>
+        <textarea id="julvisUserInput" onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault();sendJulvisMessage();}" rows="2" placeholder="Demandez tout à Julvis (ajout pâtisserie, prix, boutique, pétries)..." class="flex-1 bg-slate-800 text-white placeholder-slate-400 rounded-2xl px-3.5 py-2.5 text-xs outline-none border border-slate-700 focus:border-sky-400 resize-none"></textarea>
         <button onclick="sendJulvisMessage()" id="julvisSendBtn" class="p-3 rounded-2xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold transition shrink-0">
           <i class="ph-bold ph-paper-plane-right text-base"></i>
         </button>
@@ -1040,26 +1044,38 @@
     </div>
   </div>
 
-  <!-- Quick Add Product / Pâtisserie Modal -->
+  <!-- Quick Add & Multimodal Import Product / Pâtisserie Modal (1 par 1, Excel, PDF, Image, Texte) -->
   <div id="quickAddProductModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm no-print">
-    <div class="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-wheat-200">
-      <div class="p-5 bg-gradient-to-r from-wheat-900 to-slate-900 text-white flex items-center justify-between">
+    <div class="bg-white rounded-3xl max-w-3xl w-full overflow-hidden shadow-2xl border border-wheat-200 flex flex-col max-h-[90vh]">
+      <div class="p-5 bg-gradient-to-r from-wheat-900 to-slate-900 text-white flex items-center justify-between shrink-0">
         <div>
-          <div class="text-[10px] font-bold uppercase tracking-wider text-wheat-300">Catalogue Chez Jules • Synchronisation 9 Boutiques</div>
-          <h4 class="font-display font-bold text-lg">Ajouter un produit (Pâtisserie, Boulangerie, Snacking...)</h4>
+          <div class="text-[10px] font-bold uppercase tracking-wider text-wheat-300">Catalogue &amp; Tarifs Chez Jules • Synchronisation 9 Boutiques</div>
+          <h4 class="font-display font-bold text-lg">Ajouter ou Importer des Produits (Pâtisserie, Boulangerie, Snacking...)</h4>
         </div>
         <button onclick="closeQuickAddProductModal()" class="p-2 rounded-xl hover:bg-white/10 text-slate-300 hover:text-white">
           <i class="ph-bold ph-x text-lg"></i>
         </button>
       </div>
-      <div class="p-5 space-y-3.5 text-xs">
+
+      <!-- Mode Tabs -->
+      <div class="px-5 pt-3 bg-slate-50 border-b border-slate-200 flex gap-2 shrink-0">
+        <button type="button" id="qaTabSingle" onclick="switchQaModalTab('single')" class="px-4 py-2 rounded-t-xl text-xs font-bold bg-white text-wheat-900 border border-b-0 border-slate-200 flex items-center gap-1.5">
+          <i class="ph-bold ph-plus-circle"></i> 1. Ajout Un par Un
+        </button>
+        <button type="button" id="qaTabImport" onclick="switchQaModalTab('import')" class="px-4 py-2 rounded-t-xl text-xs font-bold text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+          <i class="ph-bold ph-file-arrow-up"></i> 2. Importer Excel (.xlsx/.csv), PDF, Image ou Liste
+        </button>
+      </div>
+
+      <!-- Panel 1: Single Product Add -->
+      <div id="qaPanelSingle" class="p-5 space-y-3.5 text-xs overflow-y-auto">
         <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
           <div class="sm:col-span-8">
             <label class="block font-bold uppercase text-[10px] text-slate-500 mb-1">Nom du produit *</label>
-            <input id="qaProdName" type="text" placeholder="Ex: Tartelette Pistache Framboise" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold text-sm outline-none focus:border-wheat-600">
+            <input id="qaProdName" type="text" placeholder="Ex: Tartelette Pistache Framboise" onkeydown="if(event.key==='Enter'){event.preventDefault();submitQuickAddProduct(true);}" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold text-sm outline-none focus:border-wheat-600">
           </div>
           <div class="sm:col-span-4">
-            <label class="block font-bold uppercase text-[10px] text-slate-500 mb-1">Prix TTC (€) *</label>
+            <label class="block font-bold uppercase text-[10px] text-slate-500 mb-1">Prix de vente TTC (€) *</label>
             <input id="qaProdPrice" type="number" step="0.05" value="3.90" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold text-sm text-right outline-none focus:border-wheat-600">
           </div>
         </div>
@@ -1070,7 +1086,7 @@
           </div>
           <div>
             <label class="block font-bold uppercase text-[10px] text-slate-500 mb-1">Pétrie fournil (optionnel)</label>
-            <select id="qaProdPetrie" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold bg-slate-50 outline-none"></select>
+            <select id="qaProdPetrie" onchange="toggleQaPetrieFields()" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold bg-slate-50 outline-none"></select>
           </div>
         </div>
         <div id="qaDoughRow" class="grid grid-cols-2 gap-3 hidden">
@@ -1086,18 +1102,141 @@
         <div class="grid grid-cols-2 gap-3 pt-1">
           <div>
             <label class="block font-bold uppercase text-[10px] text-slate-500 mb-1">Prévision par défaut Lun–Ven</label>
-            <input id="qaProdDefWeek" type="number" min="0" value="8" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold">
+            <input id="qaProdDefWeek" type="number" min="0" value="6" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold">
           </div>
           <div>
             <label class="block font-bold uppercase text-[10px] text-slate-500 mb-1">Prévision par défaut Sam–Dim</label>
-            <input id="qaProdDefWknd" type="number" min="0" value="12" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold">
+            <input id="qaProdDefWknd" type="number" min="0" value="10" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold">
           </div>
         </div>
-        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
-          <button type="button" onclick="closeQuickAddProductModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">Annuler</button>
-          <button type="button" onclick="submitQuickAddProduct()" class="px-5 py-2 rounded-xl bg-wheat-600 hover:bg-wheat-700 text-white font-bold shadow-sm flex items-center gap-1.5">
-            <i class="ph-bold ph-check"></i> Ajouter au catalogue
-          </button>
+        <div class="flex flex-wrap justify-between items-center gap-2 pt-3 border-t border-slate-100">
+          <span class="text-[11px] text-slate-400">Astuce : appuyez sur <kbd class="px-1.5 py-0.5 bg-slate-100 border rounded">Entrée</kbd> pour enchaîner plusieurs ajouts.</span>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeQuickAddProductModal()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">Fermer</button>
+            <button type="button" onclick="submitQuickAddProduct(true)" class="px-4 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold">+ Ajouter &amp; Suivant</button>
+            <button type="button" onclick="submitQuickAddProduct(false)" class="px-5 py-2 rounded-xl bg-wheat-600 hover:bg-wheat-700 text-white font-bold shadow-sm flex items-center gap-1.5">
+              <i class="ph-bold ph-check"></i> Ajouter &amp; Fermer
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel 2: Multimodal Product Importer (Excel, CSV, PDF, Image, Pasted Text) -->
+      <div id="qaPanelImport" class="p-5 space-y-4 text-xs overflow-y-auto hidden">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch">
+          <label class="md:col-span-6 border-2 border-dashed border-wheat-300 hover:border-wheat-500 bg-wheat-50/50 hover:bg-wheat-50 rounded-2xl p-4 flex flex-col items-center justify-center text-center cursor-pointer transition">
+            <input id="qaImportFileInput" type="file" accept=".xlsx,.xls,.csv,.pdf,image/*" class="hidden" onchange="handleProductCatalogFile(this.files[0]); this.value='';">
+            <i class="ph-duotone ph-file-arrow-up text-3xl text-wheat-600 mb-1"></i>
+            <span class="font-bold text-slate-800 text-xs">Déposer un fichier Excel (.xlsx/.csv), PDF ou Image</span>
+            <span class="text-[11px] text-slate-500 mt-0.5">Compatible Export-produits.xlsx, grilles tarifaires PDF &amp; captures</span>
+          </label>
+          <div class="md:col-span-6 flex flex-col gap-1.5">
+            <label class="font-bold uppercase text-[10px] text-slate-500">Ou coller directement des lignes (Excel / PDF / Texte : Nom + Prix)</label>
+            <textarea id="qaPasteCatalogInput" rows="3" placeholder="Ex:&#10;Tartelette Pistache&#9;4,30 €&#10;Éclair Praliné&#9;3,80 €&#10;Fraisier 6 pers&#9;24,90 €" class="w-full flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:border-wheat-600"></textarea>
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] text-slate-500">Onglet par défaut :</span>
+                <select id="qaImportDefaultCat" class="px-2 py-1 rounded-lg border border-slate-300 font-bold bg-white text-[11px]"></select>
+              </div>
+              <button type="button" onclick="parsePastedCatalogText()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[11px]">Analyser le texte collé</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="qaImportLoading" class="hidden p-3 rounded-2xl bg-sky-50 border border-sky-200 text-sky-800 font-semibold flex items-center gap-2">
+          <i class="ph-bold ph-spinner animate-spin text-base"></i>
+          <span id="qaImportLoadingMsg">Extraction des produits et prix TTC en cours...</span>
+        </div>
+
+        <!-- Interactive Preview Table Before Confirming Import -->
+        <div id="qaImportPreviewWrap" class="hidden space-y-2.5 pt-2 border-t border-slate-200">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-extrabold text-slate-800 uppercase text-[11px]">Aperçu modifiable (<span id="qaImportCountBadge">0</span> produits détectés)</span>
+              <button type="button" onclick="filterPendingCatalogImport('patisserie')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold text-[11px]">🍰 Cocher uniquement Pâtisserie</button>
+              <button type="button" onclick="filterPendingCatalogImport('all')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px]">Tout cocher</button>
+            </div>
+            <button type="button" onclick="confirmPendingCatalogImport()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm flex items-center gap-1.5">
+              <i class="ph-bold ph-check-circle"></i> Importer &amp; Mettre à jour les Prix
+            </button>
+          </div>
+          <div class="max-h-64 overflow-y-auto rounded-2xl border border-slate-200">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500 font-bold sticky top-0">
+                <tr>
+                  <th class="py-2 px-2.5 w-8">Imp.</th>
+                  <th class="py-2 px-2.5">Nom du Produit (modifiable)</th>
+                  <th class="py-2 px-2.5 w-40">Gamme / Onglet</th>
+                  <th class="py-2 px-2.5 w-28 text-right">Prix TTC (€)</th>
+                  <th class="py-2 px-2.5 w-24 text-center">Statut</th>
+                </tr>
+              </thead>
+              <tbody id="qaImportPreviewBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fast Price & Range Manager Modal (Agir sur tous les prix TTC, noms, activation, remises/hausses groupées) -->
+  <div id="priceManagerModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm no-print">
+    <div class="bg-white rounded-3xl max-w-4xl w-full overflow-hidden shadow-2xl border border-wheat-200 flex flex-col max-h-[90vh]">
+      <div class="p-5 bg-gradient-to-r from-slate-900 via-julvis-panel to-wheat-900 text-white flex items-center justify-between shrink-0">
+        <div>
+          <div class="text-[10px] font-bold uppercase tracking-wider text-amber-300">Pilotage Tarifaire &amp; Gamme en Direct</div>
+          <h4 class="font-display font-bold text-lg">Gestionnaire Rapide des Prix TTC &amp; Produits</h4>
+        </div>
+        <button onclick="closePriceManagerModal()" class="p-2 rounded-xl hover:bg-white/10 text-slate-300 hover:text-white">
+          <i class="ph-bold ph-x text-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-4 bg-slate-50 border-b border-slate-200 space-y-3 shrink-0 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div id="pmCategoryPills" class="flex flex-wrap gap-1.5"></div>
+          <div class="relative">
+            <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input id="pmSearchInput" type="text" oninput="renderPriceManagerRows()" placeholder="Rechercher un produit ou tarif..." class="pl-8 pr-3 py-1.5 rounded-xl bg-white border border-slate-300 text-xs outline-none focus:border-wheat-600">
+          </div>
+        </div>
+        <!-- Bulk Price Action Strip -->
+        <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-2xl bg-amber-50/90 border border-amber-200">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-bold text-amber-950"><i class="ph-fill ph-lightning mr-1"></i>Action groupée sur les produits affichés :</span>
+            <button type="button" onclick="applyBulkPriceDelta('eur', 0.10)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-100 border border-amber-300 font-bold text-amber-950">+0,10 €</button>
+            <button type="button" onclick="applyBulkPriceDelta('eur', -0.10)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-100 border border-amber-300 font-bold text-amber-950">-0,10 €</button>
+            <button type="button" onclick="applyBulkPriceDelta('pct', 5)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-100 border border-amber-300 font-bold text-amber-950">+5 %</button>
+            <button type="button" onclick="applyBulkPriceDelta('pct', -5)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-100 border border-amber-300 font-bold text-amber-950">-5 %</button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <input id="pmCustomDeltaInput" type="number" step="0.05" placeholder="Ex: 0.20" class="w-20 px-2 py-1 rounded-lg border border-amber-300 bg-white text-right font-bold">
+            <button type="button" onclick="applyCustomBulkPrice('eur')" class="px-2.5 py-1 rounded-lg bg-wheat-600 hover:bg-wheat-700 text-white font-bold">± €</button>
+            <button type="button" onclick="applyCustomBulkPrice('pct')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold">± %</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead class="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500 font-bold sticky top-0">
+            <tr>
+              <th class="py-2 px-2 w-12 text-center">Actif</th>
+              <th class="py-2 px-3">Nom du Produit</th>
+              <th class="py-2 px-2 w-44">Onglet / Catégorie</th>
+              <th class="py-2 px-2 w-32 text-right">Prix Vente TTC (€)</th>
+              <th class="py-2 px-2 w-20 text-center">Suppr.</th>
+            </tr>
+          </thead>
+          <tbody id="priceManagerTableBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs shrink-0">
+        <span class="text-slate-500">Toute modification de prix recalcule immédiatement le CA Prévisionnel des 9 boutiques.</span>
+        <div class="flex gap-2">
+          <button type="button" onclick="openQuickAddProductModal(pmActiveCategory, 'single')" class="px-3.5 py-2 rounded-xl bg-wheat-100 hover:bg-wheat-200 text-wheat-900 font-bold">+ Nouveau produit</button>
+          <button type="button" onclick="closePriceManagerModal()" class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold">Terminé</button>
         </div>
       </div>
     </div>
@@ -1590,7 +1729,20 @@
       { id: 'tarte_citron_6p', name: 'Tarte Citron Meringuée (6 pers.)', category: 'patisserie', priceTTC: 19.90, active: true, defaultWeek: [0, 0, 1, 0, 2, 4, 5] },
       { id: 'tarte_fruits_6p', name: 'Tarte Fruits de Saison (6 pers.)', category: 'patisserie', priceTTC: 21.90, active: true, defaultWeek: [0, 0, 1, 0, 2, 4, 6] },
       { id: 'entremets_6p', name: 'Entremets Royal / 3 Chocolats (6 pers.)', category: 'patisserie', priceTTC: 24.90, active: true, defaultWeek: [1, 1, 1, 1, 3, 5, 7] },
-      { id: 'entremets_fruits_6p', name: 'Entremets Framboisier / Fruits (6 pers.)', category: 'patisserie', priceTTC: 25.90, active: true, defaultWeek: [0, 0, 1, 0, 2, 4, 6] }
+      { id: 'entremets_fruits_6p', name: 'Entremets Framboisier / Fruits (6 pers.)', category: 'patisserie', priceTTC: 25.90, active: true, defaultWeek: [0, 0, 1, 0, 2, 4, 6] },
+      { id: 'eclair_speculoos', name: 'Éclair Spéculoos / Praliné', category: 'patisserie', priceTTC: 3.70, active: true, defaultWeek: [6, 6, 6, 6, 8, 10, 10] },
+      { id: 'tartelette_poire_amandine', name: 'Tartelette Poire Amandine / Bourdaloue', category: 'patisserie', priceTTC: 3.90, active: true, defaultWeek: [6, 6, 6, 6, 8, 10, 10] },
+      { id: 'tartelette_myrtille', name: 'Tartelette Myrtille', category: 'patisserie', priceTTC: 4.30, active: true, defaultWeek: [4, 4, 4, 4, 6, 10, 10] },
+      { id: 'fraisier_indiv', name: 'Fraisier Individuel', category: 'patisserie', priceTTC: 4.50, active: true, defaultWeek: [4, 4, 4, 4, 6, 10, 12] },
+      { id: 'saint_honore_indiv', name: 'Saint-Honoré Individuel', category: 'patisserie', priceTTC: 4.60, active: true, defaultWeek: [0, 0, 0, 0, 4, 8, 10] },
+      { id: 'tiramisu_indiv', name: 'Tiramisu Café / Spéculoos', category: 'patisserie', priceTTC: 3.90, active: true, defaultWeek: [6, 6, 6, 6, 8, 10, 8] },
+      { id: 'mousse_chocolat', name: 'Mousse au Chocolat Maison', category: 'patisserie', priceTTC: 3.50, active: true, defaultWeek: [6, 6, 6, 6, 8, 8, 6] },
+      { id: 'fromage_blanc_fruits', name: 'Fromage Blanc Coulis / Salade de Fruits', category: 'patisserie', priceTTC: 3.40, active: true, defaultWeek: [8, 8, 8, 8, 10, 6, 4] },
+      { id: 'rocher_coco', name: 'Rocher Coco / Congolais', category: 'patisserie', priceTTC: 2.20, active: true, defaultWeek: [8, 8, 8, 8, 10, 12, 10] },
+      { id: 'part_tarte_boulangere', name: 'Part de Tarte Boulangère / Flan', category: 'patisserie', priceTTC: 3.20, active: true, defaultWeek: [8, 8, 8, 8, 10, 12, 12] },
+      { id: 'tropezienne_6p', name: 'Tropézienne à partager (6 pers.)', category: 'patisserie', priceTTC: 19.90, active: true, defaultWeek: [0, 0, 0, 0, 2, 4, 5] },
+      { id: 'buche_patissiere_6p', name: 'Bûche Pâtissière Artisanale (6 pers.)', category: 'patisserie', priceTTC: 28.90, active: true, defaultWeek: [0, 0, 0, 0, 2, 5, 6] },
+      { id: 'galette_frangipane_6p', name: 'Galette Frangipane / Praline (6 pers.)', category: 'patisserie', priceTTC: 21.90, active: false, defaultWeek: [0, 0, 0, 0, 0, 0, 0] }
     ];
 
     const INITIAL_TBB_OBJECTIVES = {
@@ -1677,7 +1829,7 @@
     } catch (e) {}
 
     let appState = {
-      schemaVersion: 9,
+      schemaVersion: 10,
       config: {
         adminEmail: 'aurelien.chassignol@boulangeriechezjules.fr',
         adminPass: 'jules2026',
@@ -1804,7 +1956,7 @@
         stateObj.stores.saintpaul.name = 'Saint-Paul';
         delete stateObj.stores.saintpaul.needsTbbImport;
       }
-      if (!stateObj.schemaVersion || stateObj.schemaVersion < 9) {
+      if (!stateObj.schemaVersion || stateObj.schemaVersion < 10) {
         Object.keys(INITIAL_PETRIES).forEach(pid => {
           if (stateObj.petries && stateObj.petries[pid]) {
             stateObj.petries[pid].kneading = INITIAL_PETRIES[pid].kneading;
@@ -1817,7 +1969,6 @@
         });
 
         if (!Array.isArray(stateObj.products)) stateObj.products = [];
-        // Remplace les 3 anciens intitulés pâtisserie génériques regroupés par les vraies fiches détaillées Chez Jules
         const obsoleteGroupedIds = new Set(['eclair_choco_cafe', 'tartelette_fruits', 'cookie_brownie']);
         stateObj.products = stateObj.products.filter(p => !obsoleteGroupedIds.has(p.id));
 
@@ -1825,7 +1976,6 @@
         INITIAL_PRODUCTS.forEach(initProd => {
           if (!existingIds.has(initProd.id)) {
             stateObj.products.push(JSON.parse(JSON.stringify(initProd)));
-            // Initialise aussi les prévisions par défaut sur chaque boutique existante
             if (stateObj.forecasts) {
               Object.keys(stateObj.stores || INITIAL_STORES).forEach(stId => {
                 if (!stateObj.forecasts[stId]) return;
@@ -1860,13 +2010,12 @@
             }
           }
         });
-        // Uniformise le libellé "Mélange sportif" sur tous les pains sportifs existants en mémoire
         stateObj.products.forEach(p => {
           if (p.subRecipeId === 'melange_sportif' || (p.incorpoName && p.incorpoName.toLowerCase().includes('sportif'))) {
             p.incorpoName = 'Mélange sportif';
           }
         });
-        stateObj.schemaVersion = 9;
+        stateObj.schemaVersion = 10;
       }
       return stateObj;
     }
@@ -2867,17 +3016,27 @@
         }).join('');
 
         return `
-          <tr class="hover:bg-wheat-50/35 transition">
+          <tr class="hover:bg-wheat-50/35 transition group">
             <td class="py-2.5 px-4">
               <div class="flex items-center gap-2.5">
                 <button type="button" onclick="openProductPhotoModal('${prod.id}')" title="Voir / Ajouter photo produit"
                   class="w-9 h-9 rounded-xl border border-slate-200 bg-slate-50 hover:border-wheat-500 overflow-hidden shrink-0 flex items-center justify-center transition">
                   ${photoUrl ? `<img src="${photoUrl}" alt="${prod.name}" loading="lazy" class="w-full h-full object-cover" />` : `<i class="ph-duotone ph-camera text-slate-400 text-base"></i>`}
                 </button>
-                <div>
-                  <div class="font-bold text-slate-900 text-xs sm:text-sm leading-tight">${prod.name}</div>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5">
+                    <input type="text" value="${prod.name.replace(/"/g, '&quot;')}" onchange="quickRenameProductInline('${prod.id}', this.value)" title="Cliquer pour renommer ce produit"
+                      class="font-bold text-slate-900 text-xs sm:text-sm leading-tight bg-transparent border-b border-transparent hover:border-slate-300 focus:border-wheat-600 focus:bg-white outline-none w-full truncate" />
+                    <button type="button" onclick="quickDeleteProductFromRow('${prod.id}')" title="Retirer ce produit de la grille" class="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-red-600 transition px-1 shrink-0">
+                      <i class="ph-bold ph-trash text-xs"></i>
+                    </button>
+                  </div>
                   <div class="flex flex-wrap items-center gap-1.5 mt-0.5 text-[10px]">
-                    <span class="font-bold text-wheat-800">${Number(prod.priceTTC || 0).toFixed(2)} €</span>
+                    <label class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-amber-50/90 border border-amber-200 hover:border-wheat-500 text-wheat-900 font-extrabold cursor-text" title="Modifier directement le Prix TTC (€)">
+                      <input type="number" step="0.05" min="0" value="${Number(prod.priceTTC || 0).toFixed(2)}" onchange="updateProductPriceInline('${prod.id}', this.value)"
+                        class="w-12 bg-transparent text-right outline-none font-extrabold text-wheat-900" />
+                      <span>€</span>
+                    </label>
                     ${pet ? `<span class="px-1.5 rounded bg-wheat-100 text-wheat-900 font-semibold">${pet.name} • ${Math.round(cruG)}g cru${prod.incorpoG > 0 ? ` (${prod.doughG}g+${prod.incorpoG}g inc.)` : ''}</span>` : ''}
                     ${prod.perPlaque ? `<span class="px-1.5 rounded bg-amber-100 text-amber-900 font-semibold">${prod.perPlaque}/pl</span>` : ''}
                     ${prod.breadLink ? `<span class="px-1.5 rounded bg-sky-100 text-sky-800 font-semibold"><i class="ph-bold ph-link"></i> ${prod.breadLink.label}</span>` : ''}
@@ -2890,6 +3049,40 @@
           </tr>
         `;
       }).join('');
+    };
+
+    window.updateProductPriceInline = function(prodId, rawPrice) {
+      const prod = appState.products.find(p => p.id === prodId);
+      if (!prod) return;
+      const newPrice = Math.max(0, parseFloat(String(rawPrice).replace(',', '.')) || 0);
+      prod.priceTTC = Number(newPrice.toFixed(2));
+      persistState(`Tarif mis à jour : ${prod.name} → ${prod.priceTTC.toFixed(2)} € TTC`);
+      renderHeaderBar();
+      renderDailyKpiStrip();
+      showToast(`${prod.name} passé à ${prod.priceTTC.toFixed(2)} € TTC !`);
+    };
+
+    window.quickRenameProductInline = function(prodId, newName) {
+      const prod = appState.products.find(p => p.id === prodId);
+      const clean = String(newName || '').trim();
+      if (!prod || !clean || clean === prod.name) return;
+      const old = prod.name;
+      prod.name = clean;
+      persistState(`Produit renommé : "${old}" → "${clean}"`);
+      showToast(`Renommé en "${clean}"`);
+    };
+
+    window.quickDeleteProductFromRow = function(prodId) {
+      const prod = appState.products.find(p => p.id === prodId);
+      if (!prod) return;
+      pushJulvisUndoSnapshot();
+      prod.active = false;
+      persistState(`Produit retiré de la grille : ${prod.name}`);
+      renderCategoryPills();
+      renderForecastTable();
+      renderHeaderBar();
+      renderDailyKpiStrip();
+      showToast(`"${prod.name}" masqué (réactivable dans Gérer Prix & Gamme).`, 'info');
     };
 
     window.updateForecastCell = function(prodId, dayIdx, rawValue) {
@@ -4728,7 +4921,7 @@
     };
     window.downloadStandaloneHtml = function() {
       const clone = document.documentElement.cloneNode(true);
-      ['dailyKpiStrip','forecastTableBody','levainVeilleContainer','dailyWeighingSummary','petriesCardsGrid','tbbComparisonTableBody','mpSummaryKpis','mpTablesContainer','printPreviewWrapper','adminSubContent','julvisChatFeed'].forEach(id => {
+      ['dailyKpiStrip','forecastTableBody','levainVeilleContainer','dailyWeighingSummary','petriesCardsGrid','tbbComparisonTableBody','mpSummaryKpis','mpTablesContainer','printPreviewWrapper','adminSubContent','julvisChatFeed','qaImportPreviewBody','priceManagerTableBody'].forEach(id => {
         const el = clone.querySelector('#' + id);
         if (el) el.innerHTML = '';
       });
@@ -4794,17 +4987,41 @@
     }
 
     // =========================================================================
-    // 14. AJOUT / IMPORT PRODUITS PÂTISSERIE & MOTEUR "JULVIS" v5.0 AUTO-APPRENANT
+    // 14. AJOUT / IMPORT MULTIMODAL (1 PAR 1, EXCEL, PDF, PHOTO, LISTE), GESTIONNAIRE DE PRIX & JULVIS v5.1
     // =========================================================================
-    window.openQuickAddProductModal = function(defaultCat = null) {
+    let pendingCatalogImportRows = [];
+    let pmActiveCategory = 'patisserie';
+
+    function ensurePdfJsWorkerReady() {
+      if (window.pdfjsLib && !window.pdfjsLib.GlobalWorkerOptions.workerSrc) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      }
+    }
+
+    window.switchQaModalTab = function(mode = 'single') {
+      const isSingle = mode === 'single';
+      document.getElementById('qaPanelSingle')?.classList.toggle('hidden', !isSingle);
+      document.getElementById('qaPanelImport')?.classList.toggle('hidden', isSingle);
+      const t1 = document.getElementById('qaTabSingle');
+      const t2 = document.getElementById('qaTabImport');
+      if (t1) t1.className = isSingle
+        ? 'px-4 py-2 rounded-t-xl text-xs font-bold bg-white text-wheat-900 border border-b-0 border-slate-200 flex items-center gap-1.5'
+        : 'px-4 py-2 rounded-t-xl text-xs font-bold text-slate-600 hover:text-slate-900 flex items-center gap-1.5';
+      if (t2) t2.className = !isSingle
+        ? 'px-4 py-2 rounded-t-xl text-xs font-bold bg-white text-wheat-900 border border-b-0 border-slate-200 flex items-center gap-1.5'
+        : 'px-4 py-2 rounded-t-xl text-xs font-bold text-slate-600 hover:text-slate-900 flex items-center gap-1.5';
+    };
+
+    window.openQuickAddProductModal = function(defaultCat = null, initialTab = 'single') {
       const catSel = document.getElementById('qaProdCategory');
+      const impCatSel = document.getElementById('qaImportDefaultCat');
       const petSel = document.getElementById('qaProdPetrie');
       const targetCat = defaultCat || session.activeCategory || 'patisserie';
-      if (catSel) {
-        catSel.innerHTML = appState.categories.map(c =>
-          `<option value="${c.id}" ${c.id === targetCat ? 'selected' : ''}>${c.name}</option>`
-        ).join('');
-      }
+      const catOptionsHtml = appState.categories.map(c =>
+        `<option value="${c.id}" ${c.id === targetCat ? 'selected' : ''}>${c.name}</option>`
+      ).join('');
+      if (catSel) catSel.innerHTML = catOptionsHtml;
+      if (impCatSel) impCatSel.innerHTML = catOptionsHtml;
       if (petSel) {
         petSel.innerHTML = `<option value="">— Aucune pétrie (Pâtisserie / Négoce / Prêt à cuire) —</option>` +
           Object.values(appState.petries).map(pt => `<option value="${pt.id}">${pt.name}</option>`).join('');
@@ -4814,10 +5031,11 @@
       document.getElementById('qaProdDoughG').value = '0';
       document.getElementById('qaProdIncorpoG').value = '0';
       window.toggleQaPetrieFields();
+      window.switchQaModalTab(initialTab);
       const modal = document.getElementById('quickAddProductModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
-      setTimeout(() => document.getElementById('qaProdName')?.focus(), 60);
+      if (initialTab === 'single') setTimeout(() => document.getElementById('qaProdName')?.focus(), 60);
     };
 
     window.closeQuickAddProductModal = function() {
@@ -4829,12 +5047,12 @@
     window.toggleQaPetrieFields = function() {
       const cat = document.getElementById('qaProdCategory')?.value;
       const petSel = document.getElementById('qaProdPetrie');
-      if (cat === 'patisserie' && petSel) petSel.value = '';
+      if (cat === 'patisserie' && petSel && !petSel.value) petSel.value = '';
       const showDough = Boolean(petSel?.value) || cat === 'boulangerie';
       document.getElementById('qaDoughRow')?.classList.toggle('hidden', !showDough);
     };
 
-    window.submitQuickAddProduct = function() {
+    window.submitQuickAddProduct = function(keepOpen = false) {
       const name = (document.getElementById('qaProdName')?.value || '').trim();
       const priceTTC = Math.max(0, parseFloat(document.getElementById('qaProdPrice')?.value) || 0);
       const category = document.getElementById('qaProdCategory')?.value || 'patisserie';
@@ -4849,115 +5067,564 @@
         return;
       }
 
-      const newId = 'prod_' + normStr(name).replace(/[^a-z0-9]+/g, '_').slice(0, 24) + '_' + Date.now().toString().slice(-4);
-      const defArr = [qWeek, qWeek, qWeek, qWeek, qWeek, qWknd, qWknd];
-      const newProd = {
-        id: newId,
-        name,
-        category,
-        petrieId: petrieId || null,
-        doughG: petrieId ? doughG : 0,
-        incorpoG: petrieId ? incorpoG : 0,
-        priceTTC,
-        active: true,
-        defaultWeek: defArr
-      };
-
-      appState.products.unshift(newProd);
-      Object.keys(appState.stores).forEach(stId => {
-        const closed = appState.stores[stId]?.closedDays || [];
-        if (!appState.forecasts[stId]) appState.forecasts[stId] = {};
-        Object.keys(WEEKS_CALENDAR).forEach(wk => {
-          if (!appState.forecasts[stId][wk]) appState.forecasts[stId][wk] = {};
-          const weekObjs = INITIAL_TBB_OBJECTIVES[stId]?.[wk] || [3000, 3000, 3000, 3000, 3000, 3000, 3000];
-          appState.forecasts[stId][wk][newId] = defArr.map((v, dIdx) =>
-            (closed.includes(dIdx) || weekObjs[dIdx] === 0) ? 0 : v
-          );
+      pushJulvisUndoSnapshot();
+      const existing = appState.products.find(p => normStr(p.name) === normStr(name));
+      if (existing) {
+        existing.priceTTC = Number(priceTTC.toFixed(2));
+        existing.category = category;
+        existing.active = true;
+        persistState(`Produit réactivé / tarif mis à jour : "${name}" (${priceTTC.toFixed(2)} €)`);
+        showToast(`"${name}" existait déjà : tarif mis à jour à ${priceTTC.toFixed(2)} € !`);
+      } else {
+        const newId = 'prod_' + normStr(name).replace(/[^a-z0-9]+/g, '_').slice(0, 24) + '_' + Date.now().toString().slice(-4);
+        const defArr = [qWeek, qWeek, qWeek, qWeek, qWeek, qWknd, qWknd];
+        appState.products.unshift({
+          id: newId,
+          name,
+          category,
+          petrieId: petrieId || null,
+          doughG: petrieId ? doughG : 0,
+          incorpoG: petrieId ? incorpoG : 0,
+          priceTTC: Number(priceTTC.toFixed(2)),
+          active: true,
+          defaultWeek: defArr
         });
-      });
-
-      session.activeCategory = category;
-      closeQuickAddProductModal();
-      persistState(`Ajout produit "${name}" (${priceTTC.toFixed(2)} €) dans ${category}`);
-      refreshAllViews();
-      showToast(`"${name}" ajouté dans ${category} sur les 9 boutiques !`);
-    };
-
-    // Importateur intelligent de fichier Export-produits.xlsx / .csv (extrait automatiquement la Pâtisserie ou toutes familles)
-    window.importProductsFromExcel = async function(file) {
-      if (!file || !window.XLSX) return;
-      try {
-        const buf = await file.arrayBuffer();
-        const wb = window.XLSX.read(buf, { type: 'array' });
-        let added = 0, updated = 0;
-
-        wb.SheetNames.forEach(sheetName => {
-          const rows = window.XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: '' });
-          rows.forEach(row => {
-            const keys = Object.keys(row);
-            const getCol = (regex) => {
-              const k = keys.find(key => regex.test(normStr(key)));
-              return k ? row[k] : '';
-            };
-            const rawName = String(getCol(/^(nom|libelle|designation|produit|article|titre)/) || row[keys[0]] || '').trim();
-            if (!rawName || rawName.length < 2 || /^(total|nom|libelle|code|id)$/i.test(rawName)) return;
-
-            const rawFam = normStr(String(getCol(/(famille|categorie|rayon|gamme|type|groupe)/) || sheetName || ''));
-            const rawPriceStr = String(getCol(/(ttc|prix|pv|tarif|montant)/) || '').replace(',', '.').replace(/[^0-9.]/g, '');
-            const price = parseFloat(rawPriceStr);
-
-            let targetCat = null;
-            if (/(patiss|gateau|tarte|entremets|eclair|flan|macaron|choux|dessert|sucre|biscuit|cookie|brownie)/.test(rawFam) || /(eclair|tarte|flan|millefeuille|paris-brest|religieuse|entremets|baba|macaron|brownie|cookie|muffin|cannele|financier|tropezienne|fraisier|framboisier|opera|royal)/.test(normStr(rawName))) {
-              targetCat = 'patisserie';
-            } else if (session.activeCategory === 'patisserie' && !/(pain|baguette|sandwich|panini|salade|boisson|formule|menu)/.test(rawFam + ' ' + normStr(rawName))) {
-              targetCat = 'patisserie';
-            } else if (/(viennois|croissant|brioche)/.test(rawFam)) {
-              targetCat = 'viennoiserie';
-            } else if (/(traiteur|sandwich|snacking|salade|panini|burger)/.test(rawFam)) {
-              targetCat = 'traiteur';
-            } else if (/(boulanger|pain|baguette)/.test(rawFam)) {
-              targetCat = 'boulangerie';
-            }
-
-            if (!targetCat) return;
-            // Filtre les lignes purement boissons / emballages / formules caisse
-            if (/(boisson|coca|orangina|eau |cafe expresso|formule|menu |sac papier|consigne)/.test(normStr(rawName))) return;
-
-            const existing = appState.products.find(p => normStr(p.name) === normStr(rawName));
-            if (existing) {
-              if (!isNaN(price) && price > 0) existing.priceTTC = price;
-              existing.active = true;
-              updated++;
-            } else {
-              const id = 'imp_' + normStr(rawName).replace(/[^a-z0-9]+/g, '_').slice(0, 22) + '_' + Math.random().toString(36).slice(2, 5);
-              appState.products.push({
-                id,
-                name: rawName,
-                category: targetCat,
-                petrieId: null,
-                doughG: 0,
-                incorpoG: 0,
-                priceTTC: (!isNaN(price) && price > 0) ? price : 3.60,
-                active: true,
-                defaultWeek: [6, 6, 6, 6, 8, 10, 10]
-              });
-              added++;
-            }
+        Object.keys(appState.stores).forEach(stId => {
+          const closed = appState.stores[stId]?.closedDays || [];
+          if (!appState.forecasts[stId]) appState.forecasts[stId] = {};
+          Object.keys(WEEKS_CALENDAR).forEach(wk => {
+            if (!appState.forecasts[stId][wk]) appState.forecasts[stId][wk] = {};
+            const weekObjs = INITIAL_TBB_OBJECTIVES[stId]?.[wk] || [3000, 3000, 3000, 3000, 3000, 3000, 3000];
+            appState.forecasts[stId][wk][newId] = defArr.map((v, dIdx) =>
+              (closed.includes(dIdx) || weekObjs[dIdx] === 0) ? 0 : v
+            );
           });
         });
-
-        if (added > 0 || updated > 0) {
-          session.activeCategory = 'patisserie';
-          persistState(`Import fichier produits Excel : ${added} ajouté(s), ${updated} mis à jour`);
-          refreshAllViews();
-          showToast(`Import réussi : ${added} nouveau(x) produit(s) et ${updated} tarif(s) mis à jour !`);
-        } else {
-          showToast('Aucune ligne Pâtisserie/Produit détectée dans ce fichier.', 'info');
-        }
-      } catch (err) {
-        console.warn('Excel product import error:', err);
-        showToast('Erreur de lecture du fichier Excel.', 'error');
+        persistState(`Ajout produit "${name}" (${priceTTC.toFixed(2)} €) dans ${category}`);
+        showToast(`"${name}" ajouté dans ${category} sur les 9 boutiques !`);
       }
+
+      session.activeCategory = category;
+      refreshAllViews();
+      if (keepOpen) {
+        document.getElementById('qaProdName').value = '';
+        document.getElementById('qaProdName')?.focus();
+      } else {
+        closeQuickAddProductModal();
+      }
+    };
+
+    // Classification automatique d'un produit à partir de sa famille Excel/PDF ou de son nom
+    function inferCategoryFromNameAndFamily(rawName, rawFam, fallbackCat = 'patisserie') {
+      const nf = normStr(rawFam);
+      const nn = normStr(rawName);
+      const combined = nf + ' ' + nn;
+      if (/(boisson|eau minerale|coca|orangina|fanta|sprite|ice tea|jus |cafe |expresso|the |formule|menu |sac |emballage|consigne)/.test(combined)) {
+        return null;
+      }
+      if (/(patiss|gateau|tarte|entremets|eclair|flan|macaron|chou|religieuse|millefeuille|paris brest|paris-brest|baba|royal|trois choco|3 choco|fraisier|framboisier|opera|saint honore|saint-honore|tropezienne|tiramisu|mousse|verrine|fromage blanc|salade de fruit|cookie|brownie|brookie|muffin|cannele|financier|moelleux|fondant|rocher|congolais|beignet|cake|buche|galette)/.test(combined)) {
+        return 'patisserie';
+      }
+      if (/(viennois|croissant|pain au choc|pain choc|chocolatine|pain aux raisins|chausson|brioche|bressane|kouign|suisse|bicolore|chouquette)/.test(combined)) {
+        return 'viennoiserie';
+      }
+      if (/(traiteur|sandwich|snacking|salade|panini|burger|fendu|toaste|tartapain|quiche|croque|hot dog|hot-dog|pizza|focaccia garnie|wrap|bagel)/.test(combined)) {
+        return 'traiteur';
+      }
+      if (/(boulanger|pain |baguette|tradition|gaspard|biobise|sarrasin|saxon|leonie|seigle|campagne|complet|celestine|ficelle|miche|ciabatta|couronne|tourte)/.test(combined)) {
+        return 'boulangerie';
+      }
+      return fallbackCat;
+    }
+
+    // Parseur intelligent de matrice Excel / CSV (détecte automatiquement la vraie ligne d'en-tête et distingue Prix TTC vs HT)
+    function extractProductsFromMatrix(rowsMatrix, sheetTitle = '', fallbackCat = 'patisserie') {
+      const results = [];
+      if (!Array.isArray(rowsMatrix) || rowsMatrix.length === 0) return results;
+
+      let headerRowIdx = -1;
+      let colName = -1, colFam = -1, colPriceTTC = -1, colPriceGeneric = -1, colTva = -1, colActive = -1;
+
+      for (let r = 0; r < Math.min(12, rowsMatrix.length); r++) {
+        const row = (rowsMatrix[r] || []).map(c => normStr(c));
+        const nameIdx = row.findIndex(c => /^(nom|nom du produit|libelle|libelle article|libelle caisse|designation|produit|article|intitule)$/.test(c) || /(libelle|designation|nom du produit)/.test(c));
+        const priceIdx = row.findIndex(c => /(prix|ttc|pv|tarif|vente|montant)/.test(c));
+        if (nameIdx !== -1 || (priceIdx !== -1 && row.filter(Boolean).length >= 2)) {
+          headerRowIdx = r;
+          colName = nameIdx;
+          colFam = row.findIndex(c => /(famille|categorie|rayon|gamme|departement|groupe|type)/.test(c));
+          colPriceTTC = row.findIndex(c => /(ttc|emporter|pv ttc|prix de vente ttc|tarif ttc)/.test(c) && !/(achat|cout)/.test(c));
+          colPriceGeneric = row.findIndex((c, idx) => idx !== colPriceTTC && /(prix de vente|prix vente|^prix$|^pv$|tarif|vente)/.test(c) && !/(achat|cout|ht\b)/.test(c));
+          if (colPriceTTC === -1 && colPriceGeneric === -1) {
+            colPriceGeneric = row.findIndex(c => /(prix|pv|tarif)/.test(c) && !/(achat|cout)/.test(c));
+          }
+          colTva = row.findIndex(c => /(tva|taxe)/.test(c));
+          colActive = row.findIndex(c => /^(actif|active|visible|en vente)$/.test(c));
+          break;
+        }
+      }
+
+      const startRow = headerRowIdx !== -1 ? headerRowIdx + 1 : 0;
+      for (let r = startRow; r < rowsMatrix.length; r++) {
+        const row = rowsMatrix[r] || [];
+        if (row.every(c => String(c || '').trim() === '')) continue;
+
+        if (colActive !== -1) {
+          const actVal = normStr(row[colActive]);
+          if (actVal === 'non' || actVal === 'false' || actVal === '0' || actVal === 'inactif') continue;
+        }
+
+        let name = '';
+        if (colName !== -1) {
+          name = String(row[colName] || '').trim();
+        } else {
+          // Détecte la première colonne texte non purement numérique (évite les colonnes ID/Code PLU)
+          const textCell = row.find(c => {
+            const s = String(c || '').trim();
+            return s.length >= 3 && !/^[0-9.,€%\s\-_/]+$/.test(s) && !/^(patisserie|boulangerie|viennoiserie|traiteur|snacking)$/i.test(s);
+          });
+          name = textCell ? String(textCell).trim() : '';
+        }
+        if (!name || name.length < 2 || /^(total|sous-total|nom|designation|libelle)$/i.test(name)) continue;
+
+        const fam = colFam !== -1 ? String(row[colFam] || '') : sheetTitle;
+        const parsePriceCell = (val) => {
+          if (typeof val === 'number') return val;
+          const cleaned = String(val || '').replace(',', '.').replace(/[^0-9.]/g, '');
+          const num = parseFloat(cleaned);
+          return (!isNaN(num) && num > 0 && num < 500) ? num : NaN;
+        };
+
+        let price = colPriceTTC !== -1 ? parsePriceCell(row[colPriceTTC]) : NaN;
+        if (isNaN(price) && colPriceGeneric !== -1) {
+          price = parsePriceCell(row[colPriceGeneric]);
+          // Si l'en-tête indiquait explicitement HT, convertit en TTC (5,5%)
+          const hdrTxt = headerRowIdx !== -1 ? normStr(rowsMatrix[headerRowIdx][colPriceGeneric]) : '';
+          if (!isNaN(price) && /\bht\b/.test(hdrTxt)) {
+            const tvaRate = colTva !== -1 ? (parsePriceCell(row[colTva]) || 5.5) : 5.5;
+            price = price * (1 + (tvaRate <= 25 ? tvaRate / 100 : 0.055));
+          }
+        }
+        if (isNaN(price)) {
+          // Cherche un nombre ressemblant à un prix dans le reste des colonnes (hors ID en col 0)
+          for (let c = 1; c < row.length; c++) {
+            if (c === colName || c === colFam || c === colTva) continue;
+            const pTry = parsePriceCell(row[c]);
+            if (!isNaN(pTry) && pTry >= 0.30 && pTry <= 120) { price = pTry; break; }
+          }
+        }
+
+        const cat = inferCategoryFromNameAndFamily(name, fam, fallbackCat);
+        if (!cat) continue;
+        results.push({
+          selected: cat === 'patisserie' || fallbackCat === cat,
+          name,
+          rawFamily: fam,
+          category: cat,
+          priceTTC: !isNaN(price) ? Number(price.toFixed(2)) : (cat === 'patisserie' ? 3.90 : 2.50)
+        });
+      }
+      return results;
+    }
+
+    // Parseur de lignes texte issues d'un PDF ou d'un Copier-Coller ("Tartelette Citron   PATISSERIE   3,90 €")
+    function extractProductsFromTextLines(linesArray, fallbackCat = 'patisserie') {
+      const out = [];
+      linesArray.forEach(rawLine => {
+        const line = String(rawLine || '').replace(/\s+/g, ' ').trim();
+        if (line.length < 3) return;
+        if (/^(id\b|code\b|nom\b|libell|désignation|designation|page \d|total\b|catégorie|categorie)/i.test(line)) return;
+
+        // Cherche le prix TTC (ex: 3,90 € ou 3.90 ou 19,90€)
+        const priceMatches = [...line.matchAll(/(\d{1,3}[,.]\d{1,2})\s*€?/g)];
+        let price = NaN;
+        let namePart = line;
+        if (priceMatches.length > 0) {
+          // Si plusieurs nombres décimaux (ex: Prix vente TTC + Coût), le 1er prix décimal est généralement le Prix de Vente TTC dans Odoo/POS
+          const chosen = priceMatches[0];
+          price = parseFloat(chosen[1].replace(',', '.'));
+          namePart = line.slice(0, chosen.index).trim();
+        }
+        // Nettoie les préfixes de code/référence et les noms de familles collés au libellé
+        let detectedFam = '';
+        const famRegex = /\b(PATISSERIES?|PÂTISSERIES?|BOULANGERIE|VIENNOISERIES?|TRAITEUR|SNACKING|TARTES?|ENTREMETS)\b/i;
+        const fm = line.match(famRegex);
+        if (fm) detectedFam = fm[1];
+
+        namePart = namePart
+          .replace(/^\[[xX\s]?\]\s*/, '')
+          .replace(/^[A-Z0-9_-]{1,8}\s+(?=[A-Za-zÀ-ÿ]{3,})/, '')
+          .replace(famRegex, '')
+          .replace(/[|;•]+/g, ' ')
+          .trim();
+
+        if (!namePart || namePart.length < 2 || /^\d+$/.test(namePart)) return;
+        const cat = inferCategoryFromNameAndFamily(namePart, detectedFam, fallbackCat);
+        if (!cat) return;
+        out.push({
+          selected: detectedFam ? normStr(detectedFam).includes('patiss') : true,
+          name: namePart,
+          rawFamily: detectedFam,
+          category: cat,
+          priceTTC: (!isNaN(price) && price > 0 && price < 250) ? Number(price.toFixed(2)) : (cat === 'patisserie' ? 3.90 : 2.50)
+        });
+      });
+      return out;
+    }
+
+    function renderPendingCatalogPreview() {
+      const wrap = document.getElementById('qaImportPreviewWrap');
+      const tbody = document.getElementById('qaImportPreviewBody');
+      const badge = document.getElementById('qaImportCountBadge');
+      if (!wrap || !tbody) return;
+
+      if (pendingCatalogImportRows.length === 0) {
+        wrap.classList.add('hidden');
+        showToast('Aucun produit détecté dans cette source.', 'info');
+        return;
+      }
+      wrap.classList.remove('hidden');
+      const selectedCount = pendingCatalogImportRows.filter(r => r.selected).length;
+      if (badge) badge.textContent = `${selectedCount} / ${pendingCatalogImportRows.length}`;
+
+      tbody.innerHTML = pendingCatalogImportRows.map((row, idx) => {
+        const exists = appState.products.some(p => normStr(p.name) === normStr(row.name));
+        return `
+          <tr class="${row.selected ? 'bg-white' : 'bg-slate-50 opacity-55'} hover:bg-wheat-50/40">
+            <td class="py-1.5 px-2.5 text-center">
+              <input type="checkbox" ${row.selected ? 'checked' : ''} onchange="updatePendingCatalogRow(${idx}, 'selected', this.checked)" class="w-3.5 h-3.5 rounded text-wheat-600" />
+            </td>
+            <td class="py-1.5 px-2.5">
+              <input type="text" value="${row.name.replace(/"/g, '&quot;')}" onchange="updatePendingCatalogRow(${idx}, 'name', this.value)" class="w-full px-2 py-1 rounded border border-slate-200 font-bold text-slate-900 bg-white" />
+            </td>
+            <td class="py-1.5 px-2.5">
+              <select onchange="updatePendingCatalogRow(${idx}, 'category', this.value)" class="w-full px-2 py-1 rounded border border-slate-200 font-semibold bg-white">
+                ${appState.categories.map(c => `<option value="${c.id}" ${c.id === row.category ? 'selected' : ''}>${c.name}</option>`).join('')}
+              </select>
+            </td>
+            <td class="py-1.5 px-2.5 text-right">
+              <input type="number" step="0.05" min="0" value="${Number(row.priceTTC || 0).toFixed(2)}" onchange="updatePendingCatalogRow(${idx}, 'priceTTC', Number(this.value))" class="w-24 text-right px-2 py-1 rounded border border-wheat-300 bg-wheat-50/50 font-extrabold text-wheat-900" />
+            </td>
+            <td class="py-1.5 px-2.5 text-center">
+              ${exists
+                ? `<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-bold">MAJ Prix</span>`
+                : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">Nouveau</span>`
+              }
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    window.updatePendingCatalogRow = function(idx, field, val) {
+      if (!pendingCatalogImportRows[idx]) return;
+      pendingCatalogImportRows[idx][field] = val;
+      if (field === 'selected') {
+        const badge = document.getElementById('qaImportCountBadge');
+        if (badge) badge.textContent = `${pendingCatalogImportRows.filter(r => r.selected).length} / ${pendingCatalogImportRows.length}`;
+      }
+    };
+
+    window.filterPendingCatalogImport = function(mode) {
+      pendingCatalogImportRows.forEach(r => {
+        r.selected = mode === 'all' ? true : (r.category === mode);
+      });
+      renderPendingCatalogPreview();
+    };
+
+    window.parsePastedCatalogText = function() {
+      const txt = document.getElementById('qaPasteCatalogInput')?.value || '';
+      const defCat = document.getElementById('qaImportDefaultCat')?.value || 'patisserie';
+      if (!txt.trim()) {
+        showToast('Collez d\'abord une ou plusieurs lignes de produits.', 'info');
+        return;
+      }
+      // Supporte les copiés-collés tabulaires Excel (colonnes séparées par Tab) comme les lignes texte
+      const rawLines = txt.split(/\r?\n/).filter(l => l.trim().length > 1);
+      if (rawLines.some(l => l.includes('\t'))) {
+        const matrix = rawLines.map(l => l.split('\t'));
+        pendingCatalogImportRows = extractProductsFromMatrix(matrix, '', defCat);
+      } else {
+        pendingCatalogImportRows = extractProductsFromTextLines(rawLines, defCat);
+      }
+      renderPendingCatalogPreview();
+    };
+
+    window.handleProductCatalogFile = async function(file) {
+      if (!file) return;
+      const loading = document.getElementById('qaImportLoading');
+      const defCat = document.getElementById('qaImportDefaultCat')?.value || session.activeCategory || 'patisserie';
+      loading?.classList.remove('hidden');
+
+      try {
+        const ext = (file.name || '').split('.').pop().toLowerCase();
+        let extracted = [];
+
+        if (['xlsx', 'xls', 'csv'].includes(ext) && window.XLSX) {
+          const buf = await file.arrayBuffer();
+          const wb = window.XLSX.read(buf, { type: 'array' });
+          wb.SheetNames.forEach(shName => {
+            const matrix = window.XLSX.utils.sheet_to_json(wb.Sheets[shName], { header: 1, defval: '' });
+            extracted.push(...extractProductsFromMatrix(matrix, shName, defCat));
+          });
+        } else if (ext === 'pdf' && window.pdfjsLib) {
+          ensurePdfJsWorkerReady();
+          const buf = await file.arrayBuffer();
+          const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+          const visualLines = [];
+          for (let p = 1; p <= Math.min(pdf.numPages, 12); p++) {
+            const page = await pdf.getPage(p);
+            const tc = await page.getTextContent();
+            // Regroupe géométriquement par ordonnée Y pour reconstituer chaque ligne du tableau PDF !
+            const byY = [];
+            tc.items.forEach(it => {
+              const str = String(it.str || '').trim();
+              if (!str) return;
+              const y = Math.round(it.transform[5]);
+              const x = Math.round(it.transform[4]);
+              let bucket = byY.find(b => Math.abs(b.y - y) <= 4);
+              if (!bucket) { bucket = { y, parts: [] }; byY.push(bucket); }
+              bucket.parts.push({ x, str });
+            });
+            byY.sort((a, b) => b.y - a.y).forEach(b => {
+              b.parts.sort((u, v) => u.x - v.x);
+              visualLines.push(b.parts.map(pt => pt.str).join('\t'));
+            });
+          }
+          const tabMatrix = visualLines.map(l => l.split('\t'));
+          extracted = extractProductsFromMatrix(tabMatrix, '', defCat);
+          if (extracted.length === 0) {
+            extracted = extractProductsFromTextLines(visualLines.map(l => l.replace(/\t/g, '  ')), defCat);
+          }
+        } else if (file.type.startsWith('image/')) {
+          const apiKey = (appState.config.geminiApiKey || '').trim();
+          if (!apiKey) {
+            showToast('Pour extraire une image/photo, renseignez une clé Gemini ou utilisez un fichier Excel / PDF / Copier-Coller.', 'info');
+          } else {
+            const base64 = await new Promise(res => { const rd = new FileReader(); rd.onload = () => res(rd.result.split(',')[1]); rd.readAsDataURL(file); });
+            const aiRes = await callGeminiApi({
+              contents: [{ role: 'user', parts: [
+                { text: 'Extrais tous les produits de cette carte/grille boulangerie-pâtisserie en JSON strict: [{"name":"...","category":"patisserie|boulangerie|viennoiserie|traiteur","priceTTC":3.9}]' },
+                { inlineData: { mimeType: file.type || 'image/png', data: base64 } }
+              ] }],
+              generationConfig: { responseMimeType: 'application/json' }
+            });
+            const rawJson = aiRes?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (rawJson) {
+              extracted = (JSON.parse(rawJson.replace(/```json|```/g, '').trim()) || []).map(x => ({
+                selected: true,
+                name: x.name,
+                category: x.category || defCat,
+                priceTTC: Number(x.priceTTC) || 3.90
+              }));
+            }
+          }
+        }
+
+        // Déduplique les lignes extraites par nom normalisé
+        const dedup = new Map();
+        extracted.forEach(item => {
+          const key = normStr(item.name);
+          if (key && !dedup.has(key)) dedup.set(key, item);
+        });
+        pendingCatalogImportRows = Array.from(dedup.values());
+        renderPendingCatalogPreview();
+      } catch (err) {
+        console.warn('Catalog file import error:', err);
+        showToast('Erreur lors de l\'analyse du document.', 'error');
+      } finally {
+        loading?.classList.add('hidden');
+      }
+    };
+
+    // Garde la rétrocompatibilité si appelé directement
+    window.importProductsFromExcel = function(file) {
+      window.openQuickAddProductModal(session.activeCategory || 'patisserie', 'import');
+      if (file) window.handleProductCatalogFile(file);
+    };
+
+    window.confirmPendingCatalogImport = function() {
+      const toApply = pendingCatalogImportRows.filter(r => r.selected && String(r.name || '').trim().length >= 2);
+      if (toApply.length === 0) {
+        showToast('Cochez au moins un produit à importer.', 'error');
+        return;
+      }
+      pushJulvisUndoSnapshot();
+      let added = 0, updated = 0;
+
+      toApply.forEach(row => {
+        const cleanName = String(row.name).trim();
+        const price = Math.max(0, Number((Number(row.priceTTC) || 0).toFixed(2)));
+        const cat = row.category || 'patisserie';
+        const existing = appState.products.find(p => normStr(p.name) === normStr(cleanName));
+        if (existing) {
+          existing.priceTTC = price;
+          existing.category = cat;
+          existing.active = true;
+          updated++;
+        } else {
+          const id = 'imp_' + normStr(cleanName).replace(/[^a-z0-9]+/g, '_').slice(0, 22) + '_' + Math.random().toString(36).slice(2, 5);
+          const defW = [6, 6, 6, 6, 8, 10, 10];
+          appState.products.push({
+            id,
+            name: cleanName,
+            category: cat,
+            petrieId: null,
+            doughG: 0,
+            incorpoG: 0,
+            priceTTC: price,
+            active: true,
+            defaultWeek: defW
+          });
+          Object.keys(appState.stores).forEach(stId => {
+            const closed = appState.stores[stId]?.closedDays || [];
+            if (!appState.forecasts[stId]) appState.forecasts[stId] = {};
+            Object.keys(WEEKS_CALENDAR).forEach(wk => {
+              if (!appState.forecasts[stId][wk]) appState.forecasts[stId][wk] = {};
+              const weekObjs = INITIAL_TBB_OBJECTIVES[stId]?.[wk] || [3000,3000,3000,3000,3000,3000,3000];
+              appState.forecasts[stId][wk][id] = defW.map((v, dIdx) => (closed.includes(dIdx) || weekObjs[dIdx] === 0) ? 0 : v);
+            });
+          });
+          added++;
+        }
+      });
+
+      pendingCatalogImportRows = [];
+      document.getElementById('qaImportPreviewWrap')?.classList.add('hidden');
+      closeQuickAddProductModal();
+      persistState(`Import Gamme & Tarifs : ${added} ajouté(s), ${updated} prix mis à jour`);
+      refreshAllViews();
+      showToast(`${added} produit(s) ajouté(s) et ${updated} tarif(s) mis à jour !`);
+    };
+
+    // =========================================================================
+    // GESTIONNAIRE RAPIDE DES PRIX TTC & GAMME (INDIVIDUEL + HAUSSES/BAISSES GROUPÉES)
+    // =========================================================================
+    window.openPriceManagerModal = function(catId = null) {
+      pmActiveCategory = catId || session.activeCategory || 'patisserie';
+      renderPriceManagerPills();
+      renderPriceManagerRows();
+      const m = document.getElementById('priceManagerModal');
+      m?.classList.remove('hidden');
+      m?.classList.add('flex');
+    };
+
+    window.closePriceManagerModal = function() {
+      const m = document.getElementById('priceManagerModal');
+      m?.classList.add('hidden');
+      m?.classList.remove('flex');
+    };
+
+    window.selectPmCategory = function(catId) {
+      pmActiveCategory = catId;
+      renderPriceManagerPills();
+      renderPriceManagerRows();
+    };
+
+    function renderPriceManagerPills() {
+      const el = document.getElementById('pmCategoryPills');
+      if (!el) return;
+      const tabs = [{ id: 'all', name: 'Tout le catalogue' }, ...appState.categories];
+      el.innerHTML = tabs.map(t => {
+        const active = pmActiveCategory === t.id;
+        const cnt = t.id === 'all' ? appState.products.length : appState.products.filter(p => p.category === t.id).length;
+        return `<button type="button" onclick="selectPmCategory('${t.id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${active ? 'bg-slate-900 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'}">${t.name} <span class="opacity-70">(${cnt})</span></button>`;
+      }).join('');
+    }
+
+    function getFilteredPriceManagerProducts() {
+      const q = normStr(document.getElementById('pmSearchInput')?.value || '');
+      return appState.products.filter(p => {
+        if (pmActiveCategory !== 'all' && p.category !== pmActiveCategory) return false;
+        if (q && !normStr(p.name).includes(q)) return false;
+        return true;
+      });
+    }
+
+    window.renderPriceManagerRows = function() {
+      const tbody = document.getElementById('priceManagerTableBody');
+      if (!tbody) return;
+      const list = getFilteredPriceManagerProducts();
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400 italic">Aucun produit dans ce filtre.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list.map(p => `
+        <tr class="${p.active === false ? 'opacity-50 bg-slate-50' : 'hover:bg-wheat-50/40'}">
+          <td class="py-1.5 px-2 text-center">
+            <input type="checkbox" ${p.active !== false ? 'checked' : ''} onchange="pmUpdateProduct('${p.id}', 'active', this.checked)" class="w-4 h-4 rounded text-wheat-600" />
+          </td>
+          <td class="py-1.5 px-3">
+            <input type="text" value="${p.name.replace(/"/g, '&quot;')}" onchange="pmUpdateProduct('${p.id}', 'name', this.value)" class="w-full px-2.5 py-1 rounded-lg border border-slate-200 font-bold text-slate-900 bg-white focus:border-wheat-600 outline-none" />
+          </td>
+          <td class="py-1.5 px-2">
+            <select onchange="pmUpdateProduct('${p.id}', 'category', this.value)" class="w-full px-2 py-1 rounded-lg border border-slate-200 font-semibold bg-white">
+              ${appState.categories.map(c => `<option value="${c.id}" ${p.category === c.id ? 'selected' : ''}>${c.name}</option>`).join('')}
+            </select>
+          </td>
+          <td class="py-1.5 px-2 text-right">
+            <div class="inline-flex items-center gap-1">
+              <input type="number" step="0.05" min="0" value="${Number(p.priceTTC || 0).toFixed(2)}" onchange="pmUpdateProduct('${p.id}', 'priceTTC', Number(this.value))" class="w-24 text-right px-2.5 py-1 rounded-lg border border-wheat-300 bg-wheat-50/60 font-extrabold text-wheat-900 focus:bg-white outline-none" />
+              <span class="font-bold text-slate-500">€</span>
+            </div>
+          </td>
+          <td class="py-1.5 px-2 text-center">
+            <button type="button" onclick="pmHardDeleteProduct('${p.id}')" title="Supprimer définitivement du catalogue" class="p-1.5 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-600 transition">
+              <i class="ph-bold ph-trash"></i>
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    };
+
+    window.pmUpdateProduct = function(prodId, field, val) {
+      const p = appState.products.find(x => x.id === prodId);
+      if (!p) return;
+      if (field === 'priceTTC') p.priceTTC = Math.max(0, Number((Number(val) || 0).toFixed(2)));
+      else if (field === 'name') p.name = String(val || '').trim() || p.name;
+      else p[field] = val;
+      persistState(`Modification Gamme/Prix : ${p.name} (${field})`);
+      renderPriceManagerPills();
+      if (field === 'active' || field === 'category') renderPriceManagerRows();
+      refreshAllViews();
+    };
+
+    window.pmHardDeleteProduct = function(prodId) {
+      const idx = appState.products.findIndex(x => x.id === prodId);
+      if (idx === -1) return;
+      pushJulvisUndoSnapshot();
+      const removed = appState.products.splice(idx, 1)[0];
+      persistState(`Suppression produit catalogue : ${removed.name}`);
+      renderPriceManagerPills();
+      renderPriceManagerRows();
+      refreshAllViews();
+      showToast(`"${removed.name}" supprimé (annulable dans Julvis).`, 'info');
+    };
+
+    window.applyBulkPriceDelta = function(mode, amount) {
+      const targets = getFilteredPriceManagerProducts().filter(p => p.active !== false);
+      if (targets.length === 0 || !amount) return;
+      pushJulvisUndoSnapshot();
+      targets.forEach(p => {
+        const cur = Number(p.priceTTC) || 0;
+        const next = mode === 'pct' ? cur * (1 + amount / 100) : cur + amount;
+        // Arrondi propre au multiple de 0,05 € commercial
+        p.priceTTC = Math.max(0.05, Number((Math.round(next * 20) / 20).toFixed(2)));
+      });
+      const label = mode === 'pct' ? `${amount >= 0 ? '+' : ''}${amount}%` : `${amount >= 0 ? '+' : ''}${amount.toFixed(2)} €`;
+      persistState(`Ajustement tarifaire groupé (${label}) sur ${targets.length} produit(s)`);
+      renderPriceManagerRows();
+      refreshAllViews();
+      showToast(`Tarifs ajustés (${label}) sur ${targets.length} produit(s) !`);
+    };
+
+    window.applyCustomBulkPrice = function(mode) {
+      const val = parseFloat(document.getElementById('pmCustomDeltaInput')?.value);
+      if (isNaN(val) || val === 0) {
+        showToast('Saisissez un écart (ex: 0.20 ou -0.15 ou 5).', 'info');
+        return;
+      }
+      window.applyBulkPriceDelta(mode, val);
     };
 
     // =========================================================================
@@ -5305,6 +5972,14 @@
             if (act.miniRecipe !== undefined) target.miniRecipe = String(act.miniRecipe);
             appliedLogs.push(`Produit "${target.name}" mis à jour (${target.priceTTC.toFixed(2)} €).`);
           }
+        } else if (act.type === 'BULK_PRICE_ADJUST') {
+          const targets = appState.products.filter(p => p.active !== false && (!act.category || p.category === act.category));
+          targets.forEach(p => {
+            const cur = Number(p.priceTTC) || 0;
+            const next = act.deltaPct !== undefined ? cur * (1 + Number(act.deltaPct) / 100) : cur + Number(act.deltaEur || 0);
+            p.priceTTC = Math.max(0.05, Number((Math.round(next * 20) / 20).toFixed(2)));
+          });
+          appliedLogs.push(`Prix TTC ajustés sur ${targets.length} produit(s) (${act.category || 'catalogue complet'}).`);
         } else if (act.type === 'SET_FORECAST' || act.type === 'SCALE_FORECAST') {
           const targetStores = act.storeId === 'ALL'
             ? Object.keys(appState.stores)
@@ -5547,25 +6222,54 @@
         let touched = false;
         const mmMatch = n.match(/(\d+(?:[.,]\d+)?)\s*mm/);
         if (mmMatch) { uiAct.printGapMm = parseFloat(mmMatch[1].replace(',', '.')); touched = true; }
-        else if (n.includes('espacement') || n.includes('aerer')) { uiAct.printGapMm = Math.min(15, (Number(appState.uiTheme.printGapMm) || 9.0) + 1.5); touched = true; }
+        else if (n.includes('espacement') || n.includes('aerer')) {
+          uiAct.printGapMm = Math.min(12, (Number(appState.uiTheme.printGapMm) || 7.0) + 1.0);
+          touched = true;
+        }
         const pctMatches = [...n.matchAll(/(\d{2,3})\s*%/g)].map(m => Number(m[1]));
-        if (pctMatches.length > 0 && (n.includes('impr') || n.includes('petrie') || n.includes('pdf'))) { uiAct.printFontScalePct = pctMatches[0]; touched = true; }
-        else if (pctMatches.length > 0 && (n.includes('police') || n.includes('texte'))) { uiAct.fontScalePct = pctMatches[0]; touched = true; }
+        if (pctMatches.length > 0 && (n.includes('impr') || n.includes('petrie') || n.includes('pdf'))) {
+          uiAct.printFontScalePct = pctMatches[0]; touched = true;
+        } else if (pctMatches.length > 0 && (n.includes('police') || n.includes('texte') || n.includes('ecran'))) {
+          uiAct.fontScalePct = pctMatches[0]; touched = true;
+        }
         const colM = n.match(/([123])\s*colonne/);
         if (colM) { uiAct.petrieGridCols = Number(colM[1]); touched = true; }
         if (n.includes('mode sombre')) { uiAct.darkMode = !(n.includes('desactive') || n.includes('enleve')); touched = true; }
         if (n.includes('mode clair')) { uiAct.darkMode = false; touched = true; }
         const banM = msg.match(/(?:bandeau|annonce)\s*(?:en|:)\s*["«]?(.+?)["»]?$/i);
         if (banM) { uiAct.networkBanner = banM[1].trim(); touched = true; }
+
         if (touched) {
           const logs = executeJulvisAdminActions([uiAct]);
-          return { reply: `✅ **Mise en page appliquée :**\n• ${logs.join('\n• ')}` };
+          return {
+            reply: `✅ **Mise en page appliquée :**\n• ${logs.join('\n• ')}`,
+            actionHtml: `<button onclick="switchMainView('print')" class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-bold text-[11px]">🖨️ Voir l'aperçu A4</button>`
+          };
         }
       }
 
-      // 6. Édition Admin : prix, ingrédient FT, onglet, ratio boissons
-      const priceMatch = msg.match(/prix\s+(?:de|du|des|la|le|l')?\s*(.+?)\s+(?:a|à|=)\s*(\d+(?:[.,]\d+)?)\s*€?/i);
-      if (priceMatch) {
+      // 6. Édition directe des Prix TTC (individuel ou groupé sur une gamme ex: Pâtisserie), ingrédient FT, onglet
+      const bulkPriceEurMatch = n.match(/(augmente|monte|hausse|baisse|diminue|reduis)\s+(?:tous\s+)?les\s+prix(?:\s+de\s+la|\s+du|\s+des|\s+en)?\s*(patisserie|boulangerie|viennoiserie|traiteur|catalogue|tout)?\s+de\s+(\d+(?:[.,]\d+)?)\s*(?:€|euros?|cts?|centimes?)/);
+      if (bulkPriceEurMatch) {
+        const sign = /(baisse|diminue|reduis)/.test(bulkPriceEurMatch[1]) ? -1 : 1;
+        let val = parseFloat(bulkPriceEurMatch[3].replace(',', '.'));
+        if (/centime|cts?\b/.test(n) && val >= 1) val = val / 100;
+        const cat = bulkPriceEurMatch[2] && ['patisserie','boulangerie','viennoiserie','traiteur'].includes(bulkPriceEurMatch[2]) ? bulkPriceEurMatch[2] : null;
+        const logs = executeJulvisAdminActions([{ type: 'BULK_PRICE_ADJUST', category: cat, deltaEur: sign * val }]);
+        return { reply: `💶 **Tarifs ajustés en direct :**\n• ${logs.join('\n• ')}` };
+      }
+
+      const bulkPricePctMatch = n.match(/(augmente|monte|hausse|baisse|diminue|reduis)\s+(?:tous\s+)?les\s+prix(?:\s+de\s+la|\s+du|\s+des|\s+en)?\s*(patisserie|boulangerie|viennoiserie|traiteur|catalogue|tout)?\s+de\s+(\d+(?:[.,]\d+)?)\s*%/);
+      if (bulkPricePctMatch) {
+        const sign = /(baisse|diminue|reduis)/.test(bulkPricePctMatch[1]) ? -1 : 1;
+        const pct = parseFloat(bulkPricePctMatch[3].replace(',', '.'));
+        const cat = bulkPricePctMatch[2] && ['patisserie','boulangerie','viennoiserie','traiteur'].includes(bulkPricePctMatch[2]) ? bulkPricePctMatch[2] : null;
+        const logs = executeJulvisAdminActions([{ type: 'BULK_PRICE_ADJUST', category: cat, deltaPct: sign * pct }]);
+        return { reply: `💶 **Tarifs ajustés en % sur le réseau :**\n• ${logs.join('\n• ')}` };
+      }
+
+      const priceMatch = msg.match(/(?:prix\s+(?:de|du|des|la|le|l')?\s*|mets?\s+(?:le\s+|la\s+|l')?|passe\s+(?:le\s+|la\s+|l')?)(.+?)\s+(?:a|à|=)\s*(\d+(?:[.,]\d+)?)\s*€/i);
+      if (priceMatch && !/(ajoute|cree|nouveau)/.test(n)) {
         const logs = executeJulvisAdminActions([{ type: 'UPDATE_PRODUCT', productName: priceMatch[1].trim(), priceTTC: parseFloat(priceMatch[2].replace(',', '.')) }]);
         if (logs.length > 0) return { reply: `💶 **Tarif mis à jour sur tout le réseau :**\n• ${logs.join('\n• ')}` };
       }
