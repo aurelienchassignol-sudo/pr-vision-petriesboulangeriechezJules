@@ -154,6 +154,91 @@
         print-color-adjust: exact;
       }
     }
+
+    /* Pré-compilation statique de l'aperçu A4 Paysage (zéro recalcul CSS dynamique = affichage instantané) */
+    #printPreviewInner .landscape-page {
+      background: #fff;
+      border: 1px solid #CBD5E1;
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 22px;
+      min-height: 680px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 8px 24px rgba(15,23,42,0.08);
+      color: #000;
+      contain: layout style;
+    }
+    #printPreviewInner .page-header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #000;
+      padding-bottom: 8px;
+      margin-bottom: 14px;
+    }
+    #printPreviewInner .landscape-cols-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--print-preview-gap, 22px);
+      flex: 1;
+      align-items: stretch;
+    }
+    #printPreviewInner .petrie-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      height: 100%;
+    }
+    #printPreviewInner .petrie-box {
+      border: 1.8px solid #0f172a;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex: 1 1 auto;
+      background: #fff;
+      contain: layout style;
+    }
+    #printPreviewInner .petrie-box-head {
+      background: #E2E8F0;
+      border-bottom: 1.5px solid #0f172a;
+      padding: 6px 10px;
+      display: flex;
+      justify-content: space-between;
+      font-weight: 800;
+      font-size: 12.5px;
+    }
+    #printPreviewInner .petrie-box-body {
+      padding: 7px 9px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 7px;
+      flex: 1;
+    }
+    #printPreviewInner .ing-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3px 10px;
+      border: 1px solid #64748B;
+      padding: 4px 7px;
+      background: #F8FAFC;
+      font-size: 11px;
+    }
+    #printPreviewInner .ing-item {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px dotted #94A3B8;
+    }
+    #printPreviewInner table { width: 100%; border-collapse: collapse; }
+    #printPreviewInner th, #printPreviewInner td { border: 1px solid #334155; padding: 3.5px 5px; font-size: 11px; }
+    #printPreviewInner th { background: #F1F5F9; font-weight: 800; }
+    @media (max-width: 960px) {
+      #printPreviewInner .landscape-cols-3 { grid-template-columns: 1fr; }
+    }
   </style>
   <!-- Dynamic CSS Controlled Live by Admin Julvis -->
   <style id="julvisDynamicThemeStyle"></style>
@@ -1261,10 +1346,10 @@
       { id: 'ficelle_noix', name: 'Ficelle Noix BioBise (200g cru)', category: 'boulangerie', petrieId: 'biobise', doughG: 175, incorpoG: 25, incorpoName: 'Base Noix (Noix)', incorpoKneading: '1 min en 1ère', priceTTC: 1.95, active: true, defaultWeek: [4, 4, 4, 4, 6, 6, 6] },
       { id: 'pain_figue', name: 'Pain Figue BioBise (400g cru)', category: 'boulangerie', petrieId: 'biobise', doughG: 350, incorpoG: 50, incorpoName: 'Base Figue (Figues)', incorpoKneading: '1 min en 1ère', priceTTC: 3.50, active: true, defaultWeek: [4, 4, 4, 4, 4, 4, 4] },
       { id: 'ficelle_figue', name: 'Ficelle Figue BioBise (200g cru)', category: 'boulangerie', petrieId: 'biobise', doughG: 175, incorpoG: 25, incorpoName: 'Base Figue (Figues)', incorpoKneading: '1 min en 1ère', priceTTC: 1.95, active: true, defaultWeek: [4, 4, 4, 4, 6, 6, 6] },
-      { id: 'sportif_pave', name: 'Sportif pavé BioBise (300g cru)', category: 'boulangerie', petrieId: 'biobise', doughG: 243, incorpoG: 57, incorpoName: 'Base Sportif (Mélange sportif by Jules)', subRecipeId: 'melange_sportif', incorpoKneading: '1 min en 1ère + 2 min en 2ème', priceTTC: 3.40, active: true, defaultWeek: [8, 8, 8, 8, 10, 10, 8] },
-      { id: 'sportif_petit', name: 'Sportif petit pain BioBise (100g cru)', category: 'boulangerie', petrieId: 'biobise', doughG: 81, incorpoG: 19, incorpoName: 'Base Sportif (Mélange sportif by Jules)', subRecipeId: 'melange_sportif', incorpoKneading: '1 min en 1ère + 2 min en 2ème', priceTTC: 1.35, active: true, defaultWeek: [6, 6, 6, 6, 8, 8, 6] },
-      { id: 'sportif_kg', name: 'Sportif au kg BioBise (2100g cru)', category: 'boulangerie', petrieId: 'biobise', doughG: 1701, incorpoG: 399, incorpoName: 'Base Sportif (Mélange sportif by Jules)', subRecipeId: 'melange_sportif', incorpoKneading: '1 min en 1ère + 2 min en 2ème', priceTTC: 18.90, active: true, defaultWeek: [0, 0, 0, 0, 0, 0, 0] },
-      { id: 'sand_sportif_pain', name: 'Sandwich sportif BioBise (160g cru)', category: 'boulangerie', petrieId: 'biobise', doughG: 129.6, incorpoG: 30.4, incorpoName: 'Base Sportif (Mélange sportif by Jules)', subRecipeId: 'melange_sportif', incorpoKneading: '1 min en 1ère + 2 min en 2ème', priceTTC: 1.60, active: true, defaultWeek: [0, 0, 0, 0, 0, 0, 0] },
+      { id: 'sportif_pave', name: 'Sportif pavé BioBise (300g cru)', category: 'boulangerie', petrieId: 'biobise', doughG: 243, incorpoG: 57, incorpoName: 'Mélange sportif', subRecipeId: 'melange_sportif', incorpoKneading: '1 min en 1ère + 2 min en 2ème', priceTTC: 3.40, active: true, defaultWeek: [8, 8, 8, 8, 10, 10, 8] },
+      { id: 'sportif_petit', name: 'Sportif petit pain BioBise (100g cru)', category: 'boulangerie', petrieId: 'biobise', doughG: 81, incorpoG: 19, incorpoName: 'Mélange sportif', subRecipeId: 'melange_sportif', incorpoKneading: '1 min en 1ère + 2 min en 2ème', priceTTC: 1.35, active: true, defaultWeek: [6, 6, 6, 6, 8, 8, 6] },
+      { id: 'sportif_kg', name: 'Sportif au kg BioBise (2100g cru)', category: 'boulangerie', petrieId: 'biobise', doughG: 1701, incorpoG: 399, incorpoName: 'Mélange sportif', subRecipeId: 'melange_sportif', incorpoKneading: '1 min en 1ère + 2 min en 2ème', priceTTC: 18.90, active: true, defaultWeek: [0, 0, 0, 0, 0, 0, 0] },
+      { id: 'sand_sportif_pain', name: 'Sandwich sportif BioBise (160g cru)', category: 'boulangerie', petrieId: 'biobise', doughG: 129.6, incorpoG: 30.4, incorpoName: 'Mélange sportif', subRecipeId: 'melange_sportif', incorpoKneading: '1 min en 1ère + 2 min en 2ème', priceTTC: 1.60, active: true, defaultWeek: [0, 0, 0, 0, 0, 0, 0] },
 
       // --- 5 GRAINES ---
       { id: 'bag_5graines', name: 'Baguette 5 graines', category: 'boulangerie', petrieId: 'graines5', doughG: 350, incorpoG: 0, priceTTC: 1.65, active: true, defaultWeek: [24, 24, 24, 24, 28, 30, 26] },
@@ -1483,7 +1568,7 @@
     } catch (e) {}
 
     let appState = {
-      schemaVersion: 8,
+      schemaVersion: 9,
       config: {
         adminEmail: 'aurelien.chassignol@boulangeriechezjules.fr',
         adminPass: 'jules2026',
@@ -1615,7 +1700,7 @@
         stateObj.stores.saintpaul.name = 'Saint-Paul';
         delete stateObj.stores.saintpaul.needsTbbImport;
       }
-      if (!stateObj.schemaVersion || stateObj.schemaVersion < 8) {
+      if (!stateObj.schemaVersion || stateObj.schemaVersion < 9) {
         Object.keys(INITIAL_PETRIES).forEach(pid => {
           if (stateObj.petries && stateObj.petries[pid]) {
             stateObj.petries[pid].kneading = INITIAL_PETRIES[pid].kneading;
@@ -1671,7 +1756,13 @@
             }
           }
         });
-        stateObj.schemaVersion = 8;
+        // Uniformise le libellé "Mélange sportif" sur tous les pains sportifs existants en mémoire
+        stateObj.products.forEach(p => {
+          if (p.subRecipeId === 'melange_sportif' || (p.incorpoName && p.incorpoName.toLowerCase().includes('sportif'))) {
+            p.incorpoName = 'Mélange sportif';
+          }
+        });
+        stateObj.schemaVersion = 9;
       }
       return stateObj;
     }
@@ -1711,13 +1802,14 @@
               firebaseReady = true;
               updateSyncBadge('Cloud Firebase Live', true);
               const stateDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'app_state', 'master');
-              onSnapshot(stateDocRef, (snap) => {
-                if (snap.exists()) {
-                  const remoteData = snap.data();
-                  if (remoteData && remoteData.payload) {
+              onSnapshot(stateDocRef, (remoteData) => {
+                if (remoteData.exists()) {
+                  const rData = remoteData.data();
+                  if (rData && rData.payload) {
                     try {
-                      const decoded = upgradeStateToV4(JSON.parse(remoteData.payload));
+                      const decoded = upgradeStateToV4(JSON.parse(rData.payload));
                       appState = { ...appState, ...decoded };
+                      invalidateCalcCache();
                       localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
                       if (session.loggedIn) refreshAllViews();
                     } catch (err) {
@@ -1760,6 +1852,7 @@
             const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
             if (saved) {
               appState = saved;
+              invalidateCalcCache();
               if (session.loggedIn) refreshAllViews();
             }
           } catch (e) {}
@@ -1779,8 +1872,17 @@
       if (syncDot) syncDot.className = `w-2 h-2 rounded-full ${ok ? 'bg-emerald-500' : 'bg-amber-500'}`;
     }
 
+    // Cache mémoire ultra-rapide pour affichage instantané (< 2ms) des pétries et de l'aperçu A4
+    let _petrieDayCache = new Map();
+    let _groupedLabelCache = new Map();
+    function invalidateCalcCache() {
+      _petrieDayCache.clear();
+      _groupedLabelCache.clear();
+    }
+
     let saveTimeout = null;
     function persistState(auditAction = null) {
+      invalidateCalcCache();
       if (auditAction) {
         const storeName = session.role === 'admin' ? `Admin (${appState.stores[session.activeStore]?.name || 'Global'})` : (appState.stores[session.activeStore]?.name || session.activeStore);
         appState.auditLogs.unshift({
@@ -1898,6 +2000,9 @@
     }
 
     function computePetriesForDay(storeId, weekKey, dayIdx) {
+      const cacheKey = `${storeId}|${weekKey}|${dayIdx}`;
+      if (_petrieDayCache.has(cacheKey)) return _petrieDayCache.get(cacheKey);
+
       ensureStoreForecastExists(storeId, weekKey);
       const { needs: breadNeeds, details: breadDetails } = computeSandwichBreadNeeds(storeId, weekKey, dayIdx);
 
@@ -1993,10 +2098,12 @@
         });
       });
 
-      return { petrieResults, summary };
+      const computed = { petrieResults, summary };
+      _petrieDayCache.set(cacheKey, computed);
+      return computed;
     }
 
-    // Guarantees the 4 BioBise mixes (Sportif, Noix, Figue, Olive) are ALWAYS returned in canonical order on screen, A4 print & PDF!
+    // Guarantees the 4 BioBise mixes (Mélange sportif, Noix, Figue, Olive) are ALWAYS returned in canonical order on screen, A4 print & PDF!
     function getGuaranteedBiobiseMixes(res, hideZero = false) {
       const pet = res?.petrie;
       const rawMap = res?.incorpoBreakdown || {};
@@ -2004,7 +2111,7 @@
         return Object.entries(rawMap).filter(([, v]) => !hideZero || v.incorpoG > 0 || v.doughG > 0);
       }
       const mandatorySpecs = [
-        { match: 'sportif', label: 'Base Sportif (Mélange sportif by Jules)', kneading: '1 min en 1ère + 2 min en 2ème', subRecipeId: 'melange_sportif' },
+        { match: 'sportif', label: 'Mélange sportif', kneading: '1 min en 1ère + 2 min en 2ème', subRecipeId: 'melange_sportif' },
         { match: 'noix', label: 'Base Noix (Noix)', kneading: '1 min en 1ère', subRecipeId: null },
         { match: 'figue', label: 'Base Figue (Figues)', kneading: '1 min en 1ère', subRecipeId: null },
         { match: 'olive', label: 'Base Olive (Olives)', kneading: '1 min en 1ère', subRecipeId: null }
@@ -2014,7 +2121,8 @@
         const foundEntry = Object.entries(rawMap).find(([k]) => k.toLowerCase().includes(spec.match));
         if (foundEntry) {
           usedKeys.add(foundEntry[0]);
-          return [foundEntry[0], {
+          const displayLabel = spec.match === 'sportif' ? 'Mélange sportif' : foundEntry[0];
+          return [displayLabel, {
             ...foundEntry[1],
             kneading: foundEntry[1].kneading || spec.kneading,
             subRecipeId: foundEntry[1].subRecipeId || spec.subRecipeId
@@ -2841,19 +2949,15 @@
 
                 ${incEntries.length > 0 ? `
                   <div class="p-3 rounded-2xl bg-amber-50/80 border border-amber-200 space-y-1.5">
-                    <div class="text-[10px] font-extrabold uppercase text-amber-900">${pet.id === 'biobise' ? 'Mélanges BioBise à préparer (Sportif • Noix • Figue • Olive)' : 'Mélanges & Incorporations à préparer'}</div>
-                    ${incEntries.map(([incName, vals]) => {
-                      const subTxt = (vals.subRecipeId === 'melange_sportif' || incName.toLowerCase().includes('sportif')) ? computeSportifSubBreakdownText(vals.incorpoG) : '';
-                      return `
-                        <div class="bg-white px-2.5 py-2 rounded-xl border border-amber-100 space-y-1">
+                    <div class="text-[10px] font-extrabold uppercase text-amber-900">${pet.id === 'biobise' ? 'Mélanges BioBise à préparer (Mélange sportif • Noix • Figue • Olive)' : 'Mélanges & Incorporations à préparer'}</div>
+                    ${incEntries.map(([incName, vals]) => `
+                        <div class="bg-white px-2.5 py-2 rounded-xl border border-amber-100">
                           <div class="flex flex-wrap items-center justify-between text-[11px]">
                             <div><strong class="text-slate-900">${incName}</strong>${vals.kneading ? `<span class="text-[10px] text-slate-500 ml-1">(${vals.kneading})</span>` : ''}</div>
                             <div class="font-bold text-amber-900">${Math.round(vals.doughG)}g pâte + <span class="underline">${Math.round(vals.incorpoG)}g incorpo</span> = ${Math.round(vals.doughG + vals.incorpoG)}g cru</div>
                           </div>
-                          ${subTxt ? `<div class="text-[10px] text-amber-800 bg-amber-50/70 px-2 py-1 rounded-lg font-semibold">Détail FT Mélange sportif by Jules : ${subTxt}</div>` : ''}
                         </div>
-                      `;
-                    }).join('')}
+                    `).join('')}
                   </div>
                 ` : ''}
               </div>
@@ -3393,20 +3497,31 @@
       doc.open();
       doc.write(`<!DOCTYPE html><html><head><title>${docTitle}</title><style>${printCss}</style></head><body>${bodyHtml}</body></html>`);
       doc.close();
-      setTimeout(() => { iframe.contentWindow.focus(); iframe.contentWindow.print(); }, 120);
+      requestAnimationFrame(() => { iframe.contentWindow.focus(); iframe.contentWindow.print(); });
     }
 
     function getGroupedDayLabel(storeId, weekKey, dayIdx, groupEnabled) {
       const dates = WEEKS_CALENDAR[weekKey].dates;
       const baseLabel = `${DAYS_LABELS[dayIdx]} ${formatShortDate(dates[dayIdx])}`;
       if (!groupEnabled) return baseLabel;
-      const sigOf = (d) => appState.products.filter(p => p.active !== false).map(p => `${p.id}:${appState.forecasts[storeId]?.[weekKey]?.[p.id]?.[d] ?? 0}`).join('|');
+      const cKey = `${storeId}|${weekKey}|${dayIdx}`;
+      if (_groupedLabelCache.has(cKey)) return _groupedLabelCache.get(cKey);
+
+      const activeProds = appState.products.filter(p => p.active !== false);
+      const wkData = appState.forecasts[storeId]?.[weekKey] || {};
+      const sigOf = (d) => {
+        let s = '';
+        for (let i = 0; i < activeProds.length; i++) s += (wkData[activeProds[i].id]?.[d] ?? 0) + '|';
+        return s;
+      };
       const targetSig = sigOf(dayIdx);
       const matched = [];
       for (let d = 0; d < 7; d++) {
         if (sigOf(d) === targetSig) matched.push(`${DAYS_LABELS[d]} ${formatShortDate(dates[d])}`);
       }
-      return matched.length > 1 ? matched.join(' / ') : baseLabel;
+      const res = matched.length > 1 ? matched.join(' / ') : baseLabel;
+      _groupedLabelCache.set(cKey, res);
+      return res;
     }
 
     function buildSinglePetriePrintBox(res, hideZero) {
@@ -3473,19 +3588,17 @@
             ${incEntries.length > 0 ? `
               <div class="mix-box" style="border:1.5px solid #000;padding:4px 6px;background:#FFFBEB;font-size:10px;">
                 <div style="font-weight:900;border-bottom:1px solid #333;margin-bottom:3px;padding-bottom:1px;">
-                  ${isBiobise ? 'MÉLANGES BIOBISE À PRÉPARER (SPORTIF • NOIX • FIGUE • OLIVE)' : 'MÉLANGES & INCORPORATIONS À PRÉPARER'}
+                  ${isBiobise ? 'MÉLANGES BIOBISE À PRÉPARER (MÉLANGE SPORTIF • NOIX • FIGUE • OLIVE)' : 'MÉLANGES & INCORPORATIONS À PRÉPARER'}
                 </div>
                 ${incEntries.map(([k, v]) => {
                   const pG = Math.round(v.doughG || 0);
                   const iG = Math.round(v.incorpoG || 0);
-                  const subTxt = (v.subRecipeId === 'melange_sportif' || k.toLowerCase().includes('sportif')) ? computeSportifSubBreakdownText(iG) : '';
                   return `
                     <div style="padding:1.5px 0;border-bottom:1px dotted #CBD5E1;">
                       <div style="display:flex;justify-content:space-between;gap:6px;font-weight:800;">
                         <span>${k}${v.kneading ? ` <em style="font-weight:600;">(${v.kneading})</em>` : ''}</span>
                         <span>Pâte ${pG}g + Incorpo ${iG}g = ${pG + iG}g</span>
                       </div>
-                      ${subTxt ? `<div style="font-size:9.2px;font-weight:700;color:#1E293B;padding-left:6px;">↳ FT Sportif : ${subTxt}</div>` : ''}
                     </div>
                   `;
                 }).join('')}
@@ -3652,31 +3765,20 @@
       const groupDays = document.getElementById('printGroupIdenticalToggle')?.checked ?? true;
       const colGapMm = Math.max(6, Math.min(16, Number(appState.uiTheme?.printGapMm) || 9.0));
 
-      const contentHtml = section === 'petries'
+      wrapper.style.setProperty('--print-preview-gap', `${Math.round(colGapMm * 2.4)}px`);
+
+      let inner = document.getElementById('printPreviewInner');
+      if (!inner) {
+        wrapper.innerHTML = '<div id="printPreviewInner"></div>';
+        inner = document.getElementById('printPreviewInner');
+      }
+
+      inner.innerHTML = section === 'petries'
         ? buildPetries3LandscapeHtml(session.activeStore, session.activeWeek, dayIdx, hideZero, groupDays)
         : buildOtherSectionHtml(section, session.activeStore, session.activeWeek, dayIdx, hideZero, groupDays);
-
-      wrapper.innerHTML = `
-        <style>
-          #printPreviewInner .landscape-page { background:#fff; border:1px solid #CBD5E1; border-radius:12px; padding:14px 18px; margin-bottom:22px; min-height:680px; display:flex; flex-direction:column; justify-content:space-between; box-shadow:0 8px 24px rgba(15,23,42,0.08); color:#000; }
-          #printPreviewInner .page-header-bar { display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #000; padding-bottom:8px; margin-bottom:14px; }
-          #printPreviewInner .landscape-cols-3 { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:${Math.round(colGapMm * 2.4)}px; flex:1; align-items:stretch; }
-          #printPreviewInner .petrie-col { display:flex; flex-direction:column; justify-content:space-between; gap:14px; height:100%; }
-          #printPreviewInner .petrie-box { border:1.8px solid #0f172a; border-radius:6px; display:flex; flex-direction:column; justify-content:space-between; flex:1 1 auto; background:#fff; }
-          #printPreviewInner .petrie-box-head { background:#E2E8F0; border-bottom:1.5px solid #0f172a; padding:6px 10px; display:flex; justify-content:space-between; font-weight:800; font-size:12.5px; }
-          #printPreviewInner .petrie-box-body { padding:7px 9px; display:flex; flex-direction:column; justify-content:space-between; gap:7px; flex:1; }
-          #printPreviewInner .ing-grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:3px 10px; border:1px solid #64748B; padding:4px 7px; background:#F8FAFC; font-size:11px; }
-          #printPreviewInner .ing-item { display:flex; justify-content:space-between; border-bottom:1px dotted #94A3B8; }
-          #printPreviewInner table { width:100%; border-collapse:collapse; }
-          #printPreviewInner th, #printPreviewInner td { border:1px solid #334155; padding:3.5px 5px; font-size:11px; }
-          #printPreviewInner th { background:#F1F5F9; font-weight:800; }
-          @media (max-width: 960px) { #printPreviewInner .landscape-cols-3 { grid-template-columns:1fr; } }
-        </style>
-        <div id="printPreviewInner">${contentHtml}</div>
-      `;
     };
 
-    // Instant Vector 3-Page Landscape PDF Generator with Guaranteed BioBise Mixes (Sportif + FT, Noix, Figue, Olive)
+    // Instant Vector 3-Page Landscape PDF Generator with Guaranteed BioBise Mixes (Mélange sportif, Noix, Figue, Olive)
     function generatePetriesLandscapeVectorPdf(docPdf, storeId, weekKey, dayIdx, hideZero, groupDays, addInitialNewPage = false) {
       const storeName = appState.stores[storeId]?.name || storeId;
       const dayTitle = getGroupedDayLabel(storeId, weekKey, dayIdx, groupDays);
@@ -3715,10 +3817,6 @@
           const pG = Math.round(v.doughG || 0);
           const iG = Math.round(v.incorpoG || 0);
           mixRows.push([`${k}${v.kneading ? ` (${v.kneading})` : ''}`, `Pâte ${pG}g + Inc. ${iG}g = ${pG + iG}g`]);
-          if (v.subRecipeId === 'melange_sportif' || k.toLowerCase().includes('sportif')) {
-            const subTxt = computeSportifSubBreakdownText(iG);
-            if (subTxt) mixRows.push(['  ↳ Détail FT Sportif', subTxt]);
-          }
         });
 
         return {
@@ -3727,7 +3825,7 @@
           ingPairs,
           head: [['Produit', 'Qté', 'Pâte', 'Inc.']],
           body: prodRows,
-          mixTitle: isBiobise ? 'MELANGES BIOBISE (SPORTIF • NOIX • FIGUE • OLIVE)' : 'MELANGES & INCORPORATIONS',
+          mixTitle: isBiobise ? 'MELANGES BIOBISE (MELANGE SPORTIF • NOIX • FIGUE • OLIVE)' : 'MELANGES & INCORPORATIONS',
           mixRows
         };
       };
@@ -5213,8 +5311,7 @@
         const mixes = getGuaranteedBiobiseMixes(bioRes, false);
         const mixLines = mixes.map(([k, v]) => {
           const pG = Math.round(v.doughG || 0), iG = Math.round(v.incorpoG || 0);
-          const sub = (v.subRecipeId === 'melange_sportif' || k.toLowerCase().includes('sportif')) ? computeSportifSubBreakdownText(iG) : '';
-          return `• **${k}** : **${pG} g** pâte + **${iG} g** incorpo = **${pG + iG} g cru**${sub ? `\n   ↳ *FT Sportif : ${sub}*` : ''}`;
+          return `• **${k}** : **${pG} g** pâte + **${iG} g** incorpo = **${pG + iG} g cru**`;
         }).join('\n');
         return {
           reply: `🥣 **Mélanges BioBise — ${primaryStoreName} (${DAYS_LABELS[targetDay]})**\nTotal Pétrie BioBise : **${(bioRes.doughTotalG / 1000).toFixed(2)} kg** pâte + **${bioRes.incorpoTotalG} g** incorpos :\n\n${mixLines}`
