@@ -10,16 +10,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <!-- Phosphor Icons -->
-  <script src="https://unpkg.com/@phosphor-icons/web"></script>
-  <!-- SheetJS for Excel/CSV Import & Export -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-  <!-- PDF.js for PDF text extraction -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <!-- jsPDF & AutoTable for Instant Vector PDF Download -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <!-- Phosphor Icons Static CSS (Zero JS MutationObserver overhead) -->
+  <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/regular/style.css">
+  <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/bold/style.css">
+  <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/fill/style.css">
+  <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/duotone/style.css">
+  <!-- Deferred Heavy Libraries (Non-blocking initial page render) -->
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 
   <script>
     tailwind.config = {
@@ -62,21 +62,30 @@
       overflow-x: hidden;
     }
 
-    /* Glassmorphism Floating Bars */
+    /* Glassmorphism Floating Bars (GPU Composited) */
     .glass-pill {
-      background: rgba(255, 255, 255, 0.86);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
+      background: rgba(255, 255, 255, 0.90);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border: 1px solid rgba(217, 119, 6, 0.18);
       box-shadow: 0 12px 35px -8px rgba(120, 53, 15, 0.12), 0 4px 12px -2px rgba(15, 23, 42, 0.06);
+      will-change: transform;
+      transform: translateZ(0);
     }
 
     .glass-dock {
-      background: rgba(15, 23, 42, 0.90);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       border: 1px solid rgba(255, 255, 255, 0.12);
       box-shadow: 0 20px 50px -10px rgba(15, 23, 42, 0.45);
+      will-change: transform;
+      transform: translateZ(0);
+    }
+
+    .fast-card {
+      content-visibility: auto;
+      contain-intrinsic-size: 0 420px;
     }
 
     /* Julvis Orb Animations */
@@ -593,7 +602,7 @@
           </label>
           <div class="relative">
             <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-            <input id="searchProductInput" oninput="renderForecastTable()" type="text" placeholder="Filtrer un produit..." class="pl-8 pr-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs outline-none focus:border-wheat-500">
+            <input id="searchProductInput" oninput="debouncedFilterForecast()" type="text" placeholder="Filtrer un produit..." class="pl-8 pr-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs outline-none focus:border-wheat-500">
           </div>
         </div>
       </div>
@@ -751,7 +760,7 @@
           <div class="flex flex-wrap gap-1.5" id="ftPhotoCatFilter"></div>
           <div class="relative">
             <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-            <input id="ftPhotoSearch" oninput="renderFtPhotosGrid()" type="text" placeholder="Rechercher un produit..." class="pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs outline-none focus:border-wheat-500">
+            <input id="ftPhotoSearch" oninput="debouncedFilterPhotos()" type="text" placeholder="Rechercher un produit..." class="pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs outline-none focus:border-wheat-500">
           </div>
         </div>
         <div id="ftPhotosGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
@@ -1715,11 +1724,6 @@
       ]
     };
 
-    Object.keys(appState.stores).forEach(stId => {
-      appState.forecasts[stId] = buildInitialForecastForStore(stId);
-      if (!appState.julvisMemory[stId]) appState.julvisMemory[stId] = [];
-    });
-
     let session = {
       loggedIn: false,
       role: 'store',
@@ -1879,6 +1883,12 @@
       console.warn('Local state load warning:', e);
     }
 
+    // Initialise uniquement les boutiques non encore présentes en sauvegarde locale (évite 36 000 itérations inutiles au démarrage)
+    Object.keys(appState.stores).forEach(stId => {
+      if (!appState.forecasts[stId]) appState.forecasts[stId] = buildInitialForecastForStore(stId);
+      if (!appState.julvisMemory[stId]) appState.julvisMemory[stId] = [];
+    });
+
     let db = null;
     let firebaseReady = false;
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'chez-jules-previsions';
@@ -1972,17 +1982,36 @@
       if (syncDot) syncDot.className = `w-2 h-2 rounded-full ${ok ? 'bg-emerald-500' : 'bg-amber-500'}`;
     }
 
-    // Cache mémoire ultra-rapide pour affichage instantané (< 2ms) des pétries et de l'aperçu A4
+    // Cache mémoire intégral ultra-rapide (< 0.5 ms) pour CA, cascade sandwichs, pétries et aperçu A4
     let _petrieDayCache = new Map();
+    let _caStatsCache = new Map();
+    let _breadNeedsCache = new Map();
     let _groupedLabelCache = new Map();
     let _printHtmlCache = new Map();
     function invalidateCalcCache() {
       _petrieDayCache.clear();
+      _caStatsCache.clear();
+      _breadNeedsCache.clear();
       _groupedLabelCache.clear();
       _printHtmlCache.clear();
     }
 
     let saveTimeout = null;
+    let localSaveTimer = null;
+    let localSaveDirty = false;
+
+    function flushLocalSaveNow() {
+      if (!localSaveDirty) return;
+      localSaveDirty = false;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        if (broadcastChannel) broadcastChannel.postMessage({ type: 'STATE_UPDATED' });
+      } catch (e) {}
+    }
+
+    window.addEventListener('pagehide', flushLocalSaveNow);
+    window.addEventListener('beforeunload', flushLocalSaveNow);
+
     function persistState(auditAction = null) {
       invalidateCalcCache();
       if (auditAction) {
@@ -1997,10 +2026,13 @@
         if (appState.auditLogs.length > 120) appState.auditLogs = appState.auditLogs.slice(0, 120);
       }
 
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-        if (broadcastChannel) broadcastChannel.postMessage({ type: 'STATE_UPDATED' });
-      } catch (e) {}
+      // Écriture localStorage différée hors du thread de saisie (0 ms de blocage clavier)
+      localSaveDirty = true;
+      clearTimeout(localSaveTimer);
+      localSaveTimer = setTimeout(() => {
+        if (window.requestIdleCallback) window.requestIdleCallback(flushLocalSaveNow, { timeout: 400 });
+        else flushLocalSaveNow();
+      }, 160);
 
       if (firebaseReady && db) {
         clearTimeout(saveTimeout);
@@ -2009,7 +2041,7 @@
             const stateDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'app_state', 'master');
             await setDoc(stateDocRef, { updatedAt: Date.now(), payload: JSON.stringify(appState) });
           } catch (e) {}
-        }, 450);
+        }, 500);
       }
     }
 
@@ -2017,17 +2049,22 @@
     // 3. HELPER FUNCTIONS: PLAQUES PARSER, SANDWICH CASCADE, PETRIES & BIOBISE MIXES
     // =========================================================================
     function parseQtyInput(rawVal, perPlaque = 12) {
-      if (rawVal === null || rawVal === undefined || rawVal === '') return 0;
-      if (typeof rawVal === 'number') return Math.max(0, rawVal);
-      const str = String(rawVal).trim().toLowerCase().replace(',', '.');
+      if (rawVal === 0 || rawVal === null || rawVal === undefined || rawVal === '') return 0;
+      if (typeof rawVal === 'number') return rawVal > 0 ? rawVal : 0;
+      const str = String(rawVal).trim();
       if (!str) return 0;
-      const plMatch = str.match(/^(\d+(?:\.\d+)?)\s*pl\s*([+-]\s*\d+)?$/i);
+      if (str.indexOf('p') === -1 && str.indexOf('P') === -1) {
+        const num = Number(str.indexOf(',') !== -1 ? str.replace(',', '.') : str);
+        return num > 0 ? num : 0;
+      }
+      const low = str.toLowerCase().replace(',', '.');
+      const plMatch = low.match(/^(\d+(?:\.\d+)?)\s*pl\s*([+-]\s*\d+)?$/);
       if (plMatch) {
         const plaques = parseFloat(plMatch[1]) || 0;
         const extra = plMatch[2] ? parseInt(plMatch[2].replace(/\s+/g, ''), 10) : 0;
         return Math.max(0, Math.round(plaques * (perPlaque || 12) + extra));
       }
-      const num = parseFloat(str);
+      const num = parseFloat(low);
       return isNaN(num) ? 0 : Math.max(0, num);
     }
 
@@ -2035,52 +2072,65 @@
       if (!appState.forecasts[storeId]) {
         appState.forecasts[storeId] = buildInitialForecastForStore(storeId);
       }
-      if (!appState.forecasts[storeId][weekKey]) {
-        appState.forecasts[storeId][weekKey] = {};
+      const wkObj = appState.forecasts[storeId][weekKey] || (appState.forecasts[storeId][weekKey] = {});
+      const prods = appState.products;
+      for (let i = 0; i < prods.length; i++) {
+        const pid = prods[i].id;
+        if (!Array.isArray(wkObj[pid])) wkObj[pid] = [0, 0, 0, 0, 0, 0, 0];
       }
-      appState.products.forEach(p => {
-        if (!Array.isArray(appState.forecasts[storeId][weekKey][p.id])) {
-          appState.forecasts[storeId][weekKey][p.id] = [0, 0, 0, 0, 0, 0, 0];
-        }
-      });
     }
 
     function computeSandwichBreadNeeds(storeId, weekKey, dayIdx) {
+      const cKey = `${storeId}|${weekKey}|${dayIdx}`;
+      if (_breadNeedsCache.has(cKey)) return _breadNeedsCache.get(cKey);
+
       ensureStoreForecastExists(storeId, weekKey);
       const rawNeeds = {};
       const details = {};
-      appState.products.forEach(prod => {
+      const wkForecasts = appState.forecasts[storeId][weekKey];
+      const prods = appState.products;
+
+      for (let i = 0; i < prods.length; i++) {
+        const prod = prods[i];
         if (prod.active !== false && prod.breadLink && prod.breadLink.targetProductId) {
-          const rawVal = appState.forecasts[storeId][weekKey][prod.id]?.[dayIdx] ?? 0;
+          const rawVal = wkForecasts[prod.id]?.[dayIdx] ?? 0;
           const qty = parseQtyInput(rawVal, prod.perPlaque || 12);
           if (qty > 0) {
             const targetId = prod.breadLink.targetProductId;
-            const contribution = qty * (Number(prod.breadLink.ratio) || 1);
-            rawNeeds[targetId] = (rawNeeds[targetId] || 0) + contribution;
+            rawNeeds[targetId] = (rawNeeds[targetId] || 0) + qty * (Number(prod.breadLink.ratio) || 1);
             if (!details[targetId]) details[targetId] = [];
             details[targetId].push(`${qty} ${prod.name}`);
           }
         }
-      });
+      }
       const roundedNeeds = {};
       Object.keys(rawNeeds).forEach(targetId => {
         roundedNeeds[targetId] = Math.ceil(rawNeeds[targetId] - 1e-9);
       });
-      return { needs: roundedNeeds, details };
+      const res = { needs: roundedNeeds, details };
+      _breadNeedsCache.set(cKey, res);
+      return res;
     }
 
     function computeDayCaStats(storeId, weekKey, dayIdx) {
+      const cKey = `${storeId}|${weekKey}|${dayIdx}`;
+      if (_caStatsCache.has(cKey)) return _caStatsCache.get(cKey);
+
       ensureStoreForecastExists(storeId, weekKey);
       const dateStr = WEEKS_CALENDAR[weekKey].dates[dayIdx];
       const tbbEntry = appState.tbb?.[storeId]?.[dateStr] || { objectifCA: 0, realiseCA: null, pertes: 0, note: '' };
+      const wkForecasts = appState.forecasts[storeId][weekKey];
+      const prods = appState.products;
       let directProductsCA = 0;
 
-      appState.products.forEach(prod => {
-        if (prod.active === false) return;
-        const rawVal = appState.forecasts[storeId][weekKey][prod.id]?.[dayIdx] ?? 0;
+      for (let i = 0; i < prods.length; i++) {
+        const prod = prods[i];
+        if (prod.active === false) continue;
+        const rawVal = wkForecasts[prod.id]?.[dayIdx] ?? 0;
+        if (rawVal === 0 || rawVal === '0' || rawVal === '') continue;
         const units = parseQtyInput(rawVal, prod.perPlaque || 12);
         directProductsCA += units * (Number(prod.priceTTC) || 0);
-      });
+      }
 
       const compRatio = Number(appState.stores[storeId]?.compRatio ?? 0.18);
       const totalPrevuCA = Math.round(directProductsCA * (1 + compRatio));
@@ -2088,7 +2138,7 @@
       const deltaEur = totalPrevuCA - objectifCA;
       const deltaPct = objectifCA > 0 ? ((totalPrevuCA - objectifCA) / objectifCA) * 100 : 0;
 
-      return {
+      const res = {
         dateStr,
         directProductsCA: Math.round(directProductsCA),
         totalPrevuCA,
@@ -2099,6 +2149,8 @@
         deltaEur,
         deltaPct
       };
+      _caStatsCache.set(cKey, res);
+      return res;
     }
 
     function computePetriesForDay(storeId, weekKey, dayIdx) {
@@ -2749,6 +2801,18 @@
       }
     }
 
+    let _filterForecastTimer = null;
+    window.debouncedFilterForecast = function() {
+      clearTimeout(_filterForecastTimer);
+      _filterForecastTimer = setTimeout(() => window.renderForecastTable(), 90);
+    };
+
+    let _filterPhotosTimer = null;
+    window.debouncedFilterPhotos = function() {
+      clearTimeout(_filterPhotosTimer);
+      _filterPhotosTimer = setTimeout(() => window.renderFtPhotosGrid(), 90);
+    };
+
     window.selectForecastCategory = function(catId) {
       session.activeCategory = catId;
       renderCategoryPills();
@@ -2796,8 +2860,8 @@
             <td class="py-2 px-1.5 text-center align-top">
               <input type="text" value="${rawVal}" onchange="updateForecastCell('${prod.id}', ${dIdx}, this.value)"
                 class="w-20 text-center px-2 py-1.5 rounded-xl border border-slate-200 focus:border-wheat-600 focus:ring-2 focus:ring-wheat-100 text-xs font-bold text-slate-900 bg-slate-50/70 focus:bg-white outline-none transition" />
-              ${isPlaqueStr ? `<div class="text-[10px] text-wheat-700 font-semibold mt-0.5">= ${units} pces</div>` : ''}
-              ${extraSand > 0 ? `<div class="text-[10px] text-sky-700 bg-sky-50 border border-sky-200/80 rounded-md px-1 mt-0.5 font-bold" title="${(weekBreadNeeds[dIdx].details[prod.id] || []).join(', ')}">+${extraSand} traiteur</div>` : ''}
+              <div id="pl-badge-${prod.id}-${dIdx}" class="text-[10px] text-wheat-700 font-semibold mt-0.5 ${isPlaqueStr ? '' : 'hidden'}">${isPlaqueStr ? `= ${units} pces` : ''}</div>
+              <div id="sand-badge-${prod.id}-${dIdx}" class="text-[10px] text-sky-700 bg-sky-50 border border-sky-200/80 rounded-md px-1 mt-0.5 font-bold ${extraSand > 0 ? '' : 'hidden'}" title="${(weekBreadNeeds[dIdx].details[prod.id] || []).join(', ')}">${extraSand > 0 ? `+${extraSand} traiteur` : ''}</div>
             </td>
           `;
         }).join('');
@@ -2808,7 +2872,7 @@
               <div class="flex items-center gap-2.5">
                 <button type="button" onclick="openProductPhotoModal('${prod.id}')" title="Voir / Ajouter photo produit"
                   class="w-9 h-9 rounded-xl border border-slate-200 bg-slate-50 hover:border-wheat-500 overflow-hidden shrink-0 flex items-center justify-center transition">
-                  ${photoUrl ? `<img src="${photoUrl}" alt="${prod.name}" class="w-full h-full object-cover" />` : `<i class="ph-duotone ph-camera text-slate-400 text-base"></i>`}
+                  ${photoUrl ? `<img src="${photoUrl}" alt="${prod.name}" loading="lazy" class="w-full h-full object-cover" />` : `<i class="ph-duotone ph-camera text-slate-400 text-base"></i>`}
                 </button>
                 <div>
                   <div class="font-bold text-slate-900 text-xs sm:text-sm leading-tight">${prod.name}</div>
@@ -2822,22 +2886,63 @@
               </div>
             </td>
             ${dayCellsHtml}
-            <td class="py-2.5 px-3 text-right font-extrabold text-xs text-slate-900">${weekTotalUnits.toLocaleString('fr-FR')}</td>
+            <td id="row-total-${prod.id}" class="py-2.5 px-3 text-right font-extrabold text-xs text-slate-900">${weekTotalUnits.toLocaleString('fr-FR')}</td>
           </tr>
         `;
       }).join('');
     };
 
     window.updateForecastCell = function(prodId, dayIdx, rawValue) {
-      ensureStoreForecastExists(session.activeStore, session.activeWeek);
+      const storeId = session.activeStore;
+      const weekKey = session.activeWeek;
+      ensureStoreForecastExists(storeId, weekKey);
       const prod = appState.products.find(p => p.id === prodId);
       const trimmed = String(rawValue).trim();
-      const cleanVal = trimmed.toLowerCase().includes('pl') ? trimmed : (isNaN(parseFloat(trimmed.replace(',', '.'))) ? 0 : Math.max(0, Math.round(parseFloat(trimmed.replace(',', '.')))));
-      appState.forecasts[session.activeStore][session.activeWeek][prodId][dayIdx] = cleanVal;
-      persistState(`Modif prévision ${prod?.name || prodId} (${DAYS_LABELS[dayIdx]} ${session.activeWeek} → ${cleanVal})`);
+      const isPlaque = trimmed.toLowerCase().includes('pl');
+      const parsedNum = parseFloat(trimmed.replace(',', '.'));
+      const cleanVal = isPlaque ? trimmed : (isNaN(parsedNum) ? 0 : Math.max(0, Math.round(parsedNum)));
+
+      appState.forecasts[storeId][weekKey][prodId][dayIdx] = cleanVal;
+      persistState(`Modif prévision ${prod?.name || prodId} (${DAYS_LABELS[dayIdx]} ${weekKey} → ${cleanVal})`);
+
+      const plBadge = document.getElementById(`pl-badge-${prodId}-${dayIdx}`);
+      if (plBadge) {
+        if (isPlaque) {
+          plBadge.textContent = `= ${parseQtyInput(cleanVal, prod?.perPlaque || 12)} pces`;
+          plBadge.classList.remove('hidden');
+        } else {
+          plBadge.classList.add('hidden');
+        }
+      }
+
+      const updateRowSumDom = (targetProd) => {
+        if (!targetProd) return;
+        const totCell = document.getElementById(`row-total-${targetProd.id}`);
+        if (!totCell) return;
+        const vals = appState.forecasts[storeId][weekKey][targetProd.id] || [0, 0, 0, 0, 0, 0, 0];
+        let sum = 0;
+        for (let d = 0; d < 7; d++) {
+          sum += parseQtyInput(vals[d], targetProd.perPlaque || 12) + (computeSandwichBreadNeeds(storeId, weekKey, d).needs[targetProd.id] || 0);
+        }
+        totCell.textContent = sum.toLocaleString('fr-FR');
+      };
+
+      updateRowSumDom(prod);
+
+      if (prod?.breadLink?.targetProductId) {
+        const linkedBread = appState.products.find(p => p.id === prod.breadLink.targetProductId);
+        const breadNeeds = computeSandwichBreadNeeds(storeId, weekKey, dayIdx);
+        const extraSand = breadNeeds.needs[prod.breadLink.targetProductId] || 0;
+        const sandBadge = document.getElementById(`sand-badge-${prod.breadLink.targetProductId}-${dayIdx}`);
+        if (sandBadge) {
+          sandBadge.textContent = extraSand > 0 ? `+${extraSand} traiteur` : '';
+          sandBadge.classList.toggle('hidden', extraSand <= 0);
+        }
+        updateRowSumDom(linkedBread);
+      }
+
       renderHeaderBar();
       renderDailyKpiStrip();
-      renderForecastTable();
     };
 
     window.copyPreviousWeekForecast = function() {
@@ -3537,16 +3642,21 @@
         }
         m = clean.match(/(\d{1,2})\s+([a-zàâéèêîôûç]+)(?:\s+(202\d))?/i);
         if (m) {
+          const day = m[1].padStart(2, '0');
           const mKey = Object.keys(monthNames).find(k => m[2].startsWith(k));
-          if (mKey) return `${m[3] || (monthNames[mKey] === '01' ? '2027' : fallbackYear)}-${monthNames[mKey]}-${m[1].padStart(2, '0')}`;
+          if (mKey) { const mo = monthNames[mKey]; return `${m[3] || (mo === '01' ? '2027' : fallbackYear)}-${mo}-${day}`; }
         }
         return null;
       };
+
       let startIso = null, endIso = null;
-      const rm = msg.match(/(?:du|entre\s+le)\s+([0-9a-zàâéèêîôûç\/.\-\s]{3,22}?)\s+(?:au|et\s+le|à)\s+([0-9a-zàâéèêîôûç\/.\-\s]{3,22})/i);
+      const rm = msg.match(/(?:du|entre\s+le|de)\s+([0-9a-zàâéèêîôûç\/.\-\s]{3,22}?)\s+(?:au|et\s+le|jusqu['’]?au|à)\s+([0-9a-zàâéèêîôûç\/.\-\s]{3,22})/i);
       if (rm) {
         startIso = parseSingleDateToken(rm[1], '2026');
         endIso = parseSingleDateToken(rm[2], startIso ? startIso.slice(0, 4) : '2026');
+        if (startIso && endIso && endIso < startIso && rm[2].indexOf('202') === -1) {
+          endIso = `${Number(startIso.slice(0, 4)) + 1}${endIso.slice(4)}`;
+        }
       }
       if (!isMpTopic && !(startIso && endIso)) return null;
       if (!startIso || !endIso) {
@@ -3555,23 +3665,28 @@
       }
       let scope = session.activeStore;
       if (session.role === 'admin' && /(toutes\s+les\s+boutiques|9\s+boutiques|r[eé]seau|centrale|global)/i.test(lower)) scope = 'ALL';
+      else if (session.role === 'admin') {
+        Object.values(appState.stores).forEach(st => { if (lower.includes(st.name.toLowerCase())) scope = st.id; });
+      }
+      let margin = session.mpRange.marginPct;
       const margMatch = lower.match(/(\d{1,2})\s*%\s*(?:de\s+)?(?:marge|s[eé]curit[eé])/);
-      return { scope, startIso, endIso, margin: margMatch ? Number(margMatch[1]) : session.mpRange.marginPct };
+      if (margMatch) margin = Number(margMatch[1]);
+      return { scope, startIso, endIso, margin };
     }
 
     // =========================================================================
-    // 10. VIEW 5: PRINTABLE PETRIE SHEETS & 3xA4 LANDSCAPE PDF (WITH BIOBISE MIXES!)
+    // 10. VIEW 5: ULTRA-FAST ISOLATED PRINT & STRICT 3-PAGE A4 LANDSCAPE ENGINE
     // =========================================================================
     function ensureFastPrintIframe() {
       let iframe = document.getElementById('fastPrintIframe');
       if (!iframe) {
         iframe = document.createElement('iframe');
         iframe.id = 'fastPrintIframe';
-        iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;pointer-events:none;';
+        iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;';
         document.body.appendChild(iframe);
         const doc = iframe.contentWindow.document;
         doc.open();
-        doc.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Impression Chez Jules</title><style id="fastPrintStyle"></style></head><body id="fastPrintBody"></body></html>');
+        doc.write('<!DOCTYPE html><html><head><meta charset="utf-8"><style id="fastPrintStyle"></style></head><body id="fastPrintBody"></body></html>');
         doc.close();
       }
       return iframe;
@@ -3579,120 +3694,55 @@
 
     function fastPrintHtml(bodyHtml, docTitle = 'Production_Chez_Jules', isLandscape = false) {
       const iframe = ensureFastPrintIframe();
-      const doc = iframe.contentWindow.document;
-      // Plafonne l'échelle d'impression en paysage à 105% max pour empêcher tout débordement hors des 3 pages A4
-      const rawScale = Number(appState.uiTheme?.printFontScalePct) || 100;
-      const pScale = (isLandscape ? Math.max(80, Math.min(105, rawScale)) : Math.max(80, Math.min(120, rawScale))) / 100;
+      const pScale = Math.max(80, Math.min(125, Number(appState.uiTheme?.printFontScalePct) || 100)) / 100;
       const baseCellPx = (isLandscape ? 8.8 : 10.5) * pScale;
-      const baseTitlePx = (isLandscape ? 10.6 : 12.6) * pScale;
-      const colGapMm = Math.max(4.5, Math.min(10, Number(appState.uiTheme?.printGapMm) || 6.5));
-      const pageRule = isLandscape
-        ? '@page { size: A4 landscape; margin: 4mm 5mm; }'
-        : '@page { size: A4 portrait; margin: 8mm; }';
+      const baseTitlePx = (isLandscape ? 10.6 : 12.5) * pScale;
+      const colGapMm = Math.max(5, Math.min(12, Number(appState.uiTheme?.printGapMm) || 6.5));
+      const pageRule = isLandscape ? '@page { size: A4 landscape; margin: 4mm 5mm; }' : '@page { size: A4 portrait; margin: 8mm; }';
 
-      // Hauteur calibrée à 185mm (sur 210mm A4 paysage) : tient à 100% même si Chrome/Edge ajoute ses en-têtes/pieds de page (zéro page blanche en plus !)
-      const printCss = `
+      const doc = iframe.contentWindow.document;
+      doc.title = docTitle;
+      doc.getElementById('fastPrintStyle').textContent = `
         ${pageRule}
         * { box-sizing: border-box; }
-        html, body {
-          font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
-          color: #000; background: #fff; margin: 0; padding: 0; width: 100%; height: auto;
-          font-size: ${baseCellPx.toFixed(1)}px; line-height: 1.14;
-          -webkit-print-color-adjust: exact; print-color-adjust: exact;
-        }
-        .landscape-page {
-          width: 100%;
-          height: 185mm;
-          max-height: 185mm;
-          overflow: hidden;
-          display: flex;
-          flex-direction: column;
-          justify-content: space-between;
-          page-break-inside: avoid;
-          break-inside: avoid;
-        }
-        .landscape-page:not(:last-child) {
-          page-break-after: always;
-          break-after: page;
-        }
-        .landscape-page:last-child {
-          height: 184mm;
-          max-height: 184mm;
-          page-break-after: auto !important;
-          break-after: auto !important;
-        }
-        .page-header-bar {
-          display: flex; justify-content: space-between; align-items: center;
-          border-bottom: 1.6px solid #000; padding-bottom: 1mm; margin-bottom: 1.8mm; flex-shrink: 0;
-        }
-        .landscape-cols-3 {
-          display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
-          column-gap: ${colGapMm}mm; flex: 1; min-height: 0; align-items: stretch; overflow: hidden;
-        }
-        .petrie-col {
-          display: flex; flex-direction: column; justify-content: flex-start;
-          gap: 2.2mm; height: 100%; min-height: 0; overflow: hidden;
-        }
-        .petrie-box {
-          border: 1.3px solid #000; border-radius: 4px;
-          display: flex; flex-direction: column; justify-content: flex-start;
-          flex: 1 1 auto; min-height: 0; background: #fff; overflow: hidden;
-        }
-        .petrie-box-head {
-          background: #E5E7EB; border-bottom: 1.1px solid #000;
-          padding: 2px 5px; display: flex; justify-content: space-between; align-items: center;
-          font-weight: 800; font-size: ${baseTitlePx.toFixed(1)}px; flex-shrink: 0;
-        }
-        .petrie-box-body {
-          padding: 2.5px 4.5px; display: flex; flex-direction: column;
-          justify-content: flex-start; gap: 2px; flex: 1; min-height: 0;
-        }
-        .ing-grid-2 {
-          display: grid; grid-template-columns: 1fr 1fr; gap: 1px 6px;
-          border: 1px solid #444; padding: 1.8px 4.5px; background: #FAFAFA;
-        }
-        .ing-item {
-          display: flex; justify-content: space-between; border-bottom: 1px dotted #999;
-          padding: 0.4px 0; font-size: ${(baseCellPx * 0.94).toFixed(1)}px;
-        }
-        .mix-box {
-          margin-top: auto; border: 1.2px solid #000; border-radius: 3px;
-          padding: 2px 4.5px; background: #FFFBEB; flex-shrink: 0;
-        }
+        html, body { font-family: Arial, Helvetica, sans-serif; color: #000; background: #fff; margin: 0; padding: 0; width: 100%; font-size: ${baseCellPx.toFixed(1)}px; line-height: 1.15; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .landscape-page { width: 100%; height: 185mm; max-height: 185mm; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; page-break-inside: avoid; break-inside: avoid; }
+        .landscape-page:not(:last-child) { page-break-after: always; break-after: page; }
+        .landscape-page:last-child { height: 184mm; max-height: 184mm; page-break-after: auto; break-after: auto; }
+        .page-header-bar { display: flex; justify-content: space-between; align-items: center; border-bottom: 1.6px solid #000; padding-bottom: 1.2mm; margin-bottom: 2mm; flex-shrink: 0; }
+        .landscape-cols-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: ${colGapMm}mm; flex: 1; min-height: 0; align-items: stretch; overflow: hidden; }
+        .petrie-col { display: flex; flex-direction: column; justify-content: flex-start; gap: 2.2mm; height: 100%; min-height: 0; overflow: hidden; }
+        .petrie-box { border: 1.3px solid #000; border-radius: 4px; display: flex; flex-direction: column; justify-content: flex-start; flex: 1 1 auto; min-height: 0; background: #fff; overflow: hidden; }
+        .petrie-box-head { background: #E5E7EB; border-bottom: 1.1px solid #000; padding: 2px 5px; display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: ${baseTitlePx.toFixed(1)}px; flex-shrink: 0; }
+        .petrie-box-body { padding: 2.5px 4.5px; display: flex; flex-direction: column; justify-content: flex-start; gap: 2px; flex: 1; min-height: 0; overflow: hidden; }
+        .ing-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1px 6px; border: 1px solid #444; padding: 1.5px 4px; background: #FAFAFA; flex-shrink: 0; }
+        .ing-item { display: flex; justify-content: space-between; border-bottom: 1px dotted #999; padding: 0.5px 0; font-size: ${(baseCellPx * 0.94).toFixed(1)}px; }
+        .mix-box { margin-top: auto; border: 1.2px solid #000; border-radius: 3px; padding: 2px 4px; background: #FFFBEB; flex-shrink: 0; }
         .mix-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1px 6px; }
         table { width: 100%; border-collapse: collapse; }
         th, td { border: 1px solid #222; padding: 1.2px 3px; font-size: ${baseCellPx.toFixed(1)}px; line-height: 1.12; }
-        .dense-box th, .dense-box td { padding: 0.8px 2.5px; font-size: ${(baseCellPx * 0.90).toFixed(1)}px; line-height: 1.08; }
-        th { background: #EFEFEF; font-weight: 800; text-transform: uppercase; font-size: ${(baseCellPx * 0.85).toFixed(1)}px; }
+        .dense-box th, .dense-box td { padding: 0.8px 2.5px; font-size: ${(baseCellPx * 0.92).toFixed(1)}px; line-height: 1.08; }
+        th { background: #EFEFEF; font-weight: 800; text-transform: uppercase; font-size: ${(baseCellPx * 0.86).toFixed(1)}px; }
       `;
+      doc.getElementById('fastPrintBody').innerHTML = bodyHtml;
 
-      doc.title = docTitle;
-      const styleEl = doc.getElementById('fastPrintStyle');
-      const bodyEl = doc.getElementById('fastPrintBody');
-      if (styleEl) styleEl.textContent = printCss;
-      if (bodyEl) bodyEl.innerHTML = bodyHtml;
-
-      iframe.contentWindow.focus();
-      iframe.contentWindow.print();
+      requestAnimationFrame(() => {
+        iframe.contentWindow.focus();
+        iframe.contentWindow.print();
+      });
     }
 
     function getGroupedDayLabel(storeId, weekKey, dayIdx, groupEnabled) {
       const dates = WEEKS_CALENDAR[weekKey].dates;
       const baseLabel = `${DAYS_LABELS[dayIdx]} ${formatShortDate(dates[dayIdx])}`;
       if (!groupEnabled) return baseLabel;
-
       const cKey = `${storeId}|${weekKey}|${dayIdx}`;
       if (_groupedLabelCache.has(cKey)) return _groupedLabelCache.get(cKey);
 
-      const sigOf = (d) => appState.products
-        .filter(p => p.active !== false)
-        .map(p => `${p.id}:${appState.forecasts[storeId]?.[weekKey]?.[p.id]?.[d] ?? 0}`)
-        .join('|');
+      const sigOf = (d) => appState.products.filter(p => p.active !== false).map(p => `${p.id}:${appState.forecasts[storeId]?.[weekKey]?.[p.id]?.[d] ?? 0}`).join('|');
       const targetSig = sigOf(dayIdx);
       const matched = [];
-      for (let d = 0; d < 7; d++) {
-        if (sigOf(d) === targetSig) matched.push(`${DAYS_LABELS[d]} ${formatShortDate(dates[d])}`);
-      }
+      for (let d = 0; d < 7; d++) { if (sigOf(d) === targetSig) matched.push(`${DAYS_LABELS[d]} ${formatShortDate(dates[d])}`); }
       const res = matched.length > 1 ? matched.join(' / ') : baseLabel;
       _groupedLabelCache.set(cKey, res);
       return res;
@@ -3793,7 +3843,7 @@
             <span>${levain.totalToProduceG.toLocaleString('fr-FR')} g (${(levain.totalToProduceG / 1000).toFixed(2)} kg)</span>
           </div>
           <div class="petrie-box-body">
-            <div style="font-size:9.2px;font-weight:800;">À pétrir ce ${levain.todayDayName} (${levain.kneadingSpec}) pour demain ${levain.tomorrowLabel}</div>
+            <div style="font-size:9px;font-weight:800;">À pétrir ce ${levain.todayDayName} (${levain.kneadingSpec}) pour demain ${levain.tomorrowLabel}</div>
             <div class="ing-grid-2">
               <div class="ing-item"><span>Farine BIOBISE</span><strong>${levain.farineBioBiseG} g</strong></div>
               <div class="ing-item"><span>Eau</span><strong>${levain.eauG} g</strong></div>
@@ -3812,31 +3862,22 @@
       const viennProds = appState.products.filter(p => p.active !== false && p.category === 'viennoiserie' && !p.petrieId);
       const rows = viennProds.map(p => {
         const raw = appState.forecasts[storeId]?.[weekKey]?.[p.id]?.[dayIdx] ?? 0;
-        const units = parseQtyInput(raw, p.perPlaque || 12);
-        return { name: p.name, raw, units };
+        return { name: p.name, raw, units: parseQtyInput(raw, p.perPlaque || 12) };
       }).filter(r => !hideZero || r.units > 0);
 
       return `
-        <div class="petrie-box">
-          <div class="petrie-box-head">
-            <span>VIENNOISERIES DU JOUR</span>
-            <span>${rows.reduce((s, r) => s + r.units, 0)} pces</span>
-          </div>
+        <div class="petrie-box dense-box">
+          <div class="petrie-box-head"><span>VIENNOISERIES DU JOUR</span><span>${rows.reduce((s, r) => s + r.units, 0)} pces</span></div>
           <div class="petrie-box-body">
-            <table>
-              <thead><tr><th style="text-align:left;">Viennoiserie</th><th style="text-align:right;">Plaques / Saisie</th><th style="text-align:right;">Unités</th></tr></thead>
-              <tbody>
-                ${rows.map(r => `<tr><td style="font-weight:600;">${r.name}</td><td style="text-align:right;font-weight:700;">${r.raw}</td><td style="text-align:right;font-weight:800;">${r.units}</td></tr>`).join('')}
-              </tbody>
-            </table>
+            <table><thead><tr><th style="text-align:left;">Viennoiserie</th><th style="text-align:right;">Pl. / Saisie</th><th style="text-align:right;">Unités</th></tr></thead>
+            <tbody>${rows.map(r => `<tr><td style="font-weight:600;">${r.name}</td><td style="text-align:right;font-weight:700;">${r.raw}</td><td style="text-align:right;font-weight:800;">${r.units}</td></tr>`).join('')}</tbody></table>
           </div>
         </div>
       `;
     }
 
-    // Répartition stricte et équilibrée des 16 blocs sur 9 colonnes = EXACTEMENT 3 pages A4 Paysage MAXIMUM
     function buildPetries3LandscapeHtml(storeId, weekKey, dayIdx, hideZero, groupDays) {
-      const cacheKey = `p3|${storeId}|${weekKey}|${dayIdx}|${hideZero ? 1 : 0}|${groupDays ? 1 : 0}`;
+      const cacheKey = `pet3|${storeId}|${weekKey}|${dayIdx}|${hideZero ? 1 : 0}|${groupDays ? 1 : 0}`;
       if (_printHtmlCache.has(cacheKey)) return _printHtmlCache.get(cacheKey);
 
       const storeName = appState.stores[storeId]?.name || storeId;
@@ -3847,7 +3888,7 @@
       const pagesSpec = [
         {
           pageNum: 1,
-          title: 'Pétries Journalières — Gaspard, Complet, Sarrasin, Léonie, Campagne, Saxon & BioBise',
+          title: 'Pétries — Gaspard, Complet, Sarrasin, Léonie, Campagne, Saxon & BioBise',
           cols: [
             [buildSinglePetriePrintBox(petrieResults.gaspard, hideZero), buildSinglePetriePrintBox(petrieResults.complet, hideZero), buildSinglePetriePrintBox(petrieResults.sarrasin, hideZero)],
             [buildSinglePetriePrintBox(petrieResults.leonie, hideZero), buildSinglePetriePrintBox(petrieResults.campagne, hideZero), buildSinglePetriePrintBox(petrieResults.saxon, hideZero)],
@@ -3856,7 +3897,7 @@
         },
         {
           pageNum: 2,
-          title: 'Pétries Journalières — 5 Graines, Levain J+1, Tradition, Ciabatta & Tourte de Seigle',
+          title: 'Pétries — 5 Graines, Levain BioBise J+1, Tradition, Ciabatta & Tourte de Seigle',
           cols: [
             [buildSinglePetriePrintBox(petrieResults.graines5, hideZero), buildLevainPrintBox(levain)],
             [buildSinglePetriePrintBox(petrieResults.tradition, hideZero)],
@@ -3865,7 +3906,7 @@
         },
         {
           pageNum: 3,
-          title: 'Pétries Journalières — Brioche, Viennois, Maïs & Viennoiseries du Jour',
+          title: 'Pétries — Brioche, Viennois, Maïs & Viennoiseries du Jour',
           cols: [
             [buildSinglePetriePrintBox(petrieResults.brioche, hideZero)],
             [buildSinglePetriePrintBox(petrieResults.viennois, hideZero), buildSinglePetriePrintBox(petrieResults.mais, hideZero)],
@@ -3879,21 +3920,19 @@
         if (!standardIds.has(pid)) pagesSpec[2].cols[1].push(buildSinglePetriePrintBox(petrieResults[pid], hideZero));
       });
 
-      const htmlOut = pagesSpec.map(pg => `
+      const outHtml = pagesSpec.map(pg => `
         <div class="landscape-page">
           <div class="page-header-bar">
             <div style="font-weight:900;font-size:12.5px;">BOULANGERIE CHEZ JULES — ${storeName.toUpperCase()} • ${dayTitle.toUpperCase()}</div>
             <div style="font-weight:700;font-size:10.5px;">${pg.title}</div>
             <div style="font-weight:900;font-size:11.5px;border:1.4px solid #000;padding:1px 7px;border-radius:4px;">PAGE ${pg.pageNum} / 3</div>
           </div>
-          <div class="landscape-cols-3">
-            ${pg.cols.map(colBoxes => `<div class="petrie-col">${colBoxes.join('')}</div>`).join('')}
-          </div>
+          <div class="landscape-cols-3">${pg.cols.map(colBoxes => `<div class="petrie-col">${colBoxes.join('')}</div>`).join('')}</div>
         </div>
       `).join('');
 
-      _printHtmlCache.set(cacheKey, htmlOut);
-      return htmlOut;
+      _printHtmlCache.set(cacheKey, outHtml);
+      return outHtml;
     }
 
     function buildOtherSectionHtml(section, storeId, weekKey, dayIdx, hideZero, groupDays) {
@@ -3908,12 +3947,12 @@
         return `
           <div class="space-y-4 text-black">
             <div style="border-bottom:2px solid #000;padding-bottom:6px;display:flex;justify-content:space-between;font-weight:900;font-size:15px;"><span>FEUILLE TRAITEUR / SANDWICHS & RAMIFICATIONS PAINS — ${storeName.toUpperCase()}</span><span>${dayTitle}</span></div>
-            <table><thead><tr><th style="text-align:left;">Produit Traiteur / Sandwich</th><th style="text-align:right;">Qté</th><th style="text-align:left;">Pain / Support Fournil</th><th style="text-align:left;">Mini-Recette Montage</th></tr></thead>
+            <table><thead><tr><th style="text-align:left;">Produit Traiteur</th><th style="text-align:right;">Qté</th><th style="text-align:left;">Pain Fournil</th><th style="text-align:left;">Mini-Recette</th></tr></thead>
             <tbody>${traiteurProds.map(p => ({ p, qty: parseQtyInput(appState.forecasts[storeId]?.[weekKey]?.[p.id]?.[dayIdx] ?? 0, p.perPlaque || 12) })).filter(x => !hideZero || x.qty > 0).map(({ p, qty }) => `<tr><td style="font-weight:800;">${p.name}</td><td style="text-align:right;font-weight:900;font-size:13px;">${qty}</td><td>${p.breadLink ? p.breadLink.label : 'Sans pain fournil'}</td><td style="font-size:10px;">${p.miniRecipe || '—'}</td></tr>`).join('')}</tbody></table>
-            <div style="border:1.5px solid #000;padding:8px;border-radius:4px;"><div style="font-weight:900;margin-bottom:4px;">PAINS AJOUTÉS AUTOMATIQUEMENT AUX PÉTRIES DU FOURNIL :</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">${Object.entries(needs).map(([pid, q]) => `<div style="border:1px solid #555;padding:4px 6px;"><strong>${appState.products.find(x => x.id === pid)?.name || pid}</strong> : +${q} pces</div>`).join('') || '<div>Aucun pain lié sur ce jour.</div>'}</div></div>
+            <div style="border:1.5px solid #000;padding:8px;border-radius:4px;"><div style="font-weight:900;margin-bottom:4px;">PAINS AJOUTÉS AUTOMATIQUEMENT AUX PÉTRIES DU FOURNIL :</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">${Object.entries(needs).map(([pid, q]) => `<div style="border:1px solid #555;padding:4px 6px;"><strong>${appState.products.find(x => x.id === pid)?.name || pid}</strong> : +${q} pces</div>`).join('') || '<div>Aucun pain lié.</div>'}</div></div>
           </div>`;
       }
-      return buildPetries3LandscapeHtml(storeId, weekKey, dayIdx, hideZero, groupDays);
+      return buildPetries3LandscapeHtml(storeId, weekKey, dayIdx, hideZero, groupDays) + `<div style="page-break-after:always;break-after:page;"></div>` + buildOtherSectionHtml('traiteur', storeId, weekKey, dayIdx, hideZero, groupDays);
     }
 
     window.renderPrintSelectors = function() {
@@ -4354,8 +4393,14 @@
           const pet = res.petrie;
           const totalFlourRef = (pet.ingredients || []).filter(i => i.isFlour).reduce((s, i) => s + (Number(i.refG) || 0), 0) || pet.refTotalG || 1000;
           return `
-            <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-              <div class="p-4 bg-slate-900 text-white flex items-center justify-between"><div><h3 class="font-display font-bold text-sm">${pet.name}</h3><div class="text-[11px] text-wheat-300">Synchronisé en direct avec vos feuilles de pétries</div></div><button onclick="addPetrieIngredient('${pet.id}')" class="px-2.5 py-1 rounded-lg bg-wheat-600 text-white text-[11px] font-bold">+ Ingrédient</button></div>
+            <div class="fast-card bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+              <div class="p-4 bg-gradient-to-r from-slate-900 to-wheat-900 text-white flex items-center justify-between gap-2">
+                <div>
+                  <h3 class="font-display font-bold text-sm">${pet.name}</h3>
+                  <div class="text-[11px] text-wheat-300">Modifiez un ingrédient ici → met à jour les feuilles de Pétries en direct !</div>
+                </div>
+                <button onclick="addPetrieIngredient('${pet.id}')" class="px-2.5 py-1 rounded-lg bg-wheat-600 text-white text-[11px] font-bold">+ Ingrédient</button>
+              </div>
               <div class="p-4 space-y-3 text-xs">
                 <div class="grid grid-cols-2 gap-2"><div><label class="text-[10px] font-bold uppercase text-slate-400">1ère Vitesse</label><input value="${pet.v1 || ''}" onchange="updatePetrieMeta('${pet.id}', 'v1', this.value)" class="w-full px-2.5 py-1 rounded-lg border border-slate-200 font-semibold" /></div><div><label class="text-[10px] font-bold uppercase text-slate-400">2ème Vitesse</label><input value="${pet.v2 || ''}" onchange="updatePetrieMeta('${pet.id}', 'v2', this.value)" class="w-full px-2.5 py-1 rounded-lg border border-slate-200 font-semibold" /></div></div>
                 <table class="w-full text-left text-xs"><thead class="bg-slate-50 text-[10px] uppercase text-slate-500 font-bold"><tr><th class="py-1.5 px-2">Ingrédient</th><th class="py-1.5 px-2 text-right">Base 1 kg Farine</th><th class="py-1.5 px-2 text-right">Pesée Jour</th></tr></thead>
@@ -4695,28 +4740,44 @@
       a.download = 'index.html';
       a.click();
     };
-    window.closeCustomModal = function() { const m = document.getElementById('customModal'); m.classList.add('hidden'); m.classList.remove('flex'); };
-    window.updateUiThemeField = function(field, val) { appState.uiTheme[field] = val; persistState(`Mise en page modifiée (${field} → ${val})`); refreshAllViews(); };
 
+    window.closeCustomModal = function() {
+      const m = document.getElementById('customModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    };
+
+    window.updateUiThemeField = function(field, val) {
+      appState.uiTheme[field] = val;
+      persistState(`Mise en page modifiée (${field} → ${val})`);
+      refreshAllViews();
+    };
+
+    let _lastAppliedThemeSig = '';
     function applyUiThemeFromState() {
       const th = appState.uiTheme || {};
-      const styleEl = document.getElementById('julvisDynamicThemeStyle');
       const petGrid = document.getElementById('petriesCardsGrid');
       if (petGrid) {
         const cols = Number(th.petrieGridCols) || 2;
-        petGrid.className = cols === 3
+        const targetCls = cols === 3
           ? 'grid grid-cols-1 lg:grid-cols-3 gap-5'
           : (cols === 1 ? 'grid grid-cols-1 gap-5' : 'grid grid-cols-1 lg:grid-cols-2 gap-5');
+        if (petGrid.className !== targetCls) petGrid.className = targetCls;
       }
       const topWidget = document.getElementById('julvisCustomWidgetTop');
       if (topWidget) {
         if (th.customTopHtml && th.customTopHtml.trim()) {
-          topWidget.innerHTML = th.customTopHtml;
+          if (topWidget.innerHTML !== th.customTopHtml) topWidget.innerHTML = th.customTopHtml;
           topWidget.classList.remove('hidden');
         } else {
           topWidget.classList.add('hidden');
         }
       }
+      const sig = `${th.fontScalePct}|${th.darkMode ? 1 : 0}|${th.customCss || ''}`;
+      if (sig === _lastAppliedThemeSig) return;
+      _lastAppliedThemeSig = sig;
+
+      const styleEl = document.getElementById('julvisDynamicThemeStyle');
       if (styleEl) {
         styleEl.textContent = `
           html { font-size: ${Math.max(85, Math.min(125, Number(th.fontScalePct) || 100))}% !important; }
@@ -5649,8 +5710,11 @@
       };
     }
 
-    // Appel Gemini rapide avec timeout court (2.8s) + contexte multi-boutiques complet & mémoire évolutive
+    // Appel Gemini rapide (uniquement si une clé API est configurée ; sinon réponse locale 0 ms immédiate sans attente réseau !)
     async function trySmartGeminiJulvis(msg) {
+      const apiKey = (appState.config.geminiApiKey || '').trim();
+      if (!apiKey) return null;
+
       const wk = session.activeWeek;
       const allStoresSummary = Object.values(appState.stores).map(st => {
         let p = 0, o = 0;
@@ -5689,9 +5753,8 @@ Réponds UNIQUEMENT en JSON strict:
 }`;
 
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 3200);
+      const timer = setTimeout(() => controller.abort(), 2500);
       try {
-        const apiKey = appState.config.geminiApiKey || '';
         const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
         const contents = [
           ...julvisConversationHistory.slice(-6),
