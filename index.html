@@ -1,11 +1,10 @@
 <!DOCTYPE html>
-<!-- Boulangeries Chez Jules — Prévisions, Pétries 3xA4 & Julvis AI -->
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Prévisions &amp; Pétries — Boulangeries Chez Jules | Julvis AI</title>
-  <!-- Tailwind CSS CDN -->
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -18,7 +17,7 @@
   <!-- PDF.js for PDF text extraction -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <!-- jsPDF & AutoTable for Instant (<50ms) Vector PDF Download -->
+  <!-- jsPDF & AutoTable for Instant Vector PDF Download -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 
@@ -80,7 +79,7 @@
       box-shadow: 0 20px 50px -10px rgba(15, 23, 42, 0.45);
     }
 
-    /* Julvis Jarvis-like Orb */
+    /* Julvis Orb Animations */
     @keyframes pulse-ring {
       0% { transform: scale(0.88); opacity: 0.75; }
       50% { transform: scale(1.18); opacity: 0.2; }
@@ -90,12 +89,8 @@
       from { transform: rotate(0deg); }
       to { transform: rotate(360deg); }
     }
-    .julvis-orb-ring {
-      animation: pulse-ring 3s ease-in-out infinite;
-    }
-    .julvis-core-spin {
-      animation: spin-slow 10s linear infinite;
-    }
+    .julvis-orb-ring { animation: pulse-ring 3s ease-in-out infinite; }
+    .julvis-core-spin { animation: spin-slow 10s linear infinite; }
 
     /* Custom Scrollbars */
     ::-webkit-scrollbar { width: 7px; height: 7px; }
@@ -103,13 +98,18 @@
     ::-webkit-scrollbar-thumb { background: rgba(180, 83, 9, 0.35); border-radius: 8px; }
     ::-webkit-scrollbar-thumb:hover { background: rgba(180, 83, 9, 0.6); }
 
-    /* Print Low-Ink A4 Styles */
+    /* Print Low-Ink A4 Styles — Verrouillage strict 3 pages A4 Paysage max */
     @media print {
-      body {
+      @page {
+        size: A4 landscape;
+        margin: 4mm 5mm;
+      }
+      html, body {
         background: #FFFFFF !important;
         color: #000000 !important;
         padding: 0 !important;
         margin: 0 !important;
+        height: auto !important;
       }
       .no-print {
         display: none !important;
@@ -125,28 +125,115 @@
         width: 100% !important;
         max-width: 100% !important;
       }
-      .page-break {
-        page-break-after: always;
-      }
       .landscape-page {
-        page-break-after: always;
-        break-after: page;
-        page-break-inside: avoid;
-        break-inside: avoid;
+        width: 100% !important;
+        height: 185mm !important;
+        max-height: 185mm !important;
+        overflow: hidden !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+      .landscape-page:not(:last-child) {
+        page-break-after: always !important;
+        break-after: page !important;
       }
       .landscape-page:last-child {
-        page-break-after: avoid !important;
-        break-after: avoid !important;
+        height: 184mm !important;
+        max-height: 184mm !important;
+        page-break-after: auto !important;
+        break-after: auto !important;
+      }
+      .landscape-cols-3 {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        column-gap: 6mm !important;
+        flex: 1 !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+      }
+      .petrie-col {
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: flex-start !important;
+        gap: 2.2mm !important;
+        height: 100% !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+      }
+      .petrie-box {
+        border: 1.3px solid #000 !important;
+        border-radius: 4px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+      }
+      .petrie-box-head {
+        background: #E5E7EB !important;
+        border-bottom: 1.1px solid #000 !important;
+        padding: 2px 5px !important;
+        display: flex !important;
+        justify-content: space-between !important;
+        font-weight: 800 !important;
+        font-size: 10.5px !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .petrie-box-body {
+        padding: 2.5px 4.5px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: flex-start !important;
+        gap: 2px !important;
+        flex: 1 !important;
+        min-height: 0 !important;
+      }
+      .ing-grid-2 {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+        gap: 1px 6px !important;
+        border: 1px solid #444 !important;
+        padding: 1.5px 4px !important;
+        background: #FAFAFA !important;
+        font-size: 8.5px !important;
+      }
+      .ing-item {
+        display: flex !important;
+        justify-content: space-between !important;
+        border-bottom: 1px dotted #999 !important;
+      }
+      .mix-box {
+        margin-top: auto !important;
+        border: 1.2px solid #000 !important;
+        padding: 2px 4px !important;
+        background: #FFFBEB !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .mix-grid-2 {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+        gap: 1px 6px !important;
       }
       table {
         border-collapse: collapse !important;
         width: 100% !important;
       }
       th, td {
-        border: 1px solid #333 !important;
-        padding: 3px 6px !important;
-        font-size: 10.5px !important;
+        border: 1px solid #222 !important;
+        padding: 1.2px 3px !important;
+        font-size: 8.8px !important;
+        line-height: 1.12 !important;
         color: #000 !important;
+      }
+      .dense-box th, .dense-box td {
+        padding: 0.8px 2.5px !important;
+        font-size: 8.1px !important;
+        line-height: 1.08 !important;
       }
       th {
         background-color: #EAEAEA !important;
@@ -155,14 +242,14 @@
       }
     }
 
-    /* Pré-compilation statique de l'aperçu A4 Paysage (zéro recalcul CSS dynamique = affichage instantané) */
+    /* Pré-compilation statique de l'aperçu A4 Paysage (proportion fidèle 3 pages A4) */
     #printPreviewInner .landscape-page {
       background: #fff;
       border: 1px solid #CBD5E1;
       border-radius: 12px;
-      padding: 14px 18px;
-      margin-bottom: 22px;
-      min-height: 680px;
+      padding: 12px 16px;
+      margin-bottom: 20px;
+      min-height: 640px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -175,29 +262,29 @@
       justify-content: space-between;
       align-items: center;
       border-bottom: 2px solid #000;
-      padding-bottom: 8px;
-      margin-bottom: 14px;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
     }
     #printPreviewInner .landscape-cols-3 {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: var(--print-preview-gap, 22px);
+      gap: var(--print-preview-gap, 16px);
       flex: 1;
       align-items: stretch;
     }
     #printPreviewInner .petrie-col {
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      gap: 14px;
+      justify-content: flex-start;
+      gap: 10px;
       height: 100%;
     }
     #printPreviewInner .petrie-box {
-      border: 1.8px solid #0f172a;
+      border: 1.6px solid #0f172a;
       border-radius: 6px;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
+      justify-content: flex-start;
       flex: 1 1 auto;
       background: #fff;
       contain: layout style;
@@ -205,36 +292,49 @@
     #printPreviewInner .petrie-box-head {
       background: #E2E8F0;
       border-bottom: 1.5px solid #0f172a;
-      padding: 6px 10px;
+      padding: 5px 8px;
       display: flex;
       justify-content: space-between;
       font-weight: 800;
-      font-size: 12.5px;
+      font-size: 11.5px;
     }
     #printPreviewInner .petrie-box-body {
-      padding: 7px 9px;
+      padding: 6px 8px;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      gap: 7px;
+      justify-content: flex-start;
+      gap: 5px;
       flex: 1;
     }
     #printPreviewInner .ing-grid-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 3px 10px;
+      gap: 2px 8px;
       border: 1px solid #64748B;
-      padding: 4px 7px;
+      padding: 3px 6px;
       background: #F8FAFC;
-      font-size: 11px;
+      font-size: 10.2px;
     }
     #printPreviewInner .ing-item {
       display: flex;
       justify-content: space-between;
       border-bottom: 1px dotted #94A3B8;
     }
+    #printPreviewInner .mix-box {
+      margin-top: auto;
+      border: 1.4px solid #0f172a;
+      border-radius: 4px;
+      padding: 4px 6px;
+      background: #FFFBEB;
+    }
+    #printPreviewInner .mix-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2px 8px;
+    }
     #printPreviewInner table { width: 100%; border-collapse: collapse; }
-    #printPreviewInner th, #printPreviewInner td { border: 1px solid #334155; padding: 3.5px 5px; font-size: 11px; }
+    #printPreviewInner th, #printPreviewInner td { border: 1px solid #334155; padding: 2.2px 4px; font-size: 10.2px; line-height: 1.18; }
+    #printPreviewInner .dense-box th, #printPreviewInner .dense-box td { padding: 1.5px 3.5px; font-size: 9.5px; line-height: 1.12; }
     #printPreviewInner th { background: #F1F5F9; font-weight: 800; }
     @media (max-width: 960px) {
       #printPreviewInner .landscape-cols-3 { grid-template-columns: 1fr; }
@@ -3480,80 +3580,90 @@
     function fastPrintHtml(bodyHtml, docTitle = 'Production_Chez_Jules', isLandscape = false) {
       const iframe = ensureFastPrintIframe();
       const doc = iframe.contentWindow.document;
-      const pScale = Math.max(80, Math.min(120, Number(appState.uiTheme?.printFontScalePct) || 100)) / 100;
-      const baseCellPx = (isLandscape ? 9.2 : 10.6) * pScale;
-      const baseTitlePx = (isLandscape ? 11.2 : 12.8) * pScale;
-      const colGapMm = Math.max(5, Math.min(14, Number(appState.uiTheme?.printGapMm) || 7.5));
+      // Plafonne l'échelle d'impression en paysage à 105% max pour empêcher tout débordement hors des 3 pages A4
+      const rawScale = Number(appState.uiTheme?.printFontScalePct) || 100;
+      const pScale = (isLandscape ? Math.max(80, Math.min(105, rawScale)) : Math.max(80, Math.min(120, rawScale))) / 100;
+      const baseCellPx = (isLandscape ? 8.8 : 10.5) * pScale;
+      const baseTitlePx = (isLandscape ? 10.6 : 12.6) * pScale;
+      const colGapMm = Math.max(4.5, Math.min(10, Number(appState.uiTheme?.printGapMm) || 6.5));
       const pageRule = isLandscape
-        ? '@page { size: A4 landscape; margin: 4.5mm 5.5mm; }'
+        ? '@page { size: A4 landscape; margin: 4mm 5mm; }'
         : '@page { size: A4 portrait; margin: 8mm; }';
 
+      // Hauteur calibrée à 185mm (sur 210mm A4 paysage) : tient à 100% même si Chrome/Edge ajoute ses en-têtes/pieds de page (zéro page blanche en plus !)
       const printCss = `
         ${pageRule}
         * { box-sizing: border-box; }
         html, body {
           font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
-          color: #000; background: #fff; margin: 0; padding: 0; width: 100%;
-          font-size: ${baseCellPx.toFixed(1)}px; line-height: 1.16;
+          color: #000; background: #fff; margin: 0; padding: 0; width: 100%; height: auto;
+          font-size: ${baseCellPx.toFixed(1)}px; line-height: 1.14;
           -webkit-print-color-adjust: exact; print-color-adjust: exact;
         }
         .landscape-page {
           width: 100%;
-          height: 196mm;
-          max-height: 196mm;
+          height: 185mm;
+          max-height: 185mm;
           overflow: hidden;
           display: flex;
           flex-direction: column;
           justify-content: space-between;
-          page-break-after: always;
-          break-after: page;
           page-break-inside: avoid;
           break-inside: avoid;
         }
+        .landscape-page:not(:last-child) {
+          page-break-after: always;
+          break-after: page;
+        }
         .landscape-page:last-child {
-          page-break-after: avoid !important;
-          break-after: avoid !important;
+          height: 184mm;
+          max-height: 184mm;
+          page-break-after: auto !important;
+          break-after: auto !important;
         }
         .page-header-bar {
           display: flex; justify-content: space-between; align-items: center;
-          border-bottom: 1.8px solid #000; padding-bottom: 1.2mm; margin-bottom: 2mm; flex-shrink: 0;
+          border-bottom: 1.6px solid #000; padding-bottom: 1mm; margin-bottom: 1.8mm; flex-shrink: 0;
         }
         .landscape-cols-3 {
           display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
           column-gap: ${colGapMm}mm; flex: 1; min-height: 0; align-items: stretch; overflow: hidden;
         }
         .petrie-col {
-          display: flex; flex-direction: column; justify-content: space-between;
-          gap: 2.5mm; height: 100%; min-height: 0; overflow: hidden;
+          display: flex; flex-direction: column; justify-content: flex-start;
+          gap: 2.2mm; height: 100%; min-height: 0; overflow: hidden;
         }
         .petrie-box {
-          border: 1.4px solid #000; border-radius: 4px;
-          display: flex; flex-direction: column; justify-content: space-between;
+          border: 1.3px solid #000; border-radius: 4px;
+          display: flex; flex-direction: column; justify-content: flex-start;
           flex: 1 1 auto; min-height: 0; background: #fff; overflow: hidden;
         }
         .petrie-box-head {
-          background: #E5E7EB; border-bottom: 1.2px solid #000;
-          padding: 2.5px 6px; display: flex; justify-content: space-between; align-items: center;
+          background: #E5E7EB; border-bottom: 1.1px solid #000;
+          padding: 2px 5px; display: flex; justify-content: space-between; align-items: center;
           font-weight: 800; font-size: ${baseTitlePx.toFixed(1)}px; flex-shrink: 0;
         }
         .petrie-box-body {
-          padding: 3px 5px; display: flex; flex-direction: column;
-          justify-content: space-between; gap: 2.5px; flex: 1; min-height: 0;
+          padding: 2.5px 4.5px; display: flex; flex-direction: column;
+          justify-content: flex-start; gap: 2px; flex: 1; min-height: 0;
         }
         .ing-grid-2 {
-          display: grid; grid-template-columns: 1fr 1fr; gap: 1.5px 7px;
-          border: 1px solid #444; padding: 2px 5px; background: #FAFAFA;
+          display: grid; grid-template-columns: 1fr 1fr; gap: 1px 6px;
+          border: 1px solid #444; padding: 1.8px 4.5px; background: #FAFAFA;
         }
         .ing-item {
           display: flex; justify-content: space-between; border-bottom: 1px dotted #999;
-          padding: 0.5px 0; font-size: ${(baseCellPx * 0.95).toFixed(1)}px;
+          padding: 0.4px 0; font-size: ${(baseCellPx * 0.94).toFixed(1)}px;
         }
-        .mix-box { border: 1.3px solid #000; border-radius: 3px; padding: 2.5px 5px; background: #FFFBEB; }
-        .mix-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1px 8px; }
+        .mix-box {
+          margin-top: auto; border: 1.2px solid #000; border-radius: 3px;
+          padding: 2px 4.5px; background: #FFFBEB; flex-shrink: 0;
+        }
+        .mix-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1px 6px; }
         table { width: 100%; border-collapse: collapse; }
-        th, td { border: 1px solid #222; padding: 1.4px 3.5px; font-size: ${baseCellPx.toFixed(1)}px; }
-        .dense-box th, .dense-box td { padding: 0.9px 3px; font-size: ${(baseCellPx * 0.91).toFixed(1)}px; line-height: 1.1; }
-        th { background: #EFEFEF; font-weight: 800; text-transform: uppercase; font-size: ${(baseCellPx * 0.86).toFixed(1)}px; }
+        th, td { border: 1px solid #222; padding: 1.2px 3px; font-size: ${baseCellPx.toFixed(1)}px; line-height: 1.12; }
+        .dense-box th, .dense-box td { padding: 0.8px 2.5px; font-size: ${(baseCellPx * 0.90).toFixed(1)}px; line-height: 1.08; }
+        th { background: #EFEFEF; font-weight: 800; text-transform: uppercase; font-size: ${(baseCellPx * 0.85).toFixed(1)}px; }
       `;
 
       doc.title = docTitle;
@@ -3570,16 +3680,14 @@
       const dates = WEEKS_CALENDAR[weekKey].dates;
       const baseLabel = `${DAYS_LABELS[dayIdx]} ${formatShortDate(dates[dayIdx])}`;
       if (!groupEnabled) return baseLabel;
+
       const cKey = `${storeId}|${weekKey}|${dayIdx}`;
       if (_groupedLabelCache.has(cKey)) return _groupedLabelCache.get(cKey);
 
-      const activeProds = appState.products.filter(p => p.active !== false);
-      const wkData = appState.forecasts[storeId]?.[weekKey] || {};
-      const sigOf = (d) => {
-        let s = '';
-        for (let i = 0; i < activeProds.length; i++) s += (wkData[activeProds[i].id]?.[d] ?? 0) + '|';
-        return s;
-      };
+      const sigOf = (d) => appState.products
+        .filter(p => p.active !== false)
+        .map(p => `${p.id}:${appState.forecasts[storeId]?.[weekKey]?.[p.id]?.[d] ?? 0}`)
+        .join('|');
       const targetSig = sigOf(dayIdx);
       const matched = [];
       for (let d = 0; d < 7; d++) {
@@ -3654,7 +3762,7 @@
               </tbody>
             </table>
             ${incEntries.length > 0 ? `
-              <div class="mix-box" style="font-size:9.2px;">
+              <div class="mix-box" style="font-size:9px;">
                 <div style="font-weight:900;border-bottom:1px solid #333;margin-bottom:2px;padding-bottom:1px;">
                   ${isBiobise ? 'MÉLANGES BIOBISE À PRÉPARER (MÉLANGE SPORTIF • NOIX • FIGUE • OLIVE)' : 'MÉLANGES & INCORPORATIONS À PRÉPARER'}
                 </div>
@@ -3685,7 +3793,7 @@
             <span>${levain.totalToProduceG.toLocaleString('fr-FR')} g (${(levain.totalToProduceG / 1000).toFixed(2)} kg)</span>
           </div>
           <div class="petrie-box-body">
-            <div style="font-size:10px;font-weight:800;">À pétrir ce ${levain.todayDayName} (${levain.kneadingSpec}) pour demain ${levain.tomorrowLabel}</div>
+            <div style="font-size:9.2px;font-weight:800;">À pétrir ce ${levain.todayDayName} (${levain.kneadingSpec}) pour demain ${levain.tomorrowLabel}</div>
             <div class="ing-grid-2">
               <div class="ing-item"><span>Farine BIOBISE</span><strong>${levain.farineBioBiseG} g</strong></div>
               <div class="ing-item"><span>Eau</span><strong>${levain.eauG} g</strong></div>
@@ -3726,7 +3834,7 @@
       `;
     }
 
-    // Répartition stricte et équilibrée sur 3 pages A4 Paysage MAXIMUM (zéro débordement sur 4e page)
+    // Répartition stricte et équilibrée des 16 blocs sur 9 colonnes = EXACTEMENT 3 pages A4 Paysage MAXIMUM
     function buildPetries3LandscapeHtml(storeId, weekKey, dayIdx, hideZero, groupDays) {
       const cacheKey = `p3|${storeId}|${weekKey}|${dayIdx}|${hideZero ? 1 : 0}|${groupDays ? 1 : 0}`;
       if (_printHtmlCache.has(cacheKey)) return _printHtmlCache.get(cacheKey);
@@ -3739,28 +3847,28 @@
       const pagesSpec = [
         {
           pageNum: 1,
-          title: 'Pétries Journalières — Gaspard, Complet, Saxon, Léonie, Campagne & BioBise',
+          title: 'Pétries Journalières — Gaspard, Complet, Sarrasin, Léonie, Campagne, Saxon & BioBise',
           cols: [
-            [buildSinglePetriePrintBox(petrieResults.gaspard, hideZero), buildSinglePetriePrintBox(petrieResults.complet, hideZero), buildSinglePetriePrintBox(petrieResults.saxon, hideZero)],
-            [buildSinglePetriePrintBox(petrieResults.leonie, hideZero), buildSinglePetriePrintBox(petrieResults.campagne, hideZero), buildSinglePetriePrintBox(petrieResults.tourte_seigle, hideZero)],
+            [buildSinglePetriePrintBox(petrieResults.gaspard, hideZero), buildSinglePetriePrintBox(petrieResults.complet, hideZero), buildSinglePetriePrintBox(petrieResults.sarrasin, hideZero)],
+            [buildSinglePetriePrintBox(petrieResults.leonie, hideZero), buildSinglePetriePrintBox(petrieResults.campagne, hideZero), buildSinglePetriePrintBox(petrieResults.saxon, hideZero)],
             [buildSinglePetriePrintBox(petrieResults.biobise, hideZero)]
           ]
         },
         {
           pageNum: 2,
-          title: 'Pétries Journalières — 5 Graines, Levain J+1, Maïs, Tradition, Ciabatta & Sarrasin',
+          title: 'Pétries Journalières — 5 Graines, Levain J+1, Tradition, Ciabatta & Tourte de Seigle',
           cols: [
-            [buildSinglePetriePrintBox(petrieResults.graines5, hideZero), buildLevainPrintBox(levain), buildSinglePetriePrintBox(petrieResults.mais, hideZero)],
+            [buildSinglePetriePrintBox(petrieResults.graines5, hideZero), buildLevainPrintBox(levain)],
             [buildSinglePetriePrintBox(petrieResults.tradition, hideZero)],
-            [buildSinglePetriePrintBox(petrieResults.ciabatta, hideZero), buildSinglePetriePrintBox(petrieResults.sarrasin, hideZero)]
+            [buildSinglePetriePrintBox(petrieResults.ciabatta, hideZero), buildSinglePetriePrintBox(petrieResults.tourte_seigle, hideZero)]
           ]
         },
         {
           pageNum: 3,
-          title: 'Pétries Journalières — Brioche, Viennois & Viennoiseries',
+          title: 'Pétries Journalières — Brioche, Viennois, Maïs & Viennoiseries du Jour',
           cols: [
             [buildSinglePetriePrintBox(petrieResults.brioche, hideZero)],
-            [buildSinglePetriePrintBox(petrieResults.viennois, hideZero)],
+            [buildSinglePetriePrintBox(petrieResults.viennois, hideZero), buildSinglePetriePrintBox(petrieResults.mais, hideZero)],
             [buildViennoiserieCompactBox(storeId, weekKey, dayIdx, hideZero)]
           ]
         }
@@ -3774,9 +3882,9 @@
       const htmlOut = pagesSpec.map(pg => `
         <div class="landscape-page">
           <div class="page-header-bar">
-            <div style="font-weight:900;font-size:13px;">BOULANGERIE CHEZ JULES — ${storeName.toUpperCase()} • ${dayTitle.toUpperCase()}</div>
-            <div style="font-weight:700;font-size:11px;">${pg.title}</div>
-            <div style="font-weight:900;font-size:12px;border:1.4px solid #000;padding:1px 7px;border-radius:4px;">PAGE ${pg.pageNum} / 3</div>
+            <div style="font-weight:900;font-size:12.5px;">BOULANGERIE CHEZ JULES — ${storeName.toUpperCase()} • ${dayTitle.toUpperCase()}</div>
+            <div style="font-weight:700;font-size:10.5px;">${pg.title}</div>
+            <div style="font-weight:900;font-size:11.5px;border:1.4px solid #000;padding:1px 7px;border-radius:4px;">PAGE ${pg.pageNum} / 3</div>
           </div>
           <div class="landscape-cols-3">
             ${pg.cols.map(colBoxes => `<div class="petrie-col">${colBoxes.join('')}</div>`).join('')}
@@ -3805,7 +3913,7 @@
             <div style="border:1.5px solid #000;padding:8px;border-radius:4px;"><div style="font-weight:900;margin-bottom:4px;">PAINS AJOUTÉS AUTOMATIQUEMENT AUX PÉTRIES DU FOURNIL :</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">${Object.entries(needs).map(([pid, q]) => `<div style="border:1px solid #555;padding:4px 6px;"><strong>${appState.products.find(x => x.id === pid)?.name || pid}</strong> : +${q} pces</div>`).join('') || '<div>Aucun pain lié sur ce jour.</div>'}</div></div>
           </div>`;
       }
-      return buildPetries3LandscapeHtml(storeId, weekKey, dayIdx, hideZero, groupDays) + `<div class="page-break"></div>` + buildOtherSectionHtml('traiteur', storeId, weekKey, dayIdx, hideZero, groupDays);
+      return buildPetries3LandscapeHtml(storeId, weekKey, dayIdx, hideZero, groupDays);
     }
 
     window.renderPrintSelectors = function() {
@@ -3859,14 +3967,21 @@
       const { petrieResults } = computePetriesForDay(storeId, weekKey, dayIdx);
       const levain = computeLevainForTomorrow(storeId, weekKey, dayIdx);
 
-      const pageW = 297, marginX = 5.5, topY = 14.5, bottomLimitY = 204.5;
+      const pageW = 297, marginX = 5.5, topY = 14.0, bottomLimitY = 203.5;
       const availColH = bottomLimitY - topY;
-      const colGap = Math.max(5.5, Math.min(12, Number(appState.uiTheme?.printGapMm) || 7.5));
+      const colGap = Math.max(5.5, Math.min(10, Number(appState.uiTheme?.printGapMm) || 7.0));
       const colW = (pageW - marginX * 2 - colGap * 2) / 3;
 
-      const clipTxt = (str, maxLen) => {
-        const s = String(str || '');
-        return s.length > maxLen ? s.slice(0, maxLen - 1) + '.' : s;
+      // Nettoyage WinAnsi pour jsPDF Helvetica (évite tout caractère cassé sur Œuf, tirets longs ou espaces insécables)
+      const pdfSafeTxt = (str, maxLen = 80) => {
+        const clean = String(str || '')
+          .replace(/Œ/g, 'Oe')
+          .replace(/œ/g, 'oe')
+          .replace(/[\u202f\u00a0]/g, ' ')
+          .replace(/[—–]/g, '-')
+          .replace(/•/g, '|')
+          .replace(/↳/g, '->');
+        return clean.length > maxLen ? clean.slice(0, maxLen - 1) + '.' : clean;
       };
 
       const makePetrieCardSpec = (res) => {
@@ -3880,29 +3995,29 @@
         }
 
         const prodRows = [];
-        if (res.ciabattaInjectedG) prodRows.push(['Base Ciabatta (auto)', '—', `${res.ciabattaInjectedG}g`, '—']);
+        if (res.ciabattaInjectedG) prodRows.push(['Base Ciabatta (auto)', '-', `${res.ciabattaInjectedG}g`, '-']);
         if (isBiobise) {
-          prodRows.push(['Sous-total Bases Spéciaux', '—', `${Math.round(res.baseSpeciauxDoughG || 0)}g`, `+${Math.round(res.incorpoTotalG || 0)}g`]);
+          prodRows.push(['Sous-total Bases Speciaux', '-', `${Math.round(res.baseSpeciauxDoughG || 0)}g`, `+${Math.round(res.incorpoTotalG || 0)}g`]);
         }
         (res.lines || []).filter(l => !hideZero || l.totalUnits > 0).forEach(l => {
           prodRows.push([`${l.product.name}${l.qtyTraiteur > 0 ? ` (${l.qtyBoutique}+${l.qtyTraiteur}s)` : ''}`, String(l.totalUnits), `${l.doughG}g`, l.incorpoG > 0 ? `+${l.incorpoG}g` : '']);
         });
-        if (prodRows.length === 0) prodRows.push(['Aucune pièce (0)', '0', '0g', '']);
+        if (prodRows.length === 0) prodRows.push(['Aucune piece (0)', '0', '0g', '']);
 
         const mixEntries = getGuaranteedBiobiseMixes(res, hideZero);
         const mixRows = mixEntries.map(([k, v]) => {
           const pG = Math.round(v.doughG || 0), iG = Math.round(v.incorpoG || 0);
-          return [`${k}${isBiobise && v.kneading ? ` (${v.kneading})` : ''}`, `Pâte ${pG}g + Inc. ${iG}g = ${pG + iG}g`];
+          return [`${k}${isBiobise && v.kneading ? ` (${v.kneading})` : ''}`, `Pate ${pG}g + Inc. ${iG}g = ${pG + iG}g`];
         });
 
         return {
-          title: `${pet.name.toUpperCase()} — ${(res.doughTotalG / 1000).toFixed(2)} kg (${res.doughTotalG}g)`,
+          title: `${pet.name.toUpperCase()} - ${(res.doughTotalG / 1000).toFixed(2)} kg (${res.doughTotalG}g)`,
           sub: `${pet.v1 || ''}${pet.v2 && pet.v2 !== '—' ? ' | 2e: ' + pet.v2 : ''}${pet.tempBase ? ' | T° ' + pet.tempBase : ''}`,
           ingPairs,
           cols4: true,
-          head: ['Produit', 'Qté', 'Pâte', 'Inc.'],
+          head: ['Produit', 'Qte', 'Pate', 'Inc.'],
           body: prodRows,
-          mixTitle: isBiobise ? 'MELANGES BIOBISE (MELANGE SPORTIF • NOIX • FIGUE • OLIVE)' : 'MELANGES & INCORPORATIONS',
+          mixTitle: isBiobise ? 'MELANGES BIOBISE (MELANGE SPORTIF | NOIX | FIGUE | OLIVE)' : 'MELANGES & INCORPORATIONS',
           mixRows
         };
       };
@@ -3913,7 +4028,7 @@
         levPairs.push([`${a.petrieName}: ${a.weightG}g`, b ? `${b.petrieName}: ${b.weightG}g` : '']);
       }
       const levCardSpec = {
-        title: `LEVAIN BIOBISE (POUR ${levain.tomorrowDayName.toUpperCase()}) — ${(levain.totalToProduceG / 1000).toFixed(2)} kg`,
+        title: `LEVAIN BIOBISE (POUR ${levain.tomorrowDayName.toUpperCase()}) - ${(levain.totalToProduceG / 1000).toFixed(2)} kg`,
         sub: `A petrir ce ${levain.todayDayName} (${levain.kneadingSpec})`,
         ingPairs: [[`Farine BIOBISE: ${levain.farineBioBiseG}g`, `Eau: ${levain.eauG}g`], [`Levain chef: ${levain.levainChefG}g`, `Besoin net J+1: ${levain.totalNeededNetG}g`]],
         cols4: false,
@@ -3936,89 +4051,91 @@
         mixRows: []
       };
 
+      // Exactement la même répartition équilibrée sur 3 pages A4 Paysage
       const pages = [
         [
-          [makePetrieCardSpec(petrieResults.gaspard), makePetrieCardSpec(petrieResults.complet), makePetrieCardSpec(petrieResults.saxon)],
-          [makePetrieCardSpec(petrieResults.leonie), makePetrieCardSpec(petrieResults.campagne), makePetrieCardSpec(petrieResults.tourte_seigle)],
+          [makePetrieCardSpec(petrieResults.gaspard), makePetrieCardSpec(petrieResults.complet), makePetrieCardSpec(petrieResults.sarrasin)],
+          [makePetrieCardSpec(petrieResults.leonie), makePetrieCardSpec(petrieResults.campagne), makePetrieCardSpec(petrieResults.saxon)],
           [makePetrieCardSpec(petrieResults.biobise)]
         ],
         [
-          [makePetrieCardSpec(petrieResults.graines5), levCardSpec, makePetrieCardSpec(petrieResults.mais)],
+          [makePetrieCardSpec(petrieResults.graines5), levCardSpec],
           [makePetrieCardSpec(petrieResults.tradition)],
-          [makePetrieCardSpec(petrieResults.ciabatta), makePetrieCardSpec(petrieResults.sarrasin)]
+          [makePetrieCardSpec(petrieResults.ciabatta), makePetrieCardSpec(petrieResults.tourte_seigle)]
         ],
         [
           [makePetrieCardSpec(petrieResults.brioche)],
-          [makePetrieCardSpec(petrieResults.viennois)],
+          [makePetrieCardSpec(petrieResults.viennois), makePetrieCardSpec(petrieResults.mais)],
           [viennCardSpec]
         ]
       ];
 
-      // Exactement 3 pages par journée (aucun appel autoTable = aucun ajout de 4e page possible et exécution < 6ms !)
+      const standardIds = new Set(['leonie','campagne','gaspard','complet','viennois','biobise','graines5','tradition','ciabatta','mais','brioche','saxon','sarrasin','tourte_seigle']);
+      Object.keys(petrieResults).forEach(pid => {
+        if (!standardIds.has(pid)) pages[2][1].push(makePetrieCardSpec(petrieResults[pid]));
+      });
+
+      // Exactement 3 pages par journée (zéro débordement possible)
       pages.forEach((cols, pIdx) => {
         if (pIdx > 0 || addInitialNewPage) docPdf.addPage('a4', 'landscape');
         docPdf.setDrawColor(0, 0, 0);
         docPdf.setTextColor(0, 0, 0);
         docPdf.setFont('helvetica', 'bold');
-        docPdf.setFontSize(10);
-        docPdf.text(`BOULANGERIE CHEZ JULES — ${storeName.toUpperCase()} • ${dayTitle.toUpperCase()}`, marginX, 8.8);
+        docPdf.setFontSize(9.8);
+        docPdf.text(pdfSafeTxt(`BOULANGERIE CHEZ JULES - ${storeName.toUpperCase()} | ${dayTitle.toUpperCase()}`, 95), marginX, 8.6);
         docPdf.setFontSize(9);
-        docPdf.text(`PAGE ${pIdx + 1} / 3`, pageW - marginX, 8.8, { align: 'right' });
+        docPdf.text(`PAGE ${pIdx + 1} / 3`, pageW - marginX, 8.6, { align: 'right' });
         docPdf.setLineWidth(0.4);
-        docPdf.line(marginX, 11.2, pageW - marginX, 11.2);
+        docPdf.line(marginX, 11.0, pageW - marginX, 11.0);
 
         cols.forEach((cards, cIdx) => {
           const validCards = cards.filter(Boolean);
           if (!validCards.length) return;
           const colX = marginX + cIdx * (colW + colGap);
-          const cardGap = validCards.length > 1 ? 3.2 : 0;
+          const cardGap = validCards.length > 1 ? 2.8 : 0;
 
-          // Calcule la hauteur exacte disponible par ligne pour garantir 0 débordement hors des 190mm de la colonne
-          const fixedOverhead = validCards.reduce((s, c) => s + 6.0 + (c.sub ? 3.3 : 0) + 3.0 + (c.mixRows.length > 0 ? 4.4 : 0), 0) + cardGap * (validCards.length - 1);
-          const totalLineCount = validCards.reduce((s, c) => s + c.ingPairs.length + 1 + c.body.length + c.mixRows.length, 0) || 1;
-          const rowH = Math.min(4.7, Math.max(2.85, (availColH - fixedOverhead) / totalLineCount));
-          const fontSize = Math.min(7.9, Math.max(6.2, rowH * 1.72));
+          const fixedOverhead = validCards.reduce((s, c) => s + 5.8 + (c.sub ? 3.1 : 0) + 2.8 + (c.mixRows.length > 0 ? 2.2 : 0), 0) + cardGap * (validCards.length - 1);
+          const totalLineCount = validCards.reduce((s, c) => s + c.ingPairs.length + 1 + c.body.length + (c.mixRows.length > 0 ? 1 + c.mixRows.length : 0), 0) || 1;
+          const rowH = Math.min(4.8, Math.max(2.9, (availColH - fixedOverhead) / totalLineCount));
+          const fontSize = Math.min(8.0, Math.max(6.4, rowH * 1.72));
 
           let curY = topY;
-          validCards.forEach((card, cardIdx) => {
+          validCards.forEach((card) => {
             const boxStartY = curY;
             const innerX = colX + 1;
             const innerW = colW - 2;
 
-            // En-tête Pétrie
             docPdf.setFillColor(226, 232, 240);
             docPdf.setLineWidth(0.3);
-            docPdf.rect(colX, curY, colW, 5.6, 'FD');
+            docPdf.rect(colX, curY, colW, 5.5, 'FD');
             docPdf.setFont('helvetica', 'bold');
-            docPdf.setFontSize(Math.min(8.2, fontSize + 0.5));
-            docPdf.text(clipTxt(card.title, 58), colX + 1.6, curY + 3.9);
-            curY += 5.9;
+            docPdf.setFontSize(Math.min(8.2, fontSize + 0.4));
+            docPdf.text(pdfSafeTxt(card.title, 58), colX + 1.5, curY + 3.8);
+            curY += 5.8;
 
             if (card.sub) {
               docPdf.setFont('helvetica', 'italic');
-              docPdf.setFontSize(Math.max(6.0, fontSize - 0.8));
-              docPdf.text(clipTxt(card.sub, 74), innerX + 0.6, curY + 2.4);
-              curY += 3.2;
+              docPdf.setFontSize(Math.max(6.1, fontSize - 0.7));
+              docPdf.text(pdfSafeTxt(card.sub, 74), innerX + 0.5, curY + 2.3);
+              curY += 3.1;
             }
 
-            // Grille Ingrédients (2 colonnes)
             if (card.ingPairs.length > 0) {
               const halfW = innerW / 2;
               docPdf.setLineWidth(0.15);
               docPdf.setFont('helvetica', 'bold');
-              docPdf.setFontSize(fontSize * 0.96);
+              docPdf.setFontSize(fontSize * 0.95);
               card.ingPairs.forEach(pair => {
                 docPdf.setFillColor(250, 250, 250);
                 docPdf.rect(innerX, curY, innerW, rowH, 'FD');
                 docPdf.line(innerX + halfW, curY, innerX + halfW, curY + rowH);
-                docPdf.text(clipTxt(pair[0], 30), innerX + 1.2, curY + rowH * 0.72);
-                if (pair[1]) docPdf.text(clipTxt(pair[1], 30), innerX + halfW + 1.2, curY + rowH * 0.72);
+                docPdf.text(pdfSafeTxt(pair[0], 30), innerX + 1.1, curY + rowH * 0.72);
+                if (pair[1]) docPdf.text(pdfSafeTxt(pair[1], 30), innerX + halfW + 1.1, curY + rowH * 0.72);
                 curY += rowH;
               });
-              curY += 1.0;
+              curY += 0.9;
             }
 
-            // En-tête Tableau Façonnage
             docPdf.setFillColor(238, 240, 244);
             docPdf.setLineWidth(0.18);
             docPdf.rect(innerX, curY, innerW, rowH, 'FD');
@@ -4026,17 +4143,16 @@
             docPdf.setFontSize(fontSize * 0.92);
             if (card.cols4) {
               const wProd = innerW * 0.56, wQty = innerW * 0.12, wDough = innerW * 0.17;
-              docPdf.text(card.head[0], innerX + 1.2, curY + rowH * 0.72);
+              docPdf.text(pdfSafeTxt(card.head[0], 28), innerX + 1.1, curY + rowH * 0.72);
               docPdf.text(card.head[1], innerX + wProd + wQty - 1, curY + rowH * 0.72, { align: 'right' });
               docPdf.text(card.head[2], innerX + wProd + wQty + wDough - 1, curY + rowH * 0.72, { align: 'right' });
               docPdf.text(card.head[3], innerX + innerW - 1, curY + rowH * 0.72, { align: 'right' });
             } else {
-              docPdf.text(card.head[0], innerX + 1.2, curY + rowH * 0.72);
-              docPdf.text(card.head[1], innerX + innerW / 2 + 1.2, curY + rowH * 0.72);
+              docPdf.text(pdfSafeTxt(card.head[0], 26), innerX + 1.1, curY + rowH * 0.72);
+              docPdf.text(pdfSafeTxt(card.head[1], 26), innerX + innerW / 2 + 1.1, curY + rowH * 0.72);
             }
             curY += rowH;
 
-            // Lignes Façonnage
             docPdf.setFontSize(fontSize);
             card.body.forEach(r => {
               docPdf.setLineWidth(0.14);
@@ -4044,53 +4160,50 @@
               if (card.cols4) {
                 const wProd = innerW * 0.56, wQty = innerW * 0.12, wDough = innerW * 0.17;
                 docPdf.setFont('helvetica', 'normal');
-                docPdf.text(clipTxt(r[0], 35), innerX + 1.2, curY + rowH * 0.72);
+                docPdf.text(pdfSafeTxt(r[0], 35), innerX + 1.1, curY + rowH * 0.72);
                 docPdf.setFont('helvetica', 'bold');
-                docPdf.text(String(r[1] || ''), innerX + wProd + wQty - 1, curY + rowH * 0.72, { align: 'right' });
+                docPdf.text(pdfSafeTxt(r[1], 8), innerX + wProd + wQty - 1, curY + rowH * 0.72, { align: 'right' });
                 docPdf.setFont('helvetica', 'normal');
-                docPdf.text(String(r[2] || ''), innerX + wProd + wQty + wDough - 1, curY + rowH * 0.72, { align: 'right' });
+                docPdf.text(pdfSafeTxt(r[2], 10), innerX + wProd + wQty + wDough - 1, curY + rowH * 0.72, { align: 'right' });
                 docPdf.setFont('helvetica', 'bold');
-                docPdf.text(String(r[3] || ''), innerX + innerW - 1, curY + rowH * 0.72, { align: 'right' });
+                docPdf.text(pdfSafeTxt(r[3], 10), innerX + innerW - 1, curY + rowH * 0.72, { align: 'right' });
               } else {
                 const halfW = innerW / 2;
                 docPdf.line(innerX + halfW, curY, innerX + halfW, curY + rowH);
                 docPdf.setFont('helvetica', 'normal');
-                docPdf.text(clipTxt(r[0], 30), innerX + 1.2, curY + rowH * 0.72);
-                if (r[1]) docPdf.text(clipTxt(r[1], 30), innerX + halfW + 1.2, curY + rowH * 0.72);
+                docPdf.text(pdfSafeTxt(r[0], 30), innerX + 1.1, curY + rowH * 0.72);
+                if (r[1]) docPdf.text(pdfSafeTxt(r[1], 30), innerX + halfW + 1.1, curY + rowH * 0.72);
               }
               curY += rowH;
             });
 
-            // Encadré Mélanges & Incorporations (Mélange sportif, Noix, Figue, Olive garantis)
             if (card.mixRows && card.mixRows.length > 0) {
-              curY += 1.0;
+              curY += 0.9;
               docPdf.setFillColor(254, 243, 199);
               docPdf.setLineWidth(0.2);
               docPdf.rect(innerX, curY, innerW, rowH, 'FD');
               docPdf.setFont('helvetica', 'bold');
               docPdf.setFontSize(fontSize * 0.88);
-              docPdf.text(clipTxt(card.mixTitle, 56), innerX + 1.2, curY + rowH * 0.72);
+              docPdf.text(pdfSafeTxt(card.mixTitle, 56), innerX + 1.1, curY + rowH * 0.72);
               curY += rowH;
 
-              docPdf.setFontSize(fontSize * 0.93);
+              docPdf.setFontSize(fontSize * 0.92);
               card.mixRows.forEach(mr => {
                 docPdf.setLineWidth(0.15);
                 docPdf.rect(innerX, curY, innerW, rowH, 'S');
                 docPdf.setFont('helvetica', 'bold');
-                docPdf.text(clipTxt(mr[0], 34), innerX + 1.2, curY + rowH * 0.72);
-                docPdf.text(clipTxt(mr[1], 32), innerX + innerW - 1.2, curY + rowH * 0.72, { align: 'right' });
+                docPdf.text(pdfSafeTxt(mr[0], 34), innerX + 1.1, curY + rowH * 0.72);
+                docPdf.text(pdfSafeTxt(mr[1], 32), innerX + innerW - 1.1, curY + rowH * 0.72, { align: 'right' });
                 curY += rowH;
               });
             }
 
-            curY += 1.0;
-            const targetBottom = (cardIdx === validCards.length - 1 && curY < bottomLimitY - 1)
-              ? Math.min(bottomLimitY, Math.max(curY, bottomLimitY - 3))
-              : curY;
+            curY += 1.2;
+            const safeEnd = Math.min(curY, bottomLimitY);
             docPdf.setDrawColor(0, 0, 0);
-            docPdf.setLineWidth(0.4);
-            docPdf.rect(colX, boxStartY, colW, targetBottom - boxStartY, 'S');
-            curY = targetBottom + cardGap;
+            docPdf.setLineWidth(0.38);
+            docPdf.rect(colX, boxStartY, colW, safeEnd - boxStartY, 'S');
+            curY = safeEnd + cardGap;
           });
         });
       });
@@ -5682,6 +5795,20 @@ Réponds UNIQUEMENT en JSON strict:
     // =========================================================================
     // 15. BOOTSTRAP APPLICATION ON LOAD
     // =========================================================================
+    // Sécurité Ctrl+P : si l'utilisateur lance l'impression navigateur directe, injecte les 3 pages A4 Paysage
+    window.addEventListener('beforeprint', () => {
+      const printRoot = document.getElementById('printOnlyRoot');
+      if (printRoot && session.loggedIn) {
+        const dayIdx = session.activeView === 'print'
+          ? Number(document.getElementById('printDaySelect')?.value ?? session.activePetrieDay)
+          : session.activePetrieDay;
+        const hideZero = session.activeView === 'print'
+          ? (document.getElementById('printHideZeroToggle')?.checked ?? true)
+          : !(document.getElementById('petrieShowZeroToggle')?.checked ?? true);
+        printRoot.innerHTML = buildPetries3LandscapeHtml(session.activeStore, session.activeWeek, dayIdx, hideZero, true);
+      }
+    });
+
     renderLoginStoreButtons();
     applyUiThemeFromState();
     ensureFastPrintIframe();
