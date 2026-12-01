@@ -1494,6 +1494,9 @@
         accentColor: '',
         fontScalePct: 100,
         petrieGridCols: 2,
+        printFontScalePct: 100,
+        printGapMm: 5.5,
+        textOverrides: {},
         customCss: '',
         customTopHtml: ''
       },
@@ -1584,9 +1587,16 @@
           accentColor: '',
           fontScalePct: 100,
           petrieGridCols: 2,
+          printFontScalePct: 100,
+          printGapMm: 5.5,
+          textOverrides: {},
           customCss: '',
           customTopHtml: ''
         };
+      } else {
+        if (stateObj.uiTheme.printFontScalePct === undefined) stateObj.uiTheme.printFontScalePct = 100;
+        if (stateObj.uiTheme.printGapMm === undefined) stateObj.uiTheme.printGapMm = 5.5;
+        if (!stateObj.uiTheme.textOverrides) stateObj.uiTheme.textOverrides = {};
       }
       if (!stateObj.kneadingGuide || !Array.isArray(stateObj.kneadingGuide) || stateObj.kneadingGuide.length === 0) {
         stateObj.kneadingGuide = JSON.parse(JSON.stringify(INITIAL_KNEADING_GUIDE));
@@ -3837,7 +3847,7 @@
     // =========================================================================
     // 10. VIEW 5: ULTRA-FAST ISOLATED PRINT & INSTANT VECTOR PDF ENGINE
     // =========================================================================
-    // Isolated lightweight iframe printer: supports strict 3-page A4 Landscape for Petries
+    // Isolated lightweight iframe printer: spacious, large-font 3-page A4 Landscape with strict auto-fit guard
     function fastPrintHtml(bodyHtml, docTitle = 'Production_Chez_Jules', isLandscape = false) {
       let iframe = document.getElementById('fastPrintIframe');
       if (!iframe) {
@@ -3852,21 +3862,27 @@
         document.body.appendChild(iframe);
       }
 
+      const pScale = Math.max(80, Math.min(135, Number(appState.uiTheme?.printFontScalePct) || 100)) / 100;
+      const baseCellPx = (isLandscape ? 10.4 : 11) * pScale;
+      const baseTitlePx = (isLandscape ? 12.2 : 13) * pScale;
+      const gapPx = Math.round((Number(appState.uiTheme?.printGapMm) || 5.5) * 2.2);
+
       const pageRule = isLandscape
-        ? '@page { size: A4 landscape; margin: 5mm; }'
+        ? '@page { size: A4 landscape; margin: 5.5mm 6mm; }'
         : '@page { size: A4 portrait; margin: 8mm; }';
 
       const printCss = `
         ${pageRule}
         * { box-sizing: border-box; }
-        body { font-family: Arial, Helvetica, sans-serif; color: #000; background: #fff; margin: 0; padding: 0; font-size: ${isLandscape ? '8.5px' : '10px'}; line-height: 1.18; }
+        body { font-family: 'Inter', Arial, Helvetica, sans-serif; color: #000; background: #fff; margin: 0; padding: 0; font-size: ${baseCellPx.toFixed(1)}px; line-height: 1.24; }
         .landscape-page {
           width: 100%;
-          height: ${isLandscape ? '198mm' : 'auto'};
-          max-height: ${isLandscape ? '198mm' : 'none'};
+          height: ${isLandscape ? '196mm' : 'auto'};
+          max-height: ${isLandscape ? '196mm' : 'none'};
           overflow: hidden;
           display: flex;
           flex-direction: column;
+          padding-bottom: 1mm;
           page-break-after: always;
           break-after: page;
         }
@@ -3874,17 +3890,60 @@
           page-break-after: auto;
           break-after: auto;
         }
+        .landscape-page-inner {
+          display: flex;
+          flex-direction: column;
+          width: 100%;
+          transform-origin: top left;
+        }
         .landscape-cols-3 {
           display: grid;
           grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 5px;
+          gap: ${gapPx}px;
           align-items: start;
-          flex: 1;
         }
-        .petrie-col { display: flex; flex-direction: column; gap: 4px; }
-        .petrie-box { border: 1px solid #111; padding: 3px 4px; break-inside: avoid; page-break-inside: avoid; background: #fff; }
+        .petrie-col { display: flex; flex-direction: column; gap: ${Math.max(8, gapPx - 2)}px; }
+        .petrie-box {
+          border: 1.6px solid #000;
+          border-radius: 4px;
+          padding: 5px 6px;
+          break-inside: avoid;
+          page-break-inside: avoid;
+          background: #fff;
+        }
+        .petrie-header-bar {
+          display: flex;
+          justify-content: space-between;
+          align-items: baseline;
+          background-color: #e2e2e2 !important;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+          border-bottom: 1.4px solid #000;
+          padding: 3px 6px;
+          margin: -5px -6px 4px -6px;
+          font-size: ${baseTitlePx.toFixed(1)}px;
+          font-weight: 800;
+        }
+        .ing-grid-2 {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 2px 8px;
+          background: #f6f6f6 !important;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+          border: 1px solid #444;
+          padding: 3.5px 6px;
+          margin-bottom: 5px;
+          font-size: ${(baseCellPx * 0.96).toFixed(1)}px;
+        }
+        .ing-grid-item {
+          display: flex;
+          justify-content: space-between;
+          gap: 4px;
+          border-bottom: 0.5px dotted #bbb;
+          padding: 1px 0;
+        }
         .screen-page-card { border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
-        .space-y-4 > * + *, .space-y-3 > * + * { margin-top: 5px; }
         .flex { display: flex; }
         .items-center { align-items: center; }
         .justify-between { justify-content: space-between; }
@@ -3894,40 +3953,47 @@
         .font-bold, .font-semibold, .font-extrabold { font-weight: 700; }
         .uppercase { text-transform: uppercase; }
         .italic { font-style: italic; }
-        .text-lg, .text-base { font-size: 11px; }
-        .text-sm { font-size: 9.5px; }
-        .text-xs { font-size: 8.5px; }
-        .text-\\[11px\\], .text-\\[10\\.5px\\], .text-\\[10px\\], .text-\\[9\\.5px\\], .text-\\[9px\\] { font-size: 7.8px; }
-        .border { border: 1px solid #222; }
-        .border-2 { border: 1.5px solid #000; }
-        .border-b { border-bottom: 1px solid #222; }
-        .border-b-2 { border-bottom: 1.5px solid #000; }
-        .p-2, .p-2\\.5 { padding: 3px 4px; }
-        .pb-1 { padding-bottom: 2px; }
-        .pb-2 { padding-bottom: 3px; }
-        .px-1 { padding-left: 2px; padding-right: 2px; }
-        .mb-1, .mb-1\\.5 { margin-bottom: 2px; }
-        .mb-2 { margin-bottom: 4px; }
-        .mb-3 { margin-bottom: 5px; }
+        .border-b-2 { border-bottom: 1.8px solid #000; }
+        .pb-1 { padding-bottom: 3px; }
+        .mb-1\\.5, .mb-2 { margin-bottom: 6px; }
         .bg-neutral-100 { background-color: #eaeaea !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-        table { width: 100%; border-collapse: collapse; margin-bottom: 2px; }
-        th, td { border: 1px solid #333; padding: 1.2px 3px; font-size: ${isLandscape ? '7.6px' : '9px'}; }
-        th { background-color: #e4e4e4 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        table { width: 100%; border-collapse: collapse; margin-top: 2px; }
+        th, td { border: 1px solid #222; padding: 2.4px 4.5px; font-size: ${baseCellPx.toFixed(1)}px; }
+        th { background-color: #e6e6e6 !important; font-weight: 800; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       `;
+
+      // Auto-fit script guarantees strict 3 pages even when 100% of 0-qty products are shown
+      const fitScript = isLandscape ? `
+        <script>
+          window.addEventListener('load', function() {
+            var pages = document.querySelectorAll('.landscape-page');
+            pages.forEach(function(page) {
+              var inner = page.querySelector('.landscape-page-inner');
+              if (!inner) return;
+              var maxH = page.clientHeight - 2;
+              var curH = inner.scrollHeight;
+              if (curH > maxH && maxH > 100) {
+                var ratio = Math.max(0.72, maxH / curH);
+                inner.style.zoom = ratio.toFixed(3);
+              }
+            });
+          });
+        <\/script>
+      ` : '';
 
       const win = iframe.contentWindow;
       const doc = win.document;
       doc.open();
-      doc.write(`<!DOCTYPE html><html><head><title>${docTitle}</title><style>${printCss}</style></head><body>${bodyHtml}</body></html>`);
+      doc.write(`<!DOCTYPE html><html><head><title>${docTitle}</title><style>${printCss}</style>${fitScript}</head><body>${bodyHtml}</body></html>`);
       doc.close();
 
-      win.focus();
-      requestAnimationFrame(() => {
+      setTimeout(() => {
+        win.focus();
         win.print();
-      });
+      }, 60);
     }
 
-    // Helper: Defines the 3-page Landscape distribution matching Caluire's official 3-page layout
+    // Balanced 3-page Landscape distribution so every column has generous breathing room & big text
     function getThreePagesPetrieLayout(petrieResults) {
       const knownIds = new Set([
         'leonie', 'campagne', 'complet', 'gaspard', 'viennois', 'biobise',
@@ -3939,16 +4005,16 @@
       return [
         {
           pageNum: 1,
-          subtitle: 'Page 1/3 — Léonie • Gaspard • Viennois • BioBise Spéciaux • Campagne • Complet',
+          subtitle: 'PAGE 1 / 3 — Gaspard • Complet • Viennois • Léonie • Campagne • BioBise Spéciaux',
           cols: [
-            ['leonie', 'campagne', 'complet'],
-            ['gaspard', 'viennois'],
+            ['gaspard', 'complet', 'leonie'],
+            ['viennois', 'campagne'],
             ['biobise']
           ]
         },
         {
           pageNum: 2,
-          subtitle: 'Page 2/3 — 5 Graines • Levain J-1 • Tradition • Ciabatta • Maïs',
+          subtitle: 'PAGE 2 / 3 — 5 Graines • Levain J-1 • Tradition • Ciabatta • Maïs',
           cols: [
             ['graines5', 'LEVAIN_BLOCK'],
             ['tradition'],
@@ -3957,7 +4023,7 @@
         },
         {
           pageNum: 3,
-          subtitle: 'Page 3/3 — Brioche • Saxon • Sarrasin • Tourte de Seigle • Viennoiseries',
+          subtitle: 'PAGE 3 / 3 — Brioche • Saxon • Sarrasin • Tourte de Seigle • Viennoiseries',
           cols: [
             ['brioche'],
             ['saxon', 'sarrasin', 'tourte_seigle', ...extraCustomIds],
@@ -3967,7 +4033,7 @@
       ];
     }
 
-    // Instant Vector PDF Generator (<50ms): 3 exact A4 Landscape pages per day for Petries!
+    // Instant Vector PDF Generator (<50ms): Spacious & Large-Font 3 exact A4 Landscape pages per day!
     function generateDirectVectorPdf(section, dayIndicesArray) {
       if (!window.jspdf || !window.jspdf.jsPDF) {
         const isLand = (section === 'petries' || section === 'complet');
@@ -3987,24 +4053,43 @@
       const hideZero = document.getElementById('printHideZeroToggle')?.checked ?? true;
       const store = appState.stores[session.activeStore];
       const dates = WEEKS_CALENDAR[session.activeWeek].dates;
+      const pScale = Math.max(80, Math.min(130, Number(appState.uiTheme?.printFontScalePct) || 100)) / 100;
+      const gapMm = Math.max(3.5, Math.min(9, Number(appState.uiTheme?.printGapMm) || 5.5));
       let isFirstSheetInDoc = true;
 
       const drawLandscapeHeader = (dayTitle, pageSubtitle) => {
         docPdf.setFont('helvetica', 'bold');
-        docPdf.setFontSize(10.5);
-        docPdf.text(`PÉTRIES JOURNALIÈRES CHEZ JULES — ${store.name.toUpperCase()}  |  ${dayTitle}`, 7, 8.5);
-        docPdf.setFont('helvetica', 'normal');
-        docPdf.setFontSize(8);
-        docPdf.text(`${pageSubtitle}   •   Édité le ${new Date().toLocaleDateString('fr-FR')}`, 290, 8.5, { align: 'right' });
-        docPdf.setLineWidth(0.35);
-        docPdf.line(7, 10.2, 290, 10.2);
+        docPdf.setFontSize(12 * pScale);
+        docPdf.text(`CHEZ JULES — ${store.name.toUpperCase()}  •  ${dayTitle}`, 7, 9);
+        docPdf.setFont('helvetica', 'bold');
+        docPdf.setFontSize(9 * pScale);
+        docPdf.text(`${pageSubtitle}`, 290, 9, { align: 'right' });
+        docPdf.setLineWidth(0.45);
+        docPdf.line(7, 11, 290, 11);
       };
 
-      const renderBlockInPdfCol = (blockId, colX, colW, startY, petrieResults, levain, dayIdx) => {
+      // Pair array items 2-by-2 so recipes & levain breakdowns take half vertical space with much larger font
+      const pairIntoTwoCols = (pairsList) => {
+        const rows = [];
+        for (let i = 0; i < pairsList.length; i += 2) {
+          const left = pairsList[i];
+          const right = pairsList[i + 1];
+          rows.push([
+            left ? `${left[0]} : ${left[1]}` : '',
+            right ? `${right[0]} : ${right[1]}` : ''
+          ]);
+        }
+        return rows;
+      };
+
+      const renderBlockInPdfCol = (blockId, colX, colW, startY, petrieResults, levain, dayIdx, densityFactor = 1) => {
+        const bodyFont = Math.max(7.2, 8.7 * pScale * densityFactor);
+        const headFont = Math.max(8.0, 9.6 * pScale * densityFactor);
+        const cellPad = Math.max(0.95, 1.45 * densityFactor);
+
         if (blockId === 'LEVAIN_BLOCK') {
-          const levRows = levain.fullBreakdown
-            .filter(b => !hideZero || b.weightG > 0)
-            .map(b => [b.petrieName, `${b.weightG} g`]);
+          const levActive = levain.fullBreakdown.filter(b => !hideZero || b.weightG > 0);
+          const levPairs = pairIntoTwoCols(levActive.map(b => [b.petrieName, `${b.weightG} g`]));
 
           docPdf.autoTable({
             startY,
@@ -4012,22 +4097,21 @@
             tableWidth: colW,
             pageBreak: 'avoid',
             head: [[
-              { content: `LEVAIN BIOBISE (PÉTRI CE ${levain.todayDayName.toUpperCase()} POUR ${levain.tomorrowDayName.toUpperCase()})`, colSpan: 2 }
+              { content: `LEVAIN BIOBISE (${levain.todayDayName.toUpperCase()} -> ${levain.tomorrowDayName.toUpperCase()})`, styles: { halign: 'left' } },
+              { content: `${(levain.totalToProduceG / 1000).toFixed(2)} kg (${levain.totalToProduceG} g)`, styles: { halign: 'right' } }
             ]],
             body: [
-              [{ content: `ATTENTION : à pétrir la veille (8 min en 1ère) | Total : ${(levain.totalToProduceG / 1000).toFixed(2)} kg (${levain.totalToProduceG} g)`, colSpan: 2, styles: { fillColor: [235, 235, 235], fontStyle: 'bold' } }],
-              ['Farine BioBise', `${levain.farineBioBiseG} g`],
-              ['Eau', `${levain.eauG} g`],
-              ['Levain chef', `${levain.levainChefG} g`],
-              [{ content: `Besoin net pétries ${levain.tomorrowDayName} : ${levain.totalNeededNetG} g`, colSpan: 2, styles: { fontStyle: 'bold', fillColor: [246, 246, 246] } }],
-              ...levRows
+              [{ content: `À pétrir la veille (8 min en 1ère)  |  Besoin net ${levain.tomorrowDayName} : ${levain.totalNeededNetG} g`, colSpan: 2, styles: { fillColor: [238, 238, 238], fontStyle: 'bold' } }],
+              [`Farine BioBise : ${levain.farineBioBiseG} g`, `Eau : ${levain.eauG} g`],
+              [{ content: `Levain chef : ${levain.levainChefG} g`, colSpan: 2, styles: { fontStyle: 'bold' } }],
+              ...levPairs
             ],
             theme: 'grid',
-            styles: { fontSize: 6.6, cellPadding: 0.85, textColor: [0, 0, 0], lineColor: [40, 40, 40], lineWidth: 0.18 },
-            headStyles: { fillColor: [215, 215, 215], textColor: [0, 0, 0], fontStyle: 'bold', fontSize: 6.9 },
-            columnStyles: { 0: { cellWidth: colW * 0.68 }, 1: { cellWidth: colW * 0.32, halign: 'right', fontStyle: 'bold' } }
+            styles: { fontSize: bodyFont, cellPadding: cellPad, textColor: [0, 0, 0], lineColor: [20, 20, 20], lineWidth: 0.25 },
+            headStyles: { fillColor: [210, 210, 210], textColor: [0, 0, 0], fontStyle: 'bold', fontSize: headFont },
+            columnStyles: { 0: { cellWidth: colW * 0.5 }, 1: { cellWidth: colW * 0.5 } }
           });
-          return docPdf.lastAutoTable.finalY + 2.2;
+          return docPdf.lastAutoTable.finalY + gapMm;
         }
 
         if (blockId === 'VIENNOISERIES_BLOCK') {
@@ -4049,39 +4133,52 @@
             head: [['VIENNOISERIES DU JOUR', 'Plaques', 'Pièces']],
             body: vRows,
             theme: 'grid',
-            styles: { fontSize: 6.7, cellPadding: 0.9, textColor: [0, 0, 0], lineColor: [55, 55, 55], lineWidth: 0.16 },
-            headStyles: { fillColor: [222, 222, 222], textColor: [0, 0, 0], fontStyle: 'bold', fontSize: 7 },
+            styles: { fontSize: bodyFont, cellPadding: cellPad, textColor: [0, 0, 0], lineColor: [30, 30, 30], lineWidth: 0.22 },
+            headStyles: { fillColor: [215, 215, 215], textColor: [0, 0, 0], fontStyle: 'bold', fontSize: headFont },
             columnStyles: {
-              0: { cellWidth: colW * 0.56 },
+              0: { cellWidth: colW * 0.56, fontStyle: 'bold' },
               1: { cellWidth: colW * 0.22, halign: 'center', fontStyle: 'bold' },
               2: { cellWidth: colW * 0.22, halign: 'right', fontStyle: 'bold' }
             }
           });
-          return docPdf.lastAutoTable.finalY + 2.2;
+          return docPdf.lastAutoTable.finalY + gapMm;
         }
 
         const r = petrieResults[blockId];
         if (!r) return startY;
         if (hideZero && r.doughTotalG === 0 && r.incorpoTotalG === 0) return startY;
 
-        const ingCompact = r.scaledIngredients.map(i => `${i.name}: ${i.weightG}g`).join(' | ');
-        const bodyRows = [
-          [{ content: `Recette : ${ingCompact}`, colSpan: 4, styles: { fillColor: [245, 245, 245], fontStyle: 'bold', fontSize: 6.3 } }]
-        ];
+        // 1) Spacious 2-column Recipe Sub-table + 2) Bold Product Shaping Table inside one cohesive card
+        const bodyRows = [];
+        for (let i = 0; i < r.scaledIngredients.length; i += 2) {
+          const i1 = r.scaledIngredients[i];
+          const i2 = r.scaledIngredients[i + 1];
+          bodyRows.push([
+            { content: i1 ? `${i1.name} : ${i1.weightG} g` : '', colSpan: 2, styles: { fillColor: [244, 244, 244], fontStyle: 'bold', fontSize: bodyFont * 0.96 } },
+            { content: i2 ? `${i2.name} : ${i2.weightG} g` : '', colSpan: 2, styles: { fillColor: [244, 244, 244], fontStyle: 'bold', fontSize: bodyFont * 0.96 } }
+          ]);
+        }
+
+        bodyRows.push([
+          { content: 'Produit à façonner', styles: { fillColor: [230, 230, 230], fontStyle: 'bold' } },
+          { content: 'Qté', styles: { fillColor: [230, 230, 230], fontStyle: 'bold', halign: 'right' } },
+          { content: 'Pâte', styles: { fillColor: [230, 230, 230], fontStyle: 'bold', halign: 'right' } },
+          { content: 'Incorpo', styles: { fillColor: [230, 230, 230], fontStyle: 'bold', halign: 'right' } }
+        ]);
 
         if (r.ciabattaInjectedG) {
-          bodyRows.push(['Base Ciabatta (auto)', '-', `${r.ciabattaInjectedG}g`, '-']);
+          bodyRows.push(['Base Ciabatta (auto)', '-', `${r.ciabattaInjectedG} g`, '-']);
         }
         if (r.petrie.id === 'biobise' && r.baseSpeciauxDoughG > 0) {
-          bodyRows.push([{ content: 'Base spéciaux (noix/olive/figue/sportif)', colSpan: 2, styles: { fontStyle: 'bold' } }, `${Math.round(r.baseSpeciauxDoughG)}g`, `${r.incorpoTotalG}g`]);
+          bodyRows.push([{ content: 'Sous-total Base spéciaux', colSpan: 2, styles: { fontStyle: 'bold' } }, `${Math.round(r.baseSpeciauxDoughG)} g`, `${r.incorpoTotalG} g`]);
         }
 
         r.lines.filter(l => !hideZero || l.totalUnits > 0).forEach(l => {
           bodyRows.push([
             `${l.product.name}${l.qtyTraiteur > 0 ? ` (${l.qtyBoutique}+${l.qtyTraiteur}s)` : ''}`,
             String(l.totalUnits),
-            `${l.doughG}g`,
-            l.incorpoG > 0 ? `+${l.incorpoG}g` : '-'
+            `${l.doughG} g`,
+            l.incorpoG > 0 ? `+${l.incorpoG} g` : '-'
           ]);
         });
 
@@ -4091,40 +4188,41 @@
           let subTxt = '';
           if (subRec && vals.incorpoG > 0) {
             const subTot = subRec.ingredients.reduce((s, i) => s + (Number(i.refG) || 0), 0) || 4792;
-            subTxt = ' (' + subRec.ingredients.map(si => {
+            subTxt = ' [' + subRec.ingredients.map(si => {
               const w = (vals.incorpoG * (Number(si.refG) || 0)) / subTot;
-              return `${si.name} ${w >= 10 ? Math.round(w) : w.toFixed(1)}g`;
-            }).join(', ') + ')';
+              return `${si.name}: ${w >= 10 ? Math.round(w) : w.toFixed(1)}g`;
+            }).join(', ') + ']';
           }
           bodyRows.push([
-            `↳ ${incName}${subTxt}`,
-            'Mix',
-            `${Math.round(vals.doughG)}g`,
-            `${Math.round(vals.incorpoG)}g`
+            { content: `↳ ${incName}${subTxt}`, styles: { fontStyle: 'bold', fillColor: [249, 249, 249] } },
+            { content: 'Mix', styles: { halign: 'right', fillColor: [249, 249, 249] } },
+            { content: `${Math.round(vals.doughG)} g`, styles: { halign: 'right', fillColor: [249, 249, 249] } },
+            { content: `${Math.round(vals.incorpoG)} g`, styles: { halign: 'right', fontStyle: 'bold', fillColor: [249, 249, 249] } }
           ]);
         });
 
+        const speedLabel = `${r.petrie.v1 || ''}${r.petrie.v2 && r.petrie.v2 !== '—' ? ' / ' + r.petrie.v2 : ''}`;
         docPdf.autoTable({
           startY,
           margin: { left: colX, right: 297 - (colX + colW) },
           tableWidth: colW,
           pageBreak: 'avoid',
           head: [[
-            { content: `${r.petrie.name.toUpperCase()} (${r.petrie.v1 || ''}${r.petrie.v2 && r.petrie.v2 !== '—' ? '/' + r.petrie.v2 : ''})`, colSpan: 2 },
-            { content: `${(r.doughTotalG / 1000).toFixed(2)}kg (${r.doughTotalG}g)`, colSpan: 2, styles: { halign: 'right' } }
+            { content: `${r.petrie.name.toUpperCase()}${speedLabel ? '  (' + speedLabel + ')' : ''}`, colSpan: 2 },
+            { content: `${(r.doughTotalG / 1000).toFixed(2)} kg  (${r.doughTotalG} g)`, colSpan: 2, styles: { halign: 'right' } }
           ]],
           body: bodyRows,
           theme: 'grid',
-          styles: { fontSize: 6.4, cellPadding: 0.78, textColor: [0, 0, 0], lineColor: [65, 65, 65], lineWidth: 0.16 },
-          headStyles: { fillColor: [224, 224, 224], textColor: [0, 0, 0], fontStyle: 'bold', fontSize: 6.8 },
+          styles: { fontSize: bodyFont, cellPadding: cellPad, textColor: [0, 0, 0], lineColor: [35, 35, 35], lineWidth: 0.22 },
+          headStyles: { fillColor: [212, 212, 212], textColor: [0, 0, 0], fontStyle: 'bold', fontSize: headFont, cellPadding: cellPad + 0.3 },
           columnStyles: {
-            0: { cellWidth: colW * 0.52 },
+            0: { cellWidth: colW * 0.50 },
             1: { cellWidth: colW * 0.12, halign: 'right', fontStyle: 'bold' },
-            2: { cellWidth: colW * 0.18, halign: 'right' },
-            3: { cellWidth: colW * 0.18, halign: 'right', fontStyle: 'bold' }
+            2: { cellWidth: colW * 0.19, halign: 'right' },
+            3: { cellWidth: colW * 0.19, halign: 'right', fontStyle: 'bold' }
           }
         });
-        return docPdf.lastAutoTable.finalY + 2;
+        return docPdf.lastAutoTable.finalY + gapMm;
       };
 
       dayIndicesArray.forEach((dayIdx) => {
@@ -4137,8 +4235,9 @@
 
         if (section === 'petries' || section === 'complet') {
           const pagesSpec = getThreePagesPetrieLayout(petrieResults);
-          const colXs = [7, 102, 197];
-          const colW = 93;
+          // Wider 5.5mm gutters between the 3 columns (total width 297mm: margins 7mm left/right => 283mm => 3 * 90.5mm + 2 * 5.75mm)
+          const colW = 90.5;
+          const colXs = [7, 7 + colW + 5.75, 7 + (colW + 5.75) * 2];
 
           pagesSpec.forEach((pSpec) => {
             if (!isFirstSheetInDoc) docPdf.addPage('a4', 'landscape');
@@ -4146,9 +4245,22 @@
 
             drawLandscapeHeader(dayTitle, pSpec.subtitle);
             pSpec.cols.forEach((colBlocks, cIdx) => {
-              let colY = 12.2;
+              // Estimate column row count to gently adapt density only if a single column has >18 rows (e.g. Brioche when hideZero=false)
+              let estRows = 0;
               colBlocks.forEach(bId => {
-                colY = renderBlockInPdfCol(bId, colXs[cIdx], colW, colY, petrieResults, levain, dayIdx);
+                if (bId === 'LEVAIN_BLOCK') estRows += 9;
+                else if (bId === 'VIENNOISERIES_BLOCK') estRows += 15;
+                else if (petrieResults[bId]) {
+                  const visLines = petrieResults[bId].lines.filter(l => !hideZero || l.totalUnits > 0).length;
+                  const incLines = Object.values(petrieResults[bId].incorpoBreakdown || {}).filter(v => !hideZero || v.doughG > 0).length;
+                  estRows += 4 + Math.ceil((petrieResults[bId].scaledIngredients?.length || 4) / 2) + visLines + incLines;
+                }
+              });
+              const colDensity = estRows > 22 ? 0.80 : (estRows > 17 ? 0.90 : 1.0);
+
+              let colY = 14;
+              colBlocks.forEach(bId => {
+                colY = renderBlockInPdfCol(bId, colXs[cIdx], colW, colY, petrieResults, levain, dayIdx, colDensity);
               });
             });
           });
@@ -4946,25 +5058,31 @@
       const { petrieResults } = computePetriesForDay(session.activeStore, session.activeWeek, dayIdx);
       const levain = computeLevainForTomorrow(session.activeStore, session.activeWeek, dayIdx);
 
-      // Helper to render one compact block inside the 3-page A4 Landscape grid
+      // Spacious, High-Legibility Block inside the 3-page A4 Landscape grid
       const renderCompactLandscapeBlock = (blockId) => {
         if (blockId === 'LEVAIN_BLOCK') {
+          const activeLev = levain.fullBreakdown.filter(b => !hideZero || b.weightG > 0);
           return `
-            <div class="petrie-box border-2 border-black p-2 bg-neutral-100">
-              <div class="flex justify-between items-center border-b border-black pb-0.5 mb-1 font-extrabold text-[10px] uppercase">
-                <span>⚠️ LEVAIN (PÉTRI ${levain.todayDayName.toUpperCase()} POUR ${levain.tomorrowDayName.toUpperCase()})</span>
+            <div class="petrie-box border-2 border-black p-2.5 bg-white">
+              <div class="petrie-header-bar">
+                <span>⚠️ LEVAIN (${levain.todayDayName.toUpperCase()} ➔ ${levain.tomorrowDayName.toUpperCase()})</span>
                 <span>${(levain.totalToProduceG / 1000).toFixed(2)} kg (${levain.totalToProduceG} g)</span>
               </div>
-              <div class="text-[9.5px] mb-1"><strong>8 min en 1ère</strong> • Farine BioBise : <strong>${levain.farineBioBiseG} g</strong> | Eau : <strong>${levain.eauG} g</strong> | Levain chef : <strong>${levain.levainChefG} g</strong></div>
-              <table class="w-full text-[9.5px]">
-                <thead><tr><th class="text-left">Besoin J+1 (${levain.tomorrowDayName})</th><th class="text-right">Levain (g)</th></tr></thead>
-                <tbody>
-                  ${levain.fullBreakdown.filter(b => !hideZero || b.weightG > 0).map(b => `
-                    <tr><td>${b.petrieName}</td><td class="text-right font-bold">${b.weightG}</td></tr>
-                  `).join('')}
-                  <tr class="font-bold bg-neutral-100"><td>Total net utilisé demain</td><td class="text-right">${levain.totalNeededNetG} g</td></tr>
-                </tbody>
-              </table>
+              <div class="text-xs font-semibold mb-1.5">
+                Pétrissage : <strong>8 min en 1ère</strong> • Besoin net demain : <strong>${levain.totalNeededNetG} g</strong>
+              </div>
+              <div class="ing-grid-2">
+                <div class="ing-grid-item"><span>Farine BioBise</span><strong>${levain.farineBioBiseG} g</strong></div>
+                <div class="ing-grid-item"><span>Eau</span><strong>${levain.eauG} g</strong></div>
+                <div class="ing-grid-item"><span>Levain chef</span><strong>${levain.levainChefG} g</strong></div>
+                <div class="ing-grid-item"><span>Total à produire</span><strong>${levain.totalToProduceG} g</strong></div>
+              </div>
+              <div class="text-[10.5px] font-extrabold uppercase mb-0.5">Détail pétries ${levain.tomorrowDayName} :</div>
+              <div class="ing-grid-2" style="background:#fff !important;">
+                ${activeLev.map(b => `
+                  <div class="ing-grid-item"><span>${b.petrieName}</span><strong>${b.weightG} g</strong></div>
+                `).join('')}
+              </div>
             </div>
           `;
         }
@@ -4972,19 +5090,19 @@
         if (blockId === 'VIENNOISERIES_BLOCK') {
           const viennProds = appState.products.filter(p => p.active !== false && p.category === 'viennoiserie' && !p.petrieId);
           return `
-            <div class="petrie-box border border-black p-2 bg-white">
-              <div class="flex justify-between font-extrabold text-[10px] border-b border-black pb-0.5 mb-1 bg-neutral-100 px-1 uppercase">
+            <div class="petrie-box border-2 border-black p-2.5 bg-white">
+              <div class="petrie-header-bar">
                 <span>VIENNOISERIES DU JOUR</span>
                 <span>Plaques & Pièces</span>
               </div>
-              <table class="w-full text-[9.5px]">
-                <thead><tr><th class="text-left">Viennoiserie</th><th class="text-center">Saisie</th><th class="text-right">Pièces</th></tr></thead>
+              <table class="w-full text-xs">
+                <thead><tr><th class="text-left">Viennoiserie</th><th class="text-center">Plaques</th><th class="text-right">Pièces</th></tr></thead>
                 <tbody>
                   ${viennProds.map(p => {
                     const raw = appState.forecasts[session.activeStore][session.activeWeek][p.id]?.[dayIdx] ?? 0;
                     const units = parseQtyInput(raw, p.perPlaque || 12);
                     if (hideZero && units === 0) return '';
-                    return `<tr><td>${p.name}</td><td class="text-center font-bold">${raw}</td><td class="text-right font-bold">${units}</td></tr>`;
+                    return `<tr><td class="font-semibold">${p.name}</td><td class="text-center font-extrabold">${raw}</td><td class="text-right font-extrabold">${units}</td></tr>`;
                   }).join('')}
                 </tbody>
               </table>
@@ -4996,54 +5114,57 @@
         if (!r) return '';
         if (hideZero && r.doughTotalG === 0 && r.incorpoTotalG === 0) return '';
         const incEntries = Object.entries(r.incorpoBreakdown || {}).filter(([, vals]) => !hideZero || vals.doughG > 0 || vals.incorpoG > 0);
+        const speedTxt = `${r.petrie.v1 || ''}${r.petrie.v2 && r.petrie.v2 !== '—' ? ` • 2ème : ${r.petrie.v2}` : ''}`;
 
         return `
-          <div class="petrie-box border border-black p-1.5 bg-white">
-            <div class="flex justify-between font-extrabold text-[10px] border-b border-black pb-0.5 mb-0.5 bg-neutral-100 px-1">
+          <div class="petrie-box border-2 border-black p-2.5 bg-white">
+            <div class="petrie-header-bar">
               <span>${r.petrie.name.toUpperCase()}</span>
-              <span>${r.doughTotalG} g (${(r.doughTotalG / 1000).toFixed(2)} kg)${r.incorpoTotalG > 0 ? ` + ${r.incorpoTotalG}g inc.` : ''}</span>
+              <span>${(r.doughTotalG / 1000).toFixed(2)} kg (${r.doughTotalG} g)${r.incorpoTotalG > 0 ? ` + ${r.incorpoTotalG}g inc.` : ''}</span>
             </div>
-            <div class="text-[9px] italic mb-1 px-0.5">${r.petrie.v1 || ''}${r.petrie.v2 && r.petrie.v2 !== '—' ? ` / 2ème: ${r.petrie.v2}` : ''}</div>
-            <table class="w-full text-[9.5px] mb-1">
-              <thead><tr><th class="text-left">Base Recette</th><th class="text-right">g</th><th class="text-right">kg</th></tr></thead>
+            ${speedTxt ? `<div class="text-[10.5px] font-semibold italic mb-1.5">Pétrissage : ${speedTxt}</div>` : ''}
+            <div class="ing-grid-2">
+              ${r.scaledIngredients.map(i => `
+                <div class="ing-grid-item">
+                  <span>${i.name}</span>
+                  <strong>${i.weightG} g</strong>
+                </div>
+              `).join('')}
+            </div>
+            <table class="w-full text-xs mb-1">
+              <thead><tr><th class="text-left">Demandé</th><th class="text-right">Qté</th><th class="text-right">Pâte</th><th class="text-right">Incorpo</th></tr></thead>
               <tbody>
-                ${r.scaledIngredients.map(i => `<tr><td>${i.name}</td><td class="text-right font-bold">${i.weightG}</td><td class="text-right">${(i.weightG / 1000).toFixed(2)}</td></tr>`).join('')}
-              </tbody>
-            </table>
-            <table class="w-full text-[9.5px] mb-0.5">
-              <thead><tr><th class="text-left">Demandé</th><th class="text-right">Qté</th><th class="text-right">Pâte</th><th class="text-right">Inc.</th></tr></thead>
-              <tbody>
-                ${r.ciabattaInjectedG ? `<tr><td>Base Ciabatta (auto)</td><td class="text-right">-</td><td class="text-right font-semibold">${r.ciabattaInjectedG}</td><td class="text-right">-</td></tr>` : ''}
-                ${r.petrie.id === 'biobise' && r.baseSpeciauxDoughG > 0 ? `<tr class="font-bold bg-neutral-100"><td colspan="2">Base spéciaux (noix/olive/figue/sportif)</td><td class="text-right">${Math.round(r.baseSpeciauxDoughG)}</td><td class="text-right">${r.incorpoTotalG}</td></tr>` : ''}
+                ${r.ciabattaInjectedG ? `<tr><td class="font-semibold">Base Ciabatta (auto)</td><td class="text-right">—</td><td class="text-right font-bold">${r.ciabattaInjectedG} g</td><td class="text-right">—</td></tr>` : ''}
+                ${r.petrie.id === 'biobise' && r.baseSpeciauxDoughG > 0 ? `<tr class="font-bold bg-neutral-100"><td colspan="2">Sous-total Base spéciaux</td><td class="text-right">${Math.round(r.baseSpeciauxDoughG)} g</td><td class="text-right">${r.incorpoTotalG} g</td></tr>` : ''}
                 ${r.lines.filter(l => !hideZero || l.totalUnits > 0).map(l => `
                   <tr>
-                    <td>${l.product.name}${l.qtyTraiteur > 0 ? ` (${l.qtyBoutique}+${l.qtyTraiteur}s)` : ''}</td>
-                    <td class="text-right font-bold">${l.totalUnits}</td>
-                    <td class="text-right">${l.doughG}</td>
-                    <td class="text-right font-semibold">${l.incorpoG > 0 ? l.incorpoG : '-'}</td>
+                    <td class="font-semibold">${l.product.name}${l.qtyTraiteur > 0 ? ` <strong>(${l.qtyBoutique}+${l.qtyTraiteur}s)</strong>` : ''}</td>
+                    <td class="text-right font-extrabold">${l.totalUnits}</td>
+                    <td class="text-right">${l.doughG} g</td>
+                    <td class="text-right font-bold">${l.incorpoG > 0 ? `+${l.incorpoG} g` : '—'}</td>
                   </tr>
                 `).join('')}
               </tbody>
             </table>
             ${incEntries.length > 0 ? `
-              <table class="w-full text-[9px]">
+              <table class="w-full text-[11px] mt-1">
                 <thead><tr><th class="text-left">Mélanges Incorpos</th><th class="text-right">Pâte</th><th class="text-right">Incorpo</th><th class="text-right">Cru</th></tr></thead>
                 <tbody>
                   ${incEntries.map(([incName, vals]) => {
                     const subRec = vals.subRecipeId ? appState.subRecipes?.[vals.subRecipeId] : null;
                     const subTot = subRec ? (subRec.ingredients.reduce((s, i) => s + (Number(i.refG) || 0), 0) || 4792) : 0;
                     const subDetail = (subRec && vals.incorpoG > 0)
-                      ? `<div class="text-[8.5px] font-normal italic">` + subRec.ingredients.map(si => {
+                      ? `<div class="text-[10px] font-normal italic">` + subRec.ingredients.map(si => {
                           const w = (vals.incorpoG * (Number(si.refG) || 0)) / subTot;
-                          return `${si.name}: ${w >= 10 ? Math.round(w) : w.toFixed(1)}g`;
+                          return `${si.name}: <strong>${w >= 10 ? Math.round(w) : w.toFixed(1)}g</strong>`;
                         }).join(' | ') + `</div>`
                       : '';
                     return `
                       <tr>
-                        <td class="font-semibold">${incName}${subDetail}</td>
-                        <td class="text-right">${Math.round(vals.doughG)}</td>
-                        <td class="text-right font-bold">${Math.round(vals.incorpoG)}</td>
-                        <td class="text-right font-bold">${Math.round(vals.doughG + vals.incorpoG)}</td>
+                        <td class="font-bold">${incName}${subDetail}</td>
+                        <td class="text-right">${Math.round(vals.doughG)} g</td>
+                        <td class="text-right font-extrabold">${Math.round(vals.incorpoG)} g</td>
+                        <td class="text-right font-bold">${Math.round(vals.doughG + vals.incorpoG)} g</td>
                       </tr>
                     `;
                   }).join('')}
@@ -5061,27 +5182,29 @@
         const pagesLayout = getThreePagesPetrieLayout(petrieResults);
         pagesLayout.forEach((pSpec) => {
           const colsHtml = pSpec.cols.map(colBlocks =>
-            `<div class="petrie-col space-y-2">${colBlocks.map(bId => renderCompactLandscapeBlock(bId)).join('')}</div>`
+            `<div class="petrie-col space-y-3.5">${colBlocks.map(bId => renderCompactLandscapeBlock(bId)).join('')}</div>`
           ).join('');
 
           const pageHeader = `
-            <div class="flex items-center justify-between border-b-2 border-black pb-1 mb-1.5">
-              <div class="font-extrabold text-xs uppercase">PÉTRIES JOURNALIÈRES CHEZ JULES — ${store.name.toUpperCase()} • ${dayTitle}</div>
-              <div class="text-[10px] font-bold">${pSpec.subtitle}</div>
+            <div class="flex items-center justify-between border-b-2 border-black pb-1.5 mb-2.5">
+              <div class="font-extrabold text-sm uppercase tracking-tight">PÉTRIES JOURNALIÈRES CHEZ JULES — ${store.name.toUpperCase()} • ${dayTitle}</div>
+              <div class="text-xs font-extrabold">${pSpec.subtitle}</div>
             </div>
           `;
 
           screenHtml += `
-            <div class="screen-page-card bg-white rounded-xl border border-slate-300 shadow-sm p-4 mb-5 text-black font-sans">
+            <div class="screen-page-card bg-white rounded-2xl border-2 border-slate-300 shadow-sm p-5 mb-6 text-black font-sans">
               ${pageHeader}
-              <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 items-start">${colsHtml}</div>
+              <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">${colsHtml}</div>
             </div>
           `;
 
           printRawHtml += `
             <div class="landscape-page text-black font-sans">
-              ${pageHeader}
-              <div class="landscape-cols-3">${colsHtml}</div>
+              <div class="landscape-page-inner">
+                ${pageHeader}
+                <div class="landscape-cols-3">${colsHtml}</div>
+              </div>
             </div>
           `;
         });
@@ -5676,264 +5799,185 @@
           widgetEl.classList.add('hidden');
         }
       }
-    }
 
-    function renderJulvisRoleInterface() {
-      const badge = document.getElementById('julvisModeBadge');
-      const ctxLabel = document.getElementById('julvisContextLabel');
-      const headerBar = document.getElementById('julvisHeaderBar');
-      const iconBox = document.getElementById('julvisHeaderIconBox');
-      const chips = document.getElementById('julvisQuickChips');
-      const input = document.getElementById('julvisUserInput');
-      const sendBtn = document.getElementById('julvisSendBtn');
-
-      updateJulvisUndoBtn();
-
-      if (session.role === 'admin') {
-        badge.textContent = 'ARCHITECTE OMEGA • ACCÈS TOTAL';
-        badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-300 border border-amber-400/40 font-extrabold';
-        ctxLabel.textContent = 'Contrôle intégral du site, design, recettes, prix & 9 boutiques';
-        headerBar.className = 'p-4 bg-gradient-to-r from-amber-950 via-slate-900 to-julvis-dark border-b border-amber-500/30 flex items-center justify-between gap-2';
-        iconBox.className = 'w-10 h-10 rounded-2xl bg-amber-500/20 border border-amber-400/60 flex items-center justify-center text-amber-300';
-        sendBtn.className = 'p-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition shrink-0';
-        input.placeholder = "Ordre Admin (ex: 'Passe le site en mode sombre', 'Mets les pétries sur 3 colonnes', 'Crée un onglet Bûches', 'Augmente les viennoiseries de 5%')...";
-
-        chips.innerHTML = `
-          <button onclick="prefillJulvisInput('Passe le site en mode sombre ou change le style visuel en ')" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/30 whitespace-nowrap font-semibold">
-            🎨 Design & Mise en page
-          </button>
-          <button onclick="prefillJulvisInput('Modifie la recette / ingrédient : ')" class="px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 whitespace-nowrap font-semibold">
-            🧪 Recettes & FT Pétries
-          </button>
-          <button onclick="prefillJulvisInput('Crée un nouveau produit ou onglet : ')" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 whitespace-nowrap font-semibold">
-            ➕ Catalogue & Prix
-          </button>
-          <button onclick="openJulvisWithPrompt('Fais-moi un audit complet des 9 boutiques sur la semaine (écarts Objectifs TBB, CA réalisés manquants et alertes casse).')" class="px-2.5 py-1 rounded-lg bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 border border-purple-400/30 whitespace-nowrap font-semibold">
-            📊 Audit Réseau 9 Magasins
-          </button>
-          <button onclick="openJulvisMpRangeHelper()" class="px-2.5 py-1 rounded-lg bg-wheat-500/20 hover:bg-wheat-500/30 text-wheat-300 border border-wheat-400/30 whitespace-nowrap font-semibold">
-            📦 Commandes MP Réseau
-          </button>
-        `;
-      } else {
-        const stName = appState.stores[session.activeStore]?.name || 'Boutique';
-        badge.textContent = `COMPAGNON 360° • ${stName.toUpperCase()}`;
-        badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 font-bold';
-        ctxLabel.textContent = 'Aide prévisions, fournil, T° eau, sandwichs, commandes & CA';
-        headerBar.className = 'p-4 bg-gradient-to-r from-slate-900 via-julvis-dark to-slate-900 border-b border-slate-800 flex items-center justify-between gap-2';
-        iconBox.className = 'w-10 h-10 rounded-2xl bg-sky-500/15 border border-sky-400/50 flex items-center justify-center text-sky-400';
-        sendBtn.className = 'p-3 rounded-2xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold transition shrink-0';
-        input.placeholder = `Demandez tout pour ${stName} (ex: 'Mets 450 traditions samedi', 'Calcule T° eau Tradition si fournil 22° et farine 20°', 'Commandes du 05/12 au 15/12')...`;
-
-        chips.innerHTML = `
-          <button onclick="openJulvisWithPrompt('Analyse nos prévisions de la semaine par rapport à nos objectifs TBB et propose les ajustements idéaux jour par jour.')" class="px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 whitespace-nowrap font-semibold">
-            🎯 Calibrer Objectif CA
-          </button>
-          <button onclick="prefillJulvisInput('Mets dans mes prévisions : ')" class="px-2.5 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-200 border border-indigo-400/30 whitespace-nowrap font-semibold">
-            ✍️ Dicter mes quantités
-          </button>
-          <button onclick="prefillJulvisInput('Aide Fournil / Calcule la température d\\'eau de coulage : il fait 22°C au fournil et la farine est à 19°C pour toutes mes pétries')" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 whitespace-nowrap font-semibold">
-            🌡️ T° Eau & Aide Fournil
-          </button>
-          <button onclick="openJulvisMpRangeHelper()" class="px-2.5 py-1 rounded-lg bg-wheat-500/20 hover:bg-wheat-500/30 text-wheat-300 border border-wheat-400/30 whitespace-nowrap font-semibold">
-            📦 Commandes MP (Du…Au)
-          </button>
-          <button onclick="promptAddStoreMemoryRule()" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 whitespace-nowrap font-semibold">
-            🧠 Mémoriser une habitude
-          </button>
-        `;
+      // Persistent DOM text overrides applied by Admin Julvis
+      if (t.textOverrides && typeof t.textOverrides === 'object') {
+        Object.entries(t.textOverrides).forEach(([fromTxt, toTxt]) => {
+          if (!fromTxt || !toTxt) return;
+          document.querySelectorAll('h1, h2, h3, button span, label, th').forEach(el => {
+            if (el.children.length === 0 && el.textContent.trim() === fromTxt.trim()) {
+              el.textContent = toTxt;
+            }
+          });
+        });
       }
     }
 
-    window.prefillJulvisInput = function(txt) {
-      const drawer = document.getElementById('julvisDrawer');
-      drawer.classList.remove('translate-x-[115%]');
-      const inp = document.getElementById('julvisUserInput');
-      inp.value = txt;
-      inp.focus();
-    };
-
-    window.toggleJulvisDrawer = function() {
-      const drawer = document.getElementById('julvisDrawer');
-      drawer.classList.toggle('translate-x-[115%]');
-    };
-
-    window.openJulvisWithPrompt = function(promptText) {
-      const drawer = document.getElementById('julvisDrawer');
-      drawer.classList.remove('translate-x-[115%]');
-      document.getElementById('julvisUserInput').value = promptText;
-      window.sendJulvisMessage();
-    };
-
-    function renderJulvisMemorySummary() {
-      const rules = appState.julvisMemory[session.activeStore] || [];
-      const stName = appState.stores[session.activeStore]?.name || '';
-      document.getElementById('julvisMemoryCountLabel').innerHTML =
-        `<i class="ph-fill ph-brain text-sky-400 mr-1"></i> Mémoire ${stName} : ${rules.length} règle(s) active(s)`;
-
-      const viewer = document.getElementById('julvisMemoryViewer');
-      viewer.innerHTML = rules.length === 0
-        ? `<div class="text-slate-400 italic">Aucune consigne spécifique mémorisée pour ${stName}.</div>`
-        : rules.map((r, i) => `
-          <div class="flex items-center justify-between gap-2 bg-slate-800 px-2.5 py-1.5 rounded-lg">
-            <span>• ${r}</span>
-            <button onclick="deleteMemoryRule(${i})" class="text-red-400 hover:text-red-300"><i class="ph-bold ph-trash"></i></button>
-          </div>
-        `).join('');
-    }
-
-    window.toggleMemoryViewer = function() {
-      document.getElementById('julvisMemoryViewer').classList.toggle('hidden');
-    };
-
-    window.deleteMemoryRule = function(idx) {
-      appState.julvisMemory[session.activeStore].splice(idx, 1);
-      persistState('Suppression règle mémoire Julvis');
-      renderJulvisMemorySummary();
-    };
-
-    window.promptAddStoreMemoryRule = function() {
-      const modal = document.getElementById('customModal');
-      document.getElementById('customModalTitle').textContent = `Enseigner une habitude à Julvis (${appState.stores[session.activeStore].name})`;
-      document.getElementById('customModalDesc').textContent = 'Exemple : "Max 12 plaques de croissants au fournil" ou "Commande fixe de 20 Traditions le mardi matin".';
-      const inp = document.getElementById('customModalInput');
-      inp.value = '';
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-
-      document.getElementById('customModalConfirmBtn').onclick = () => {
-        const val = inp.value.trim();
-        if (val) {
-          if (!appState.julvisMemory[session.activeStore]) appState.julvisMemory[session.activeStore] = [];
-          appState.julvisMemory[session.activeStore].push(val);
-          persistState(`Nouvelle règle apprise par Julvis : "${val}"`);
-          renderJulvisMemorySummary();
-          appendJulvisBubble('julvis', `Bien reçu ! J'ai mémorisé pour **${appState.stores[session.activeStore].name}** : *"${val}"*. J'en tiendrai compte dans toutes mes prochaines recommandations.`);
+    // Robust JSON extractor + Exponential Backoff for Gemini 3 Flash Preview
+    function safeParseGeminiJson(rawText) {
+      if (!rawText) return null;
+      const cleaned = String(rawText)
+        .replace(/^```(?:json)?\s*/i, '')
+        .replace(/\s*```$/i, '')
+        .trim();
+      try {
+        return JSON.parse(cleaned);
+      } catch (e) {
+        const firstBrace = cleaned.indexOf('{');
+        const lastBrace = cleaned.lastIndexOf('}');
+        if (firstBrace !== -1 && lastBrace > firstBrace) {
+          try {
+            return JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+          } catch (e2) {
+            return null;
+          }
         }
-        closeCustomModal();
-      };
-    };
-
-    window.closeCustomModal = function() {
-      const modal = document.getElementById('customModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    };
-
-    function initJulvisWelcome() {
-      const feed = document.getElementById('julvisChatFeed');
-      const st = appState.stores[session.activeStore];
-      feed.innerHTML = '';
-
-      if (session.role === 'admin') {
-        appendJulvisBubble(
-          'julvis',
-          `👑 **Mode ARCHITECTE OMEGA activé pour Aurélien.**\n\n` +
-          `J'ai un accès en écriture totale sur l'intégralité de l'application (synchronisée en direct sur les 9 boutiques) :\n` +
-          `• **Design & Mise en page** : *"Passe le site en mode sombre"*, *"Mets les pétries sur 3 colonnes"*, *"Change la couleur principale en #0f766e"*, *"Ajoute un encart d'information en haut du site"*.\n` +
-          `• **Catalogue, Recettes & FT** : *"Renomme Farine Louis XIV en Farine Tradition CRC partout"*, *"Ajoute le produit Galette Frangipane 6p à 22€ dans un nouvel onglet Épiphanie"*, *"Augmente toutes les viennoiseries de 3%"*.\n` +
-          `• **Pilotage Réseau & Commandes MP** : *"Audit des écarts CA des 9 magasins"*, *"Matières premières du 01/12 au 31/12 pour toutes les boutiques"*.\n` +
-          `• *Sécurité* : chaque modification système peut être annulée en 1 clic via le bouton **Annuler** en haut.`
-        );
-      } else {
-        appendJulvisBubble(
-          'julvis',
-          `👋 Bonjour l'équipe **${st.name}** ! Je suis **JULVIS Compagnon 360°**, votre assistant dédié en boutique et au fournil.\n\n` +
-          `Vous pouvez tout me demander au quotidien :\n` +
-          `• **Dicter vos prévisions** : *"Mets 440 traditions et 12pl de croissants samedi"* ou *"Calibre ma semaine sur l'objectif CA"*.\n` +
-          `• **Aide Fournil & Recettes** : *"Quelle température d'eau s'il fait 23°C au fournil et farine à 20°C ?"*, *"Combien de levain pétrir ce soir ?"*, *"Rappelle-moi le pétrissage de la Brioche"*.\n` +
-          `• **Commandes & Gestion** : *"Matières premières du 07/12 au 20/12"*, *"Enregistre 3480€ de CA réalisé hier"*, *"Télécharge le PDF des pétries de demain"*.`
-        );
+        return null;
       }
     }
 
-    function appendJulvisBubble(sender, markdownText, actionBtnHtml = '') {
-      const feed = document.getElementById('julvisChatFeed');
-      const div = document.createElement('div');
-      const formatted = String(markdownText)
-        .replace(/\*\*(.*?)\*\*/g, '<strong class="text-white">$1</strong>')
-        .replace(/\*(.*?)\*/g, '<em class="text-sky-200">$1</em>')
-        .replace(/\n/g, '<br/>');
+    async function callGeminiStructuredWithRetry(userText, systemPromptText, apiKey = '') {
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+      const payload = {
+        contents: [{ role: 'user', parts: [{ text: userText }] }],
+        systemInstruction: { parts: [{ text: systemPromptText }] },
+        generationConfig: {
+          responseMimeType: 'application/json',
+          temperature: 0.2
+        }
+      };
 
-      if (sender === 'user') {
-        div.className = session.role === 'admin'
-          ? 'ml-8 p-3 rounded-2xl rounded-tr-sm bg-amber-600 text-white font-medium'
-          : 'ml-8 p-3 rounded-2xl rounded-tr-sm bg-sky-600 text-white font-medium';
-        div.innerHTML = formatted;
-      } else {
-        const borderCls = session.role === 'admin' ? 'border-amber-500/35' : 'border-slate-700';
-        const tagCls = session.role === 'admin' ? 'text-amber-400' : 'text-sky-400';
-        const tagText = session.role === 'admin' ? 'JULVIS ARCHITECTE OMEGA' : `JULVIS COMPAGNON • ${appState.stores[session.activeStore]?.name || ''}`;
-        div.className = `mr-4 p-3.5 rounded-2xl rounded-tl-sm bg-slate-800/95 border ${borderCls} text-slate-200 space-y-2`;
-        div.innerHTML = `<div class="text-[10px] font-bold uppercase ${tagCls}">${tagText}</div><div>${formatted}</div>${actionBtnHtml}`;
+      const delays = [800, 1600, 3200];
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const resp = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (resp.ok) {
+            const result = await resp.json();
+            const txt = result?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            const parsed = safeParseGeminiJson(txt);
+            if (parsed) return parsed;
+          }
+        } catch (e) {}
+        if (attempt < delays.length) {
+          await new Promise(res => setTimeout(res, delays[attempt]));
+        }
       }
-      feed.appendChild(div);
-      feed.scrollTop = feed.scrollHeight;
+      return null;
     }
 
     // -------------------------------------------------------------------------
     // A. UNIVERSAL ADMIN OPERATIONS EXECUTOR (FULL SITE MUTATION ENGINE)
     // -------------------------------------------------------------------------
+    function normalizeTextSearch(str) {
+      return String(str || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+    }
+
+    function findBestProductMatch(query) {
+      const q = normalizeTextSearch(query);
+      if (!q) return null;
+      return (
+        appState.products.find(x => normalizeTextSearch(x.id) === q || normalizeTextSearch(x.name) === q) ||
+        appState.products.find(x => normalizeTextSearch(x.name).includes(q) || q.includes(normalizeTextSearch(x.name)))
+      );
+    }
+
+    function findBestPetrieMatch(query) {
+      const q = normalizeTextSearch(query);
+      if (!q) return null;
+      return (
+        Object.values(appState.petries).find(x => normalizeTextSearch(x.id) === q || normalizeTextSearch(x.name) === q) ||
+        Object.values(appState.petries).find(x => normalizeTextSearch(x.name).includes(q) || q.includes(normalizeTextSearch(x.id)))
+      );
+    }
+
     function executeJulvisAdminOperations(operations = []) {
       if (session.role !== 'admin' || !Array.isArray(operations) || operations.length === 0) return [];
-      pushJulvisUndoSnapshot(operations.map(o => o.op).join(', '));
+      pushJulvisUndoSnapshot(operations.map(o => o.op || o.action).join(', '));
       const appliedLogs = [];
 
       operations.forEach(item => {
-        const op = String(item.op || '').toUpperCase();
-        const p = item.params || {};
+        const op = String(item.op || item.action || item.type || '').toUpperCase();
+        const p = item.params || item.data || item;
 
-        if (op === 'SET_UI_THEME') {
+        if (op === 'SET_UI_THEME' || op === 'UPDATE_STYLE' || op === 'SET_PRINT_STYLE') {
           if (!appState.uiTheme) appState.uiTheme = {};
           if (p.darkMode !== undefined) appState.uiTheme.darkMode = Boolean(p.darkMode);
           if (p.accentColor !== undefined) appState.uiTheme.accentColor = String(p.accentColor);
           if (p.fontScalePct !== undefined) appState.uiTheme.fontScalePct = Number(p.fontScalePct) || 100;
           if (p.petrieGridCols !== undefined) appState.uiTheme.petrieGridCols = Number(p.petrieGridCols) || 2;
+          if (p.printFontScalePct !== undefined) appState.uiTheme.printFontScalePct = Number(p.printFontScalePct) || 100;
+          if (p.printGapMm !== undefined) appState.uiTheme.printGapMm = Number(p.printGapMm) || 5.5;
           if (p.appBrandTitle !== undefined) appState.uiTheme.appBrandTitle = String(p.appBrandTitle);
-          if (p.customCss !== undefined) appState.uiTheme.customCss = String(p.customCss);
+          if (p.customCss !== undefined) {
+            appState.uiTheme.customCss = p.appendCss
+              ? `${appState.uiTheme.customCss || ''}\n${p.customCss}`
+              : String(p.customCss);
+          }
           if (p.customTopHtml !== undefined) appState.uiTheme.customTopHtml = String(p.customTopHtml);
-          appliedLogs.push('Mise à jour du design / mise en page du site');
+          appliedLogs.push('Mise à jour de la présentation / mise en page / impression');
+        }
+        else if (op === 'REPLACE_UI_TEXT' || op === 'DOM_TEXT_REPLACE') {
+          if (!appState.uiTheme.textOverrides) appState.uiTheme.textOverrides = {};
+          if (p.fromText && p.toText) {
+            appState.uiTheme.textOverrides[p.fromText] = p.toText;
+            appliedLogs.push(`Texte modifié : "${p.fromText}" → "${p.toText}"`);
+          }
         }
         else if (op === 'RESET_UI_THEME') {
-          appState.uiTheme = { appBrandTitle: 'Chez Jules', darkMode: false, accentColor: '', fontScalePct: 100, petrieGridCols: 2, customCss: '', customTopHtml: '' };
+          appState.uiTheme = { appBrandTitle: 'Chez Jules', darkMode: false, accentColor: '', fontScalePct: 100, petrieGridCols: 2, printFontScalePct: 100, printGapMm: 5.5, textOverrides: {}, customCss: '', customTopHtml: '' };
           appliedLogs.push('Réinitialisation du thème visuel d\'origine');
         }
         else if (op === 'SET_NETWORK_BANNER') {
           appState.config.networkBanner = String(p.text ?? '');
-          appliedLogs.push(`Bandeau réseau mis à jour`);
+          appliedLogs.push(`Bandeau d'annonce réseau mis à jour`);
         }
         else if (op === 'ADD_CATEGORY') {
           if (p.name) {
-            const id = (p.id || p.name).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '_') + '_' + Date.now().toString().slice(-2);
+            const id = normalizeTextSearch(p.id || p.name).replace(/[^a-z0-9]/g, '_') + '_' + Date.now().toString().slice(-2);
             appState.categories.push({ id, name: p.name, icon: p.icon || 'ph-star' });
             appliedLogs.push(`Création de l'onglet "${p.name}"`);
           }
         }
+        else if (op === 'RENAME_CATEGORY') {
+          const q = normalizeTextSearch(p.idOrName);
+          const cat = appState.categories.find(c => normalizeTextSearch(c.id) === q || normalizeTextSearch(c.name).includes(q));
+          if (cat && p.newName) {
+            const old = cat.name;
+            cat.name = p.newName;
+            appliedLogs.push(`Onglet "${old}" renommé en "${p.newName}"`);
+          }
+        }
         else if (op === 'DELETE_CATEGORY') {
-          const target = String(p.idOrName || '').toLowerCase();
+          const target = normalizeTextSearch(p.idOrName);
           const before = appState.categories.length;
-          appState.categories = appState.categories.filter(c => c.id.toLowerCase() !== target && !c.name.toLowerCase().includes(target));
+          appState.categories = appState.categories.filter(c => normalizeTextSearch(c.id) !== target && !normalizeTextSearch(c.name).includes(target));
           if (appState.categories.length < before) appliedLogs.push(`Suppression onglet "${p.idOrName}"`);
         }
         else if (op === 'ADD_PRODUCT') {
           if (p.name) {
             const id = 'prod_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
             let catId = p.category || 'boulangerie';
-            const matchedCat = appState.categories.find(c => c.id === catId || c.name.toLowerCase().includes(String(catId).toLowerCase()));
+            const matchedCat = appState.categories.find(c => c.id === catId || normalizeTextSearch(c.name).includes(normalizeTextSearch(catId)));
             if (matchedCat) catId = matchedCat.id;
+            const matchedPet = p.petrieId ? findBestPetrieMatch(p.petrieId) : null;
             let breadLink = null;
             if (p.targetBreadIdOrName) {
-              const bProd = appState.products.find(x => x.id === p.targetBreadIdOrName || x.name.toLowerCase().includes(String(p.targetBreadIdOrName).toLowerCase()));
+              const bProd = findBestProductMatch(p.targetBreadIdOrName);
               if (bProd) {
                 const r = Number(p.breadRatio) || 1;
                 breadLink = { targetProductId: bProd.id, ratio: r, roundUp: true, label: `${r} × ${bProd.name}` };
               }
             }
-            appState.products.push({
+            const defaultQty = Number(p.defaultDailyQty) || 0;
+            const newProd = {
               id,
               name: p.name,
               category: catId,
-              petrieId: p.petrieId || null,
+              petrieId: matchedPet ? matchedPet.id : (p.petrieId || null),
               doughG: Number(p.doughG) || 0,
               incorpoG: Number(p.incorpoG) || 0,
               incorpoName: p.incorpoName || '',
@@ -5941,47 +5985,78 @@
               priceTTC: Number(p.priceTTC) || 2.0,
               active: p.active !== false,
               breadLink,
-              defaultWeek: [0, 0, 0, 0, 0, 0, 0]
-            });
-            appliedLogs.push(`Nouveau produit créé : "${p.name}" (${Number(p.priceTTC || 2).toFixed(2)}€)`);
+              defaultWeek: [defaultQty, defaultQty, defaultQty, defaultQty, defaultQty, defaultQty, defaultQty]
+            };
+            appState.products.push(newProd);
+            if (defaultQty > 0) {
+              Object.keys(appState.stores).forEach(stId => {
+                Object.keys(WEEKS_CALENDAR).forEach(wk => {
+                  ensureStoreForecastExists(stId, wk);
+                  appState.forecasts[stId][wk][id] = [defaultQty, defaultQty, defaultQty, defaultQty, defaultQty, defaultQty, defaultQty];
+                });
+              });
+            }
+            appliedLogs.push(`Nouveau produit créé : "${p.name}" (${Number(newProd.priceTTC).toFixed(2)}€)`);
           }
         }
         else if (op === 'UPDATE_PRODUCT') {
-          const q = String(p.productIdOrName || '').toLowerCase();
-          const prod = appState.products.find(x => x.id.toLowerCase() === q || x.name.toLowerCase().includes(q));
+          const prod = findBestProductMatch(p.productIdOrName || p.id || p.target);
           if (prod) {
-            if (p.name !== undefined) prod.name = p.name;
+            if (p.newName !== undefined || (p.name !== undefined && p.productIdOrName)) prod.name = p.newName || p.name;
             if (p.priceTTC !== undefined) prod.priceTTC = Number(p.priceTTC);
             if (p.doughG !== undefined) prod.doughG = Number(p.doughG);
             if (p.incorpoG !== undefined) prod.incorpoG = Number(p.incorpoG);
             if (p.incorpoName !== undefined) prod.incorpoName = String(p.incorpoName);
             if (p.active !== undefined) prod.active = Boolean(p.active);
-            if (p.category !== undefined) prod.category = p.category;
-            if (p.petrieId !== undefined) prod.petrieId = p.petrieId || null;
+            if (p.category !== undefined) {
+              const mc = appState.categories.find(c => c.id === p.category || normalizeTextSearch(c.name).includes(normalizeTextSearch(p.category)));
+              prod.category = mc ? mc.id : p.category;
+            }
+            if (p.petrieId !== undefined) {
+              const mp = p.petrieId ? findBestPetrieMatch(p.petrieId) : null;
+              prod.petrieId = mp ? mp.id : (p.petrieId || null);
+            }
             if (p.perPlaque !== undefined) prod.perPlaque = Number(p.perPlaque);
-            appliedLogs.push(`Produit "${prod.name}" modifié`);
+            if (p.targetBreadIdOrName !== undefined) {
+              if (!p.targetBreadIdOrName) prod.breadLink = null;
+              else {
+                const bp = findBestProductMatch(p.targetBreadIdOrName);
+                if (bp) {
+                  const r = Number(p.breadRatio) || 1;
+                  prod.breadLink = { targetProductId: bp.id, ratio: r, roundUp: true, label: p.breadLabel || `${r} × ${bp.name}` };
+                }
+              }
+            }
+            appliedLogs.push(`Produit "${prod.name}" mis à jour`);
+          }
+        }
+        else if (op === 'DELETE_PRODUCT') {
+          const prod = findBestProductMatch(p.productIdOrName || p.name);
+          if (prod) {
+            appState.products = appState.products.filter(x => x.id !== prod.id);
+            appliedLogs.push(`Produit "${prod.name}" supprimé`);
           }
         }
         else if (op === 'BULK_PRICE_PERCENT') {
           const pct = Number(p.percent) || 0;
-          const catFilter = p.category ? String(p.category).toLowerCase() : null;
+          const catFilter = p.category ? normalizeTextSearch(p.category) : null;
           let count = 0;
           appState.products.forEach(prod => {
-            if (!catFilter || prod.category.toLowerCase().includes(catFilter)) {
-              prod.priceTTC = Math.round(prod.priceTTC * (1 + pct / 100) * 20) / 20; // Round to nearest 0.05€
+            if (!catFilter || normalizeTextSearch(prod.category).includes(catFilter)) {
+              prod.priceTTC = Math.round(prod.priceTTC * (1 + pct / 100) * 20) / 20;
               count++;
             }
           });
           appliedLogs.push(`Ajustement tarifaire de ${pct >= 0 ? '+' : ''}${pct}% appliqué sur ${count} produits`);
         }
         else if (op === 'RENAME_INGREDIENT_GLOBAL') {
-          const fromStr = String(p.oldName || '').toLowerCase();
+          const fromStr = normalizeTextSearch(p.oldName);
           const toStr = String(p.newName || '').trim();
           if (fromStr && toStr) {
             let hits = 0;
             Object.values(appState.petries).forEach(pt => {
               (pt.ingredients || []).forEach(ing => {
-                if (ing.name.toLowerCase().includes(fromStr)) {
+                if (normalizeTextSearch(ing.name).includes(fromStr)) {
                   ing.name = toStr;
                   hits++;
                 }
@@ -5989,7 +6064,7 @@
             });
             Object.values(appState.subRecipes || {}).forEach(sr => {
               (sr.ingredients || []).forEach(ing => {
-                if (ing.name.toLowerCase().includes(fromStr)) {
+                if (normalizeTextSearch(ing.name).includes(fromStr)) {
                   ing.name = toStr;
                   hits++;
                 }
@@ -5999,10 +6074,9 @@
           }
         }
         else if (op === 'UPDATE_PETRIE') {
-          const q = String(p.petrieIdOrName || '').toLowerCase();
-          let pt = Object.values(appState.petries).find(x => x.id.toLowerCase() === q || x.name.toLowerCase().includes(q));
-          if (!pt && p.createIfMissing && p.name) {
-            const newId = p.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '_');
+          let pt = findBestPetrieMatch(p.petrieIdOrName || p.id || p.name);
+          if (!pt && (p.createIfMissing || op === 'ADD_PETRIE') && p.name) {
+            const newId = normalizeTextSearch(p.name).replace(/[^a-z0-9]/g, '_');
             appState.petries[newId] = {
               id: newId, name: p.name, refTotalG: Number(p.refTotalG) || 5000, tempBase: p.tempBase || '56°C',
               v1: p.v1 || '5 min', v2: p.v2 || '6 min', kneading: p.kneading || '5 min en 1ère + 6 min en 2ème',
@@ -6011,19 +6085,79 @@
             pt = appState.petries[newId];
             appliedLogs.push(`Nouvelle pétrie créée : "${pt.name}"`);
           } else if (pt) {
-            if (p.name !== undefined) pt.name = p.name;
+            if (p.newName !== undefined) pt.name = p.newName;
             if (p.tempBase !== undefined) pt.tempBase = p.tempBase;
             if (p.v1 !== undefined) pt.v1 = p.v1;
             if (p.v2 !== undefined) pt.v2 = p.v2;
             if (p.kneading !== undefined) pt.kneading = p.kneading;
-            if (p.ingredientName && p.newRefG !== undefined) {
-              const ing = (pt.ingredients || []).find(i => i.name.toLowerCase().includes(String(p.ingredientName).toLowerCase()));
-              if (ing) ing.refG = Number(p.newRefG);
-              else pt.ingredients.push({ name: p.ingredientName, refG: Number(p.newRefG), isFlour: String(p.ingredientName).toLowerCase().includes('farine') });
+            if (p.note !== undefined) pt.note = p.note;
+            if (Array.isArray(p.ingredients)) {
+              pt.ingredients = p.ingredients.map(i => ({
+                name: i.name,
+                refG: Number(i.refG) || 0,
+                isFlour: Boolean(i.isFlour ?? normalizeTextSearch(i.name).includes('farine')),
+                tag: i.tag || (normalizeTextSearch(i.name).includes('levure') ? 'levure' : (normalizeTextSearch(i.name).includes('levain') ? 'levain' : undefined))
+              }));
+              pt.refTotalG = pt.ingredients.reduce((s, i) => s + (Number(i.refG) || 0), 0);
+            } else if (p.ingredientName && p.newRefG !== undefined) {
+              const ing = (pt.ingredients || []).find(i => normalizeTextSearch(i.name).includes(normalizeTextSearch(p.ingredientName)));
+              if (Number(p.newRefG) <= 0 && ing) {
+                pt.ingredients = pt.ingredients.filter(x => x !== ing);
+              } else if (ing) {
+                ing.refG = Number(p.newRefG);
+                if (p.newIngredientName) ing.name = p.newIngredientName;
+              } else {
+                pt.ingredients.push({ name: p.ingredientName, refG: Number(p.newRefG), isFlour: normalizeTextSearch(p.ingredientName).includes('farine') });
+              }
               pt.refTotalG = pt.ingredients.reduce((s, i) => s + (Number(i.refG) || 0), 0);
             }
-            appliedLogs.push(`Recette / Pétrissage de la pétrie "${pt.name}" mis à jour`);
+            appliedLogs.push(`Pétrie "${pt.name}" mise à jour`);
           }
+        }
+        else if (op === 'UPDATE_SUB_RECIPE') {
+          const sr = appState.subRecipes?.[p.subRecipeId || 'melange_sportif'];
+          if (sr && p.ingredientName && p.newRefG !== undefined) {
+            const ing = sr.ingredients.find(i => normalizeTextSearch(i.name).includes(normalizeTextSearch(p.ingredientName)));
+            if (ing) ing.refG = Number(p.newRefG);
+            else sr.ingredients.push({ name: p.ingredientName, refG: Number(p.newRefG) });
+            sr.refTotalG = sr.ingredients.reduce((s, i) => s + (Number(i.refG) || 0), 0);
+            appliedLogs.push(`FT "${sr.name}" mise à jour`);
+          }
+        }
+        else if (op === 'UPDATE_KNEADING_GUIDE') {
+          if (!appState.kneadingGuide) appState.kneadingGuide = JSON.parse(JSON.stringify(INITIAL_KNEADING_GUIDE));
+          const q = normalizeTextSearch(p.name);
+          const row = appState.kneadingGuide.find(r => normalizeTextSearch(r.name).includes(q));
+          if (row) {
+            if (p.v1 !== undefined) row.v1 = p.v1;
+            if (p.v2 !== undefined) row.v2 = p.v2;
+            if (p.notes !== undefined) row.notes = p.notes;
+            appliedLogs.push(`FT Pétrissage "${row.name}" mise à jour`);
+          } else if (p.name) {
+            appState.kneadingGuide.push({ name: p.name, v1: p.v1 || '5 min', v2: p.v2 || '5 min', notes: p.notes || '—' });
+            appliedLogs.push(`Ligne FT Pétrissage "${p.name}" ajoutée`);
+          }
+        }
+        else if (op === 'SET_TBB_OBJECTIVE') {
+          const sq = normalizeTextSearch(p.storeIdOrName);
+          const targetStores = p.storeIdOrName === 'ALL'
+            ? Object.keys(appState.stores)
+            : [Object.values(appState.stores).find(s => s.id === sq || normalizeTextSearch(s.name).includes(sq))?.id || session.activeStore];
+          targetStores.forEach(stId => {
+            if (!appState.tbb[stId]) appState.tbb[stId] = {};
+            if (p.dateStr && p.objectifCA !== undefined) {
+              if (!appState.tbb[stId][p.dateStr]) appState.tbb[stId][p.dateStr] = { objectifCA: 0, realiseCA: null, pertes: 0, note: '' };
+              appState.tbb[stId][p.dateStr].objectifCA = Math.round(Number(p.objectifCA));
+            } else if (p.percentDelta !== undefined) {
+              const wkDates = p.weekKey && WEEKS_CALENDAR[p.weekKey] ? WEEKS_CALENDAR[p.weekKey].dates : Object.keys(appState.tbb[stId]);
+              wkDates.forEach(d => {
+                if (appState.tbb[stId][d]?.objectifCA > 0) {
+                  appState.tbb[stId][d].objectifCA = Math.round(appState.tbb[stId][d].objectifCA * (1 + Number(p.percentDelta) / 100));
+                }
+              });
+            }
+          });
+          appliedLogs.push(`Objectifs TBB mis à jour (${targetStores.length} boutique(s))`);
         }
         else if (op === 'UPDATE_GO_RULE') {
           if (p.goRuleActive !== undefined) appState.config.goRuleActive = Boolean(p.goRuleActive);
@@ -6033,9 +6167,10 @@
           appliedLogs.push(`Règle du GO CA Réalisé mise à jour`);
         }
         else if (op === 'UPDATE_STORE_CONFIG') {
-          const sq = String(p.storeIdOrName || '').toLowerCase();
-          const st = Object.values(appState.stores).find(s => s.id === sq || s.name.toLowerCase().includes(sq));
+          const sq = normalizeTextSearch(p.storeIdOrName);
+          const st = Object.values(appState.stores).find(s => s.id === sq || normalizeTextSearch(s.name).includes(sq));
           if (st) {
+            if (p.name !== undefined) st.name = String(p.name);
             if (p.pin !== undefined) st.pin = String(p.pin);
             if (p.compRatioPct !== undefined) st.compRatio = Number(p.compRatioPct) / 100;
             if (p.profile !== undefined) st.profile = String(p.profile);
@@ -6044,12 +6179,12 @@
           }
         }
         else if (op === 'SET_FORECAST_ADMIN') {
+          const sq = normalizeTextSearch(p.storeIdOrName);
           const targetStores = p.storeIdOrName === 'ALL'
             ? Object.keys(appState.stores)
-            : [Object.values(appState.stores).find(s => s.id === String(p.storeIdOrName || '').toLowerCase() || s.name.toLowerCase().includes(String(p.storeIdOrName || '').toLowerCase()))?.id || session.activeStore];
+            : [Object.values(appState.stores).find(s => s.id === sq || normalizeTextSearch(s.name).includes(sq))?.id || session.activeStore];
           const wk = p.weekKey || session.activeWeek;
-          const pq = String(p.productIdOrName || '').toLowerCase();
-          const prod = appState.products.find(x => x.id.toLowerCase() === pq || x.name.toLowerCase().includes(pq));
+          const prod = findBestProductMatch(p.productIdOrName);
           if (prod) {
             targetStores.forEach(stId => {
               ensureStoreForecastExists(stId, wk);
@@ -6059,6 +6194,12 @@
               });
             });
             appliedLogs.push(`Prévisions "${prod.name}" mises à jour (${targetStores.length} boutique(s))`);
+          }
+        }
+        else if (op === 'OPEN_VIEW') {
+          if (p.view && ['previsions', 'petries', 'objectifs', 'matieres', 'fiches', 'print', 'admin'].includes(p.view)) {
+            window.switchMainView(p.view);
+            appliedLogs.push(`Navigation vers ${p.view}`);
           }
         }
       });
@@ -6071,161 +6212,124 @@
       return appliedLogs;
     }
 
-    // Fast Local Fallback Parser for Admin Commands (works offline / 0ms latency)
+    // Comprehensive Deterministic French Admin Command Parser (instant execution even without external API)
     function tryLocalAdminFallbackCommands(msg) {
       const lower = msg.toLowerCase();
       const ops = [];
 
-      if (/(mode\s+sombre|th[eè]me\s+sombre|dark\s*mode)/i.test(lower)) {
+      // 1. Theme, Dark/Light, Colors, Font sizes, Print spacing & Font
+      if (/(mode\s+sombre|th[eè]me\s+sombre|dark\s*mode|fond\s+sombre|fond\s+noir)/i.test(lower)) {
         const off = /(d[eé]sactive|enl[eè]ve|clair|jour|normal)/i.test(lower);
         ops.push({ op: 'SET_UI_THEME', params: { darkMode: !off } });
       }
-      if (/(mode\s+clair|th[eè]me\s+clair|r[eé]initialise.*th[eè]me|design\s+normal)/i.test(lower)) {
+      if (/(mode\s+clair|th[eè]me\s+clair|r[eé]initialise.*th[eè]me|design\s+(?:normal|origine|initial))/i.test(lower)) {
         ops.push({ op: 'RESET_UI_THEME', params: {} });
       }
       const colMatch = lower.match(/p[eé]tries?.*sur\s+([123])\s+colonnes?/i);
       if (colMatch) {
         ops.push({ op: 'SET_UI_THEME', params: { petrieGridCols: Number(colMatch[1]) } });
       }
-      const hexMatch = msg.match(/(?:couleur|th[eè]me).*?(#[0-9a-fA-F]{6})/i);
+      if (/(impression|pdf|feuille).*(plus\s+gros|plus\s+grand|plus\s+lisible|grossi)/i.test(lower)) {
+        const cur = Number(appState.uiTheme?.printFontScalePct) || 100;
+        ops.push({ op: 'SET_PRINT_STYLE', params: { printFontScalePct: Math.min(130, cur + 12) } });
+      }
+      if (/(impression|pdf|feuille).*(espace|a[eé]r[eé]|écart)/i.test(lower)) {
+        const curG = Number(appState.uiTheme?.printGapMm) || 5.5;
+        ops.push({ op: 'SET_PRINT_STYLE', params: { printGapMm: Math.min(9, curG + 1.5) } });
+      }
+      const namedColors = { 'bleu': '#0284c7', 'vert': '#059669', 'rouge': '#dc2626', 'bordeaux': '#881337', 'violet': '#7c3aed', 'or': '#d97706', 'ambre': '#d97706', 'ardoise': '#334155', 'noir': '#0f172a' };
+      const hexMatch = msg.match(/(#[0-9a-fA-F]{6})/);
       if (hexMatch) {
         ops.push({ op: 'SET_UI_THEME', params: { accentColor: hexMatch[1] } });
+      } else if (/(couleur|th[eè]me|bouton)/i.test(lower)) {
+        const foundNamed = Object.entries(namedColors).find(([k]) => lower.includes(k));
+        if (foundNamed) ops.push({ op: 'SET_UI_THEME', params: { accentColor: foundNamed[1] } });
       }
-      if (/agrandi.*texte|police\s+plus\s+grande/i.test(lower)) {
-        ops.push({ op: 'SET_UI_THEME', params: { fontScalePct: 108 } });
+      if (/(agrandi|grossi).*(texte|police|écriture)/i.test(lower)) {
+        const curF = Number(appState.uiTheme?.fontScalePct) || 100;
+        ops.push({ op: 'SET_UI_THEME', params: { fontScalePct: Math.min(125, curF + 8) } });
       }
+      if (/(r[eé]dui|diminue|plus\s+petit).*(texte|police|écriture)/i.test(lower)) {
+        const curF = Number(appState.uiTheme?.fontScalePct) || 100;
+        ops.push({ op: 'SET_UI_THEME', params: { fontScalePct: Math.max(85, curF - 8) } });
+      }
+
+      // 2. Network Banner & Title
+      const bannerMatch = msg.match(/(?:bandeau|annonce\s+r[eé]seau|message\s+r[eé]seau)\s*[:=]\s*["«]?([^"»\n]+)["»]?/i);
+      if (bannerMatch) {
+        ops.push({ op: 'SET_NETWORK_BANNER', params: { text: bannerMatch[1].trim() } });
+      } else if (/(supprime|enl[eè]ve|masque|cache).*(bandeau|annonce)/i.test(lower)) {
+        ops.push({ op: 'SET_NETWORK_BANNER', params: { text: '' } });
+      }
+
+      // 3. Tabs / Categories
       const tabMatch = msg.match(/(?:crée|cree|ajoute|nouvel)\s+(?:un\s+)?onglet\s+["«]?([^"»\n]+)["»]?/i);
       if (tabMatch) {
         ops.push({ op: 'ADD_CATEGORY', params: { name: tabMatch[1].trim() } });
       }
+      const delTabMatch = msg.match(/(?:supprime|enl[eè]ve|retire)\s+l['’]?onglet\s+["«]?([^"»\n]+)["»]?/i);
+      if (delTabMatch) {
+        ops.push({ op: 'DELETE_CATEGORY', params: { idOrName: delTabMatch[1].trim() } });
+      }
+
+      // 4. Add / Delete / Activate / Deactivate / Price / Weight Products
+      const addProdMatch = msg.match(/(?:ajoute|crée|cree)\s+(?:le\s+|la\s+|un\s+|une\s+)?(?:produit\s+)?["«]?([a-zA-ZÀ-ÿ0-9\s'-]+?)["»]?\s+(?:à|a)\s+(\d+(?:[.,]\d+)?)\s*€/i);
+      if (addProdMatch) {
+        const pName = addProdMatch[1].trim();
+        const price = parseFloat(addProdMatch[2].replace(',', '.'));
+        const weightM = msg.match(/(\d+)\s*g\b/i);
+        let cat = 'boulangerie';
+        if (/viennoiserie|brioche|croissant/i.test(lower)) cat = 'viennoiserie';
+        else if (/sandwich|traiteur|burger|panini|salade/i.test(lower)) cat = 'traiteur';
+        else if (/p[aâ]tisserie|tarte|b[uû]che|galette|entremets/i.test(lower)) cat = 'patisserie';
+        let petId = null;
+        Object.values(appState.petries).forEach(pt => {
+          if (normalizeTextSearch(lower).includes(normalizeTextSearch(pt.name)) || normalizeTextSearch(lower).includes(pt.id)) petId = pt.id;
+        });
+        ops.push({ op: 'ADD_PRODUCT', params: { name: pName, priceTTC: price, doughG: weightM ? Number(weightM[1]) : 0, category: cat, petrieId: petId } });
+      } else {
+        const priceMatch = msg.match(/(?:mets?\s+le\s+prix\s+(?:de\s+|du\s+|de\s+la\s+)?|change\s+le\s+prix\s+(?:de\s+|du\s+|de\s+la\s+)?|passe\s+(?:la\s+|le\s+)?)([a-zA-ZÀ-ÿ0-9\s'()-]+?)\s+(?:à|a)\s+(\d+(?:[.,]\d+)?)\s*€/i);
+        if (priceMatch) {
+          ops.push({ op: 'UPDATE_PRODUCT', params: { productIdOrName: priceMatch[1].trim(), priceTTC: parseFloat(priceMatch[2].replace(',', '.')) } });
+        }
+      }
+
+      const bulkPctMatch = msg.match(/(augmente|baisse|diminue).*?([+-]?\d+(?:[.,]\d+)?)\s*%/i);
+      if (bulkPctMatch && /(prix|tarif|viennoiserie|boulangerie|traiteur|p[aâ]tisserie|catalogue)/i.test(lower)) {
+        let val = parseFloat(bulkPctMatch[2].replace(',', '.'));
+        if (/baisse|diminue/i.test(bulkPctMatch[1]) && val > 0) val = -val;
+        let cat = null;
+        appState.categories.forEach(c => { if (normalizeTextSearch(lower).includes(normalizeTextSearch(c.id))) cat = c.id; });
+        ops.push({ op: 'BULK_PRICE_PERCENT', params: { percent: val, category: cat } });
+      }
+
+      const weightUpdateMatch = msg.match(/(?:poids|grammage|passe)\s+(?:de\s+|du\s+|de\s+la\s+)?([a-zA-ZÀ-ÿ0-9\s'-]+?)\s+(?:à|a)\s+(\d+)\s*g\b/i);
+      if (weightUpdateMatch && !addProdMatch) {
+        ops.push({ op: 'UPDATE_PRODUCT', params: { productIdOrName: weightUpdateMatch[1].trim(), doughG: Number(weightUpdateMatch[2]) } });
+      }
+
+      const toggleActiveMatch = msg.match(/(active|r[eé]active|d[eé]sactive|masque|enl[eè]ve|supprime)\s+(?:le\s+produit\s+|la\s+|le\s+|les\s+)?["«]?([a-zA-ZÀ-ÿ0-9\s'-]{3,35})["»]?$/i);
+      if (toggleActiveMatch && !/(onglet|bandeau|mode|th[eè]me)/i.test(toggleActiveMatch[2])) {
+        const verb = toggleActiveMatch[1].toLowerCase();
+        const targetName = toggleActiveMatch[2].trim();
+        if (findBestProductMatch(targetName)) {
+          if (verb.includes('supprime')) ops.push({ op: 'DELETE_PRODUCT', params: { productIdOrName: targetName } });
+          else ops.push({ op: 'UPDATE_PRODUCT', params: { productIdOrName: targetName, active: !/(d[eé]sactive|masque|enl[eè]ve)/i.test(verb) } });
+        }
+      }
+
+      // 5. Ingredients & Petries
       const renIng = msg.match(/(?:renomme|remplace)\s+(?:l['’]ingr[eé]dient\s+)?["«]?([^"»]+?)["»]?\s+(?:par|en)\s+["«]?([^"»\n]+)["»]?/i);
       if (renIng) {
         ops.push({ op: 'RENAME_INGREDIENT_GLOBAL', params: { oldName: renIng[1].trim(), newName: renIng[2].trim() } });
       }
-      const priceMatch = msg.match(/(?:prix\s+(?:de\s+(?:la\s+|le\s+)?)?|passe\s+(?:la\s+|le\s+)?)([a-zA-ZÀ-ÿ0-9\s']+?)\s+(?:à|a)\s+(\d+(?:[.,]\d+)?)\s*€/i);
-      if (priceMatch) {
-        ops.push({ op: 'UPDATE_PRODUCT', params: { productIdOrName: priceMatch[1].trim(), priceTTC: parseFloat(priceMatch[2].replace(',', '.')) } });
-      }
+
       if (ops.length > 0) {
         const logs = executeJulvisAdminOperations(ops);
-        return `✅ C'est exécuté immédiatement Aurélien :\n• **${logs.join('**\n• **')}**\n\n*(Vous pouvez cliquer sur **Annuler** en haut de ma fenêtre si vous souhaitez revenir en arrière).*`;
-      }
-      return null;
-    }
-
-    // -------------------------------------------------------------------------
-    // B. BOUTIQUE 360° COMPANION EXECUTOR (SCOPED TO ACTIVE STORE ONLY)
-    // -------------------------------------------------------------------------
-    function executeJulvisStoreOperations(operations = []) {
-      if (!Array.isArray(operations) || operations.length === 0) return [];
-      const storeId = session.activeStore;
-      const storeName = appState.stores[storeId]?.name || storeId;
-      const logs = [];
-
-      operations.forEach(item => {
-        const op = String(item.op || '').toUpperCase();
-        const p = item.params || {};
-
-        if (op === 'SET_MY_FORECAST') {
-          const pq = String(p.productIdOrName || '').toLowerCase();
-          const prod = appState.products.find(x => x.active !== false && (x.id.toLowerCase() === pq || x.name.toLowerCase().includes(pq)));
-          if (prod) {
-            ensureStoreForecastExists(storeId, session.activeWeek);
-            const dIndices = (p.dayIndex !== undefined && p.dayIndex >= 0 && p.dayIndex <= 6) ? [Number(p.dayIndex)] : [0, 1, 2, 3, 4, 5, 6];
-            dIndices.forEach(di => {
-              appState.forecasts[storeId][session.activeWeek][prod.id][di] = p.value;
-            });
-            const dayTxt = dIndices.length === 1 ? DAYS_LABELS[dIndices[0]] : 'toute la semaine';
-            logs.push(`${prod.name} → ${p.value} (${dayTxt})`);
-          }
-        }
-        else if (op === 'AUTO_CALIBRATE_MY_WEEK') {
-          window.autoAdjustWeekWithJulvis();
-          logs.push(`Semaine calibrée sur l'objectif TBB (+2,5%)`);
-        }
-        else if (op === 'LOG_MY_CA_REALISE') {
-          const dStr = p.dateStr || appState.config.simulatedToday;
-          if (!appState.tbb[storeId]) appState.tbb[storeId] = {};
-          if (!appState.tbb[storeId][dStr]) appState.tbb[storeId][dStr] = { objectifCA: 0, realiseCA: null, pertes: 0, note: '' };
-          if (p.realiseCA !== undefined) appState.tbb[storeId][dStr].realiseCA = Math.round(Number(p.realiseCA));
-          if (p.pertes !== undefined) appState.tbb[storeId][dStr].pertes = Math.round(Number(p.pertes));
-          if (p.note !== undefined) appState.tbb[storeId][dStr].note = String(p.note);
-          logs.push(`CA Réalisé du ${formatShortDate(dStr)} enregistré (${p.realiseCA} €)`);
-        }
-        else if (op === 'ADD_MY_MEMORY_RULE') {
-          if (p.rule) {
-            if (!appState.julvisMemory[storeId]) appState.julvisMemory[storeId] = [];
-            appState.julvisMemory[storeId].push(String(p.rule));
-            logs.push(`Habitude mémorisée pour ${storeName}`);
-          }
-        }
-        else if (op === 'OPEN_VIEW') {
-          if (p.dayIndex !== undefined && Number(p.dayIndex) >= 0 && Number(p.dayIndex) <= 6) {
-            session.activePetrieDay = Number(p.dayIndex);
-          }
-          if (p.view && ['previsions', 'petries', 'objectifs', 'matieres', 'fiches', 'print'].includes(p.view)) {
-            window.switchMainView(p.view);
-            logs.push(`Ouverture de l'onglet ${p.view}`);
-          }
-        }
-        else if (op === 'DOWNLOAD_MY_PETRIES_PDF') {
-          const di = (p.dayIndex !== undefined && p.dayIndex >= 0 && p.dayIndex <= 6) ? Number(p.dayIndex) : session.activePetrieDay;
-          generateDirectVectorPdf('petries', [di]);
-          logs.push(`PDF Pétries 3×A4 Paysage (${DAYS_LABELS[di]}) téléchargé`);
-        }
-      });
-
-      if (logs.length > 0) {
-        persistState(`[Julvis ${storeName}] ${logs.join(' • ')}`);
-        refreshAllViews();
-      }
-      return logs;
-    }
-
-    // Instant Bakery Helper for Stores: Water Temp Calculation + Quick Forecast Dictation
-    function tryLocalStoreHelper(msg) {
-      const lower = msg.toLowerCase();
-
-      // 1. Water Temperature Calculator (T° eau = T° base - T° fournil - T° farine)
-      const tempNums = msg.match(/(\d{1,2}(?:[.,]\d+)?)\s*°?\s*c?/gi);
-      if (/(temp[eé]rature.*eau|eau\s+de\s+coulage|t°\s*eau)/i.test(lower) && tempNums && tempNums.length >= 2) {
-        const vals = tempNums.map(x => parseFloat(x.replace(',', '.'))).filter(n => n >= 5 && n <= 45);
-        if (vals.length >= 2) {
-          const tFournil = vals[0];
-          const tFarine = vals[1];
-          const lines = Object.values(appState.petries)
-            .filter(pt => /\d+/.test(pt.tempBase || ''))
-            .map(pt => {
-              const tBase = parseInt(pt.tempBase, 10);
-              const tEau = tBase - tFournil - tFarine;
-              return `• **${pt.name}** (Base ${tBase}°C) → Eau à **${tEau.toFixed(0)}°C**`;
-            });
-          return `🌡️ **Calcul des Températures d'Eau de Coulage**\n*(Fournil : ${tFournil}°C • Farine : ${tFarine}°C)* :\n\n` + lines.join('\n');
+        if (logs.length > 0) {
+          return `✅ C'est exécuté immédiatement Aurélien :\n• **${logs.join('**\n• **')}**\n\n*(Bouton **Annuler** disponible en haut à droite si vous souhaitez revenir en arrière).*`;
         }
       }
-
-      // 2. Direct Forecast Dictation ("Mets 450 traditions samedi", "Mets 12pl de croissants dimanche")
-      const dayMap = { 'lundi': 0, 'mardi': 1, 'mercredi': 2, 'jeudi': 3, 'vendredi': 4, 'samedi': 5, 'dimanche': 6 };
-      const foundDayEntry = Object.entries(dayMap).find(([dName]) => lower.includes(dName));
-      const setMatch = msg.match(/(?:mets|prévois|prevois|passe|change)\s+(\d+\s*pl(?:\+\d+)?|\d+)\s+(?:de\s+)?([a-zA-ZÀ-ÿ0-9\s'-]{3,25})/i);
-      if (setMatch && foundDayEntry) {
-        const rawQty = setMatch[1].replace(/\s+/g, '');
-        const prodHint = setMatch[2].replace(/\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|pour|sur|ce|le)\b/gi, '').trim().toLowerCase();
-        const prod = appState.products.find(p => p.active !== false && p.name.toLowerCase().includes(prodHint.replace(/s$/, '')));
-        if (prod) {
-          const val = rawQty.toLowerCase().includes('pl') ? rawQty : Number(rawQty);
-          executeJulvisStoreOperations([{ op: 'SET_MY_FORECAST', params: { productIdOrName: prod.id, dayIndex: foundDayEntry[1], value: val } }]);
-          return `✍️ C'est noté pour **${appState.stores[session.activeStore].name}** : j'ai mis **${val}** sur **${prod.name}** pour **${DAYS_LABELS[foundDayEntry[1]]}** ! Les pétries, le levain J-1 et votre CA prévisionnel sont mis à jour.`;
-        }
-      }
-
-      // 3. Direct PDF Download request ("Télécharge le pdf des pétries de samedi")
-      if (/(t[eé]l[eé]charge|g[eé]n[eè]re|sors).*pdf.*p[eé]trie/i.test(lower)) {
-        const dIdx = foundDayEntry ? foundDayEntry[1] : session.activePetrieDay;
-        executeJulvisStoreOperations([{ op: 'DOWNLOAD_MY_PETRIES_PDF', params: { dayIndex: dIdx } }]);
-        return `⚡ Je viens de générer et télécharger votre **PDF Pétries (3 × A4 Paysage)** pour **${DAYS_LABELS[dIdx]}** !`;
-      }
-
       return null;
     }
 
@@ -6306,61 +6410,93 @@
           let wp = 0, wo = 0;
           for (let d = 0; d < 7; d++) { const c = computeDayCaStats(st.id, session.activeWeek, d); wp += c.totalPrevuCA; wo += c.objectifCA; }
           const miss = getMissingCaDatesForStore(st.id).length;
-          return `${st.name}(${st.id}): Prévu=${wp}€/Obj=${wo}€, CA_manquants=${miss}`;
+          return `${st.name}(id=${st.id}, pin=${st.pin}): Prévu=${wp}€/Obj=${wo}€, CA_manquants=${miss}`;
         }).join(' | ');
 
-        const adminSysPrompt = `Tu es JULVIS ARCHITECTE OMEGA, le co-pilote administrateur omnipotent d'Aurélien pour "Boulangeries Chez Jules" (9 boutiques).
-Tu peux modifier L'INTÉGRALITÉ du site en retournant du JSON structuré {"reply": "...", "operations": [{"op": "...", "params": {...}}]}.
-État réseau (${session.activeWeek}) : ${networkOverview}.
-Boutique inspectée : ${store.name} -> ${daySummaries.join(' ; ')}.
-Thème actuel : ${JSON.stringify(appState.uiTheme)}.
-Catégories : ${appState.categories.map(c => `${c.id}:${c.name}`).join(', ')}.
-Pétries : ${Object.values(appState.petries).map(p => `${p.id}(${p.name}, T°=${p.tempBase})`).join(', ')}.
-Exemples d'opérations disponibles dans "operations":
-- {"op":"SET_UI_THEME","params":{"darkMode":true,"accentColor":"#0ea5e9","fontScalePct":105,"petrieGridCols":3,"appBrandTitle":"Chez Jules Pro","customCss":"...","customTopHtml":"<div class='p-4 rounded-2xl bg-indigo-600 text-white font-bold'>...</div>"}}
-- {"op":"RESET_UI_THEME","params":{}}
-- {"op":"SET_NETWORK_BANNER","params":{"text":"..."}}
-- {"op":"ADD_CATEGORY","params":{"name":"Bûches & Fêtes","icon":"ph-sparkle"}}
-- {"op":"DELETE_CATEGORY","params":{"idOrName":"..."}}
-- {"op":"ADD_PRODUCT","params":{"name":"...","category":"boulangerie","petrieId":"tradition","doughG":300,"incorpoG":0,"priceTTC":3.5,"targetBreadIdOrName":"","breadRatio":1}}
-- {"op":"UPDATE_PRODUCT","params":{"productIdOrName":"Tradition","priceTTC":1.35,"doughG":300,"incorpoG":0,"active":true}}
-- {"op":"BULK_PRICE_PERCENT","params":{"percent":5,"category":"viennoiserie"}}
-- {"op":"RENAME_INGREDIENT_GLOBAL","params":{"oldName":"Farine Louis XIV","newName":"Farine Tradition CRC"}}
-- {"op":"UPDATE_PETRIE","params":{"petrieIdOrName":"tradition","tempBase":"55°C","kneading":"...","ingredientName":"Levure","newRefG":420,"createIfMissing":false}}
-- {"op":"UPDATE_GO_RULE","params":{"goRuleActive":true,"goLaunchDate":"2026-12-12","goFloorDate":"2026-12-10"}}
-- {"op":"UPDATE_STORE_CONFIG","params":{"storeIdOrName":"caluire","pin":"2026","compRatioPct":18}}
-- {"op":"SET_FORECAST_ADMIN","params":{"storeIdOrName":"ALL","productIdOrName":"Tradition","dayIndex":5,"value":500}}
-Si l'administrateur pose une question d'analyse sans modification, laisse "operations": [] et réponds avec expertise.`;
+        const fullCatalogueSummary = appState.products.map(p =>
+          `${p.id}:"${p.name}"[cat=${p.category}, petrie=${p.petrieId || 'none'}, pate=${p.doughG || 0}g, inc=${p.incorpoG || 0}g, prix=${p.priceTTC}€, actif=${p.active !== false}]`
+        ).join(' ; ');
 
-        try {
-          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: userMsg }] }],
-              systemInstruction: { parts: [{ text: adminSysPrompt }] },
-              generationConfig: { responseMimeType: 'application/json' }
-            })
-          });
-          if (resp.ok) {
-            const data = await resp.json();
-            const rawTxt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-            const parsed = JSON.parse(rawTxt);
-            const logs = executeJulvisAdminOperations(parsed.operations || []);
-            const suffix = logs.length > 0 ? `\n\n⚡ *Actions système exécutées en direct : ${logs.join(' • ')}*` : '';
-            appendJulvisBubble('julvis', (parsed.reply || 'Modification appliquée.') + suffix);
-            return;
-          }
-        } catch (err) {
-          console.warn('Admin Gemini structured call fallback:', err);
+        const fullPetriesSummary = Object.values(appState.petries).map(pt =>
+          `${pt.id}:"${pt.name}"(ref=${pt.refTotalG}g, v1=${pt.v1}, v2=${pt.v2}, T°=${pt.tempBase}, ing=[${(pt.ingredients || []).map(i => `${i.name}:${i.refG}g`).join(', ')}])`
+        ).join(' | ');
+
+        const adminSysPrompt = `Tu es JULVIS ARCHITECTE OMEGA, l'IA administrateur à privilèges totaux d'Aurélien pour l'application web "Boulangeries Chez Jules" (9 boutiques).
+RÈGLE ABSOLUE : Quand Aurélien te demande UNE MODIFICATION (sur le site, le design, l'impression, un texte, un onglet, un produit, un prix, un grammage, un lien sandwich, une recette de pétrie, un ingrédient, les objectifs TBB ou les boutiques), tu DOIS IMPÉRATIVEMENT remplir le tableau "operations" pour exécuter réellement la modification immédiatement ! Ne te contente JAMAIS d'expliquer comment faire : FAIS-LE via "operations".
+
+CONTEXTE COMPLET EN DIRECT :
+- Vue ouverte actuellement : ${session.activeView} | Boutique inspectée : ${store.name} (${session.activeStore}) | Semaine : ${session.activeWeek}
+- État des 9 boutiques : ${networkOverview}
+- Détail semaine ${store.name} : ${daySummaries.join(' ; ')}
+- Thème & Impression actuels : ${JSON.stringify(appState.uiTheme)}
+- Bandeau réseau : "${appState.config.networkBanner || ''}" | GO Rule : launch=${appState.config.goLaunchDate}, floor=${appState.config.goFloorDate}, active=${appState.config.goRuleActive}
+- Catégories/Onglets : ${appState.categories.map(c => `${c.id}:"${c.name}"`).join(', ')}
+- Les 14 Pétries & Ingrédients : ${fullPetriesSummary}
+- Mélange Sportif : ${JSON.stringify(appState.subRecipes?.melange_sportif?.ingredients || [])}
+- Catalogue Produits complet : ${fullCatalogueSummary}
+
+FORMAT DE RÉPONSE OBLIGATOIRE (JSON pur uniquement, sans texte autour) :
+{
+  "reply": "Confirmation claire et précise en français de ce que tu viens de modifier (ou ton analyse si c'était une question)",
+  "operations": [ ... ]
+}
+
+LISTE EXHAUSTIVE DES OPÉRATIONS DISPONIBLES DANS "operations" :
+1. Design, CSS, Mise en page & Impression :
+   {"op":"SET_UI_THEME","params":{"darkMode":false,"accentColor":"#0f766e","fontScalePct":105,"petrieGridCols":2,"printFontScalePct":110,"printGapMm":6.5,"appBrandTitle":"Chez Jules","appendCss":true,"customCss":"/* tout CSS valide ciblant le site */","customTopHtml":"<div>...</div>"}}
+   {"op":"RESET_UI_THEME","params":{}}
+   {"op":"REPLACE_UI_TEXT","params":{"fromText":"Ancien libellé","toText":"Nouveau libellé"}}
+   {"op":"SET_NETWORK_BANNER","params":{"text":"..."}}
+2. Onglets / Catégories :
+   {"op":"ADD_CATEGORY","params":{"name":"Bûches de Noël","icon":"ph-sparkle"}}
+   {"op":"RENAME_CATEGORY","params":{"idOrName":"patisserie","newName":"Pâtisserie & Fêtes"}}
+   {"op":"DELETE_CATEGORY","params":{"idOrName":"..."}}
+3. Produits, Prix, Poids, Incorporations & Liens Sandwichs :
+   {"op":"ADD_PRODUCT","params":{"name":"...","category":"boulangerie","petrieId":"tradition","doughG":350,"incorpoG":0,"incorpoName":"","priceTTC":2.90,"targetBreadIdOrName":"","breadRatio":1,"defaultDailyQty":0}}
+   {"op":"UPDATE_PRODUCT","params":{"productIdOrName":"id ou nom","newName":"...","priceTTC":1.35,"doughG":300,"incorpoG":50,"incorpoName":"...","active":true,"category":"...","petrieId":"...","targetBreadIdOrName":"tradition_bag","breadRatio":0.5}}
+   {"op":"DELETE_PRODUCT","params":{"productIdOrName":"id ou nom"}}
+   {"op":"BULK_PRICE_PERCENT","params":{"percent":5,"category":"viennoiserie"}}
+4. Pétries, Fiches Techniques & Ingrédients :
+   {"op":"RENAME_INGREDIENT_GLOBAL","params":{"oldName":"Farine Louis XIV","newName":"Farine Tradition CRC"}}
+   {"op":"UPDATE_PETRIE","params":{"petrieIdOrName":"tradition","newName":"...","tempBase":"55°C","v1":"8 min","v2":"10 min","kneading":"...","ingredientName":"Levure","newRefG":420,"createIfMissing":false}}
+   {"op":"UPDATE_SUB_RECIPE","params":{"subRecipeId":"melange_sportif","ingredientName":"Raisin sec","newRefG":1100}}
+   {"op":"UPDATE_KNEADING_GUIDE","params":{"name":"Tradition (Pétrissage)","v1":"8 min","v2":"10 min","notes":"..."}}
+5. Objectifs TBB, Boutiques, Prévisions & Règle GO :
+   {"op":"SET_TBB_OBJECTIVE","params":{"storeIdOrName":"caluire","dateStr":"2026-12-05","objectifCA":3800}} (ou {"storeIdOrName":"ALL","weekKey":"S50","percentDelta":5})
+   {"op":"UPDATE_STORE_CONFIG","params":{"storeIdOrName":"caluire","pin":"2026","compRatioPct":18,"closedDays":[]}}
+   {"op":"UPDATE_GO_RULE","params":{"goRuleActive":true,"goLaunchDate":"2026-12-12","goFloorDate":"2026-12-10","simulatedToday":"2026-12-12"}}
+   {"op":"SET_FORECAST_ADMIN","params":{"storeIdOrName":"ALL","weekKey":"S49","productIdOrName":"tradition_bag","dayIndex":5,"value":500}}
+   {"op":"OPEN_VIEW","params":{"view":"print"}}`;
+
+        const parsedAdmin = await callGeminiStructuredWithRetry(userMsg, adminSysPrompt, apiKey);
+        if (parsedAdmin) {
+          const opsList = parsedAdmin.operations || parsedAdmin.actions || [];
+          const logs = executeJulvisAdminOperations(opsList);
+          const suffix = logs.length > 0
+            ? `\n\n⚡ **Modifications appliquées en direct (${logs.length}) :**\n• ${logs.join('\n• ')}`
+            : '';
+          appendJulvisBubble('julvis', (parsedAdmin.reply || 'Opération traitée.') + suffix);
+          return;
         }
 
-        // Local Admin fallback if API unreachable
+        // Deterministic Local Admin Fallback if Gemini API is unreachable
         const localAdmin = tryLocalAdminFallbackCommands(userMsg);
         if (localAdmin) {
           appendJulvisBubble('julvis', localAdmin);
           return;
         }
+
+        // Never fall through to generic store analysis when in Admin role: give clear Admin feedback
+        appendJulvisBubble(
+          'julvis',
+          `⚠️ **Connexion à l'IA Cloud momentanément indisponible** pour interpréter cette demande libre complexe, mais mon moteur Admin local reste actif immédiatement pour :\n` +
+          `• *"Passe en mode sombre"* / *"Mets la couleur #0f766e"* / *"Agrandis le texte"* / *"Grossis l'impression"*\n` +
+          `• *"Crée un onglet Bûches de Noël"* / *"Bandeau : Pensez aux commandes fêtes"*\n` +
+          `• *"Ajoute le produit Pain d'épices à 4.50€ 300g"* / *"Passe la Tradition à 1.35€"*\n` +
+          `• *"Renomme Farine Louis XIV en Farine CRC"*\n\n` +
+          `*(Vous pouvez aussi renseigner une clé API Gemini dans **Admin A-Z → 2. Règle du GO & Sécurité** si vous hébergez le fichier sur Vercel).*`
+        );
+        return;
       }
 
       // 3B. STORE 360° COMPANION GEMINI CALL (Helps with EVERYTHING for their store, strictly scoped)
