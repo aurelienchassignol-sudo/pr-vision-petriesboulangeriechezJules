@@ -557,6 +557,84 @@
       </div>
     </section>
 
+    <!-- VIEW 4B: MATIÈRES PREMIÈRES & COMMANDES FOURNISSEURS (DU ... AU ...) -->
+    <section id="view-matieres" class="space-y-5 hidden">
+      <div class="bg-white/95 rounded-3xl p-5 md:p-6 border border-wheat-200 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-wheat-100 text-wheat-800 text-[11px] font-extrabold uppercase mb-1.5">
+              <i class="ph-fill ph-package"></i> Aide aux Commandes Fournisseurs & Meunerie
+            </div>
+            <h2 class="font-display text-xl font-bold text-slate-900 flex items-center gap-2">
+              Calculateur de Matières Premières sur Période Libre (Du … Au …)
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Cumule automatiquement toutes vos pétries, le rafraîchi du Levain BioBise, les incorporations, les liens sandwichs et les viennoiseries sur les dates de votre choix.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="askJulvisOrderAdvice()" class="px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
+              <i class="ph-fill ph-sparkle text-sm"></i> Analyser ma commande avec Julvis
+            </button>
+            <button onclick="exportRawMaterialsExcel()" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
+              <i class="ph-bold ph-file-xls text-sm"></i> Exporter Excel (.xlsx)
+            </button>
+            <button onclick="printRawMaterialsOrder()" class="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
+              <i class="ph-bold ph-printer text-sm"></i> Imprimer / PDF Commande
+            </button>
+          </div>
+        </div>
+
+        <!-- Date Range & Scope Controls -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 p-4 rounded-2xl bg-wheat-50/60 border border-wheat-200/80 items-end">
+          <div class="lg:col-span-3">
+            <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Périmètre Magasin</label>
+            <select id="mpScopeSelect" onchange="updateMpFilter('scope', this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900 outline-none focus:border-wheat-600"></select>
+          </div>
+          <div class="lg:col-span-2">
+            <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Du (Date début)</label>
+            <input type="date" id="mpStartDate" onchange="updateMpFilter('start', this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900 outline-none focus:border-wheat-600" />
+          </div>
+          <div class="lg:col-span-2">
+            <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Au (Date fin incluse)</label>
+            <input type="date" id="mpEndDate" onchange="updateMpFilter('end', this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900 outline-none focus:border-wheat-600" />
+          </div>
+          <div class="lg:col-span-2">
+            <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Marge sécurité (%)</label>
+            <div class="flex items-center gap-1.5">
+              <input type="number" id="mpMarginPct" min="0" max="50" step="1" onchange="updateMpFilter('margin', this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-wheat-900 outline-none focus:border-wheat-600" />
+              <span class="text-xs font-bold text-slate-500">%</span>
+            </div>
+          </div>
+          <div class="lg:col-span-3 flex items-center gap-2 pb-1.5">
+            <input type="checkbox" id="mpIncludeLevainFlour" onchange="updateMpFilter('levain', this.checked)" class="w-4 h-4 rounded text-wheat-600" />
+            <label for="mpIncludeLevainFlour" class="text-xs font-semibold text-slate-700 cursor-pointer leading-tight">
+              Inclure la Farine BioBise du Levain J-1
+            </label>
+          </div>
+        </div>
+
+        <!-- Quick Period Presets -->
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] font-bold uppercase text-slate-400 mr-1">Raccourcis dates :</span>
+            <button onclick="setMpDatePreset('activeWeek')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-wheat-100 text-slate-700 font-semibold transition">Semaine sélectionnée</button>
+            <button onclick="setMpDatePreset('nextWeek')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-wheat-100 text-slate-700 font-semibold transition">Semaine suivante</button>
+            <button onclick="setMpDatePreset('next14d')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-wheat-100 text-slate-700 font-semibold transition">14 jours (Quinzaine)</button>
+            <button onclick="setMpDatePreset('fullDec2026')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-wheat-100 text-slate-700 font-semibold transition">Tout Décembre 2026 (01/12 → 31/12)</button>
+            <button onclick="setMpDatePreset('xmasWeek')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-semibold transition">🎄 Période Fêtes (20/12 → 31/12)</button>
+          </div>
+          <div id="mpDaysCountBadge" class="text-xs font-bold text-wheat-800 bg-wheat-100 px-3 py-1 rounded-full"></div>
+        </div>
+      </div>
+
+      <!-- KPI Summary Cards -->
+      <div id="mpSummaryKpis" class="grid grid-cols-2 sm:grid-cols-4 gap-3.5"></div>
+
+      <!-- Categorized Raw Materials Tables -->
+      <div id="mpTablesContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
+    </section>
+
     <!-- VIEW 5: IMPRESSIONS A4 & PDF -->
     <section id="view-print" class="space-y-5 hidden">
       <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-4">
@@ -660,6 +738,9 @@
       <button onclick="switchMainView('objectifs')" id="dockBtn-objectifs" class="dock-btn px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 text-slate-300 hover:text-white hover:bg-white/10 transition whitespace-nowrap">
         <i class="ph-fill ph-target text-base"></i> <span>Objectifs & CA Réalisé</span>
       </button>
+      <button onclick="switchMainView('matieres')" id="dockBtn-matieres" class="dock-btn px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 text-slate-300 hover:text-white hover:bg-white/10 transition whitespace-nowrap">
+        <i class="ph-fill ph-package text-base"></i> <span>Commandes MP</span>
+      </button>
       <button onclick="switchMainView('fiches')" id="dockBtn-fiches" class="dock-btn px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 text-slate-300 hover:text-white hover:bg-white/10 transition whitespace-nowrap">
         <i class="ph-fill ph-book-bookmark text-base"></i> <span class="hidden sm:inline">Fiches 1kg</span>
       </button>
@@ -706,6 +787,9 @@
     <div class="px-4 py-2.5 bg-slate-900/80 border-b border-slate-800 flex gap-1.5 overflow-x-auto text-[11px]">
       <button onclick="openJulvisWithPrompt('Analyse l\'écart CA de la semaine et propose des quantités précises pour atteindre l\'objectif sans casse.')" class="px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 whitespace-nowrap">
         🎯 Ajuster au CA Objectif
+      </button>
+      <button onclick="openJulvisMpRangeHelper()" class="px-2.5 py-1 rounded-lg bg-wheat-500/20 hover:bg-wheat-500/30 text-wheat-300 border border-wheat-400/30 whitespace-nowrap">
+        📦 Commandes MP (Du…Au)
       </button>
       <button onclick="openJulvisWithPrompt('Vérifie le risque de perte/casse et les contraintes four de la boutique.')" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 whitespace-nowrap">
         🥖 Anti-Casse & Four
@@ -1382,7 +1466,39 @@
       activeFtPhotoCat: 'all',
       editingPhotoProductId: null,
       activeAdminTab: 'supervision',
-      pendingImportRows: []
+      pendingImportRows: [],
+      mpRange: {
+        scope: 'current', // 'current' or 'ALL' or storeId
+        startDate: '2026-11-30',
+        endDate: '2026-12-06',
+        marginPct: 5,
+        includeLevainFlour: true
+      },
+      packagingUnits: {
+        'Farine Louis XIV': { unitKg: 25, label: 'Sac 25 kg' },
+        'Farine Gaspard': { unitKg: 25, label: 'Sac 25 kg' },
+        'Farine BIOBISE': { unitKg: 25, label: 'Sac 25 kg' },
+        'Farine BioBise': { unitKg: 25, label: 'Sac 25 kg' },
+        'Farine Super Pétrus': { unitKg: 25, label: 'Sac 25 kg' },
+        'Farine T55': { unitKg: 25, label: 'Sac 25 kg' },
+        'Farine T55 de force': { unitKg: 25, label: 'Sac 25 kg' },
+        'Farine de seigle': { unitKg: 25, label: 'Sac 25 kg' },
+        'Farine de seigle T170': { unitKg: 25, label: 'Sac 25 kg' },
+        'Farine Sarrasin': { unitKg: 25, label: 'Sac 25 kg' },
+        'Petit Épeautre': { unitKg: 25, label: 'Sac 25 kg' },
+        'Farine T65': { unitKg: 25, label: 'Sac 25 kg' },
+        'Farine Mix maïs': { unitKg: 25, label: 'Sac 25 kg' },
+        'Mix Saxon': { unitKg: 25, label: 'Sac 25 kg' },
+        'Céréales 5 graines': { unitKg: 10, label: 'Sac 10 kg' },
+        'Graines torréfiées': { unitKg: 5, label: 'Sac 5 kg' },
+        'Sel': { unitKg: 25, label: 'Sac 25 kg' },
+        'Sucre': { unitKg: 25, label: 'Sac 25 kg' },
+        'Levure': { unitKg: 0.5, label: 'Pain 500 g' },
+        'Beurre': { unitKg: 10, label: 'Carton 10 kg' },
+        'Lait': { unitKg: 6, label: 'Pack 6 L' },
+        'Œuf': { unitKg: 2, label: 'Bidon 2 kg (~40 œufs)' },
+        'Huile d\'olive': { unitKg: 5, label: 'Bidon 5 L' }
+      }
     };
 
     // Upgrade existing state smoothly so FT kneading speeds, BioBise/Brioche/Viennois incorpos & Maïs épinards are always complete
@@ -2123,7 +2239,7 @@
       if (viewName === 'admin' && session.role !== 'admin') return;
       session.activeView = viewName;
 
-      ['previsions', 'petries', 'objectifs', 'fiches', 'print', 'admin'].forEach(v => {
+      ['previsions', 'petries', 'objectifs', 'matieres', 'fiches', 'print', 'admin'].forEach(v => {
         const sec = document.getElementById(`view-${v}`);
         if (sec) sec.classList.toggle('hidden', v !== viewName);
         const btn = document.getElementById(`dockBtn-${v}`);
@@ -2150,6 +2266,10 @@
 
     window.changeActiveWeek = function(weekKey) {
       session.activeWeek = weekKey;
+      if (WEEKS_CALENDAR[weekKey]) {
+        session.mpRange.startDate = WEEKS_CALENDAR[weekKey].dates[0];
+        session.mpRange.endDate = WEEKS_CALENDAR[weekKey].dates[6];
+      }
       refreshAllViews();
     };
 
@@ -2166,6 +2286,8 @@
         renderPetriesView();
       } else if (session.activeView === 'objectifs') {
         renderObjectifsTbbView();
+      } else if (session.activeView === 'matieres') {
+        renderMatieresView();
       } else if (session.activeView === 'fiches') {
         renderFichesTechniques();
       } else if (session.activeView === 'print') {
@@ -2230,598 +2352,669 @@
     }
 
     // =========================================================================
-    // 6. VIEW 1: PRÉVISIONS & CA GRID
+    // 8B. ENGINE & VIEW: MATIÈRES PREMIÈRES & COMMANDES ("DU ... AU ...")
     // =========================================================================
-    function renderDailyKpiStrip() {
-      const store = appState.stores[session.activeStore];
-      document.getElementById('compRatioLabel').textContent = `${Math.round((store.compRatio || 0.18) * 100)}%`;
+    function enumerateIsoDates(startIso, endIso) {
+      if (!startIso || !endIso) return [];
+      let s = new Date(startIso + 'T12:00:00');
+      let e = new Date(endIso + 'T12:00:00');
+      if (isNaN(s.getTime()) || isNaN(e.getTime())) return [];
+      if (s > e) { const tmp = s; s = e; e = tmp; }
+      const out = [];
+      const maxDays = 120; // Safety cap (4 months)
+      let cur = new Date(s);
+      while (cur <= e && out.length < maxDays) {
+        const y = cur.getFullYear();
+        const m = String(cur.getMonth() + 1).padStart(2, '0');
+        const d = String(cur.getDate()).padStart(2, '0');
+        out.push(`${y}-${m}-${d}`);
+        cur.setDate(cur.getDate() + 1);
+      }
+      return out;
+    }
 
-      const strip = document.getElementById('dailyKpiStrip');
-      strip.innerHTML = DAYS_LABELS.map((dayName, dIdx) => {
-        const stats = computeDayCaStats(session.activeStore, session.activeWeek, dIdx);
-        const isClosed = (store.closedDays || []).includes(dIdx) || stats.objectifCA === 0;
-        let statusClass = 'border-slate-200 bg-slate-50/70';
-        let badgeClass = 'bg-slate-200 text-slate-600';
-        let badgeLabel = 'Fermé';
+    // Maps any ISO date to either its exact (weekKey, dayIdx) in WEEKS_CALENDAR or projects from activeWeek's matching weekday
+    function resolveWeekAndDayForIsoDate(isoDate) {
+      for (const wk of Object.keys(WEEKS_CALENDAR)) {
+        const idx = WEEKS_CALENDAR[wk].dates.indexOf(isoDate);
+        if (idx !== -1) {
+          return { weekKey: wk, dayIdx: idx, isProjected: false };
+        }
+      }
+      const dt = new Date(isoDate + 'T12:00:00');
+      const dayOfWeek = (dt.getDay() + 6) % 7; // 0=Lundi .. 6=Dimanche
+      return { weekKey: session.activeWeek || 'S49', dayIdx: dayOfWeek, isProjected: true };
+    }
 
-        if (!isClosed) {
-          if (stats.deltaPct < -0.5) {
-            statusClass = 'border-red-200 bg-red-50/40';
-            badgeClass = 'bg-red-100 text-red-700';
-            badgeLabel = `${stats.deltaPct.toFixed(1)}% (Manque ${Math.abs(stats.deltaEur)}€)`;
-          } else if (stats.deltaPct <= 8) {
-            statusClass = 'border-emerald-200 bg-emerald-50/40';
-            badgeClass = 'bg-emerald-100 text-emerald-800';
-            badgeLabel = `+${stats.deltaPct.toFixed(1)}% (Cible OK)`;
-          } else {
-            statusClass = 'border-amber-300 bg-amber-50/50';
-            badgeClass = 'bg-amber-100 text-amber-800';
-            badgeLabel = `+${stats.deltaPct.toFixed(1)}% (Risque casse)`;
+    function normalizeMpIngredientName(rawName) {
+      const n = String(rawName || '').trim();
+      if (/^farine biobise$/i.test(n)) return 'Farine BIOBISE';
+      return n;
+    }
+
+    function classifyMpCategory(ingName, isFlour = false) {
+      const low = ingName.toLowerCase();
+      if (isFlour || low.includes('farine') || low.includes('épeautre') || low.includes('epeautre') || low.includes('sarrasin') || low.includes('mix ')) {
+        return 'farines';
+      }
+      if (low.includes('eau')) {
+        return 'eau';
+      }
+      if (low.includes('levain')) {
+        return 'levain_interne';
+      }
+      if (low.includes('beurre') || low.includes('lait') || low.includes('œuf') || low.includes('oeuf') || low.includes('levure') || low.includes('sel') || low.includes('sucre') || low.includes('huile')) {
+        return 'cremerie_epicerie';
+      }
+      return 'graines_incorpos';
+    }
+
+    function cleanIncorpoShortName(rawLabel) {
+      if (!rawLabel) return 'Incorporations diverses';
+      const parenMatch = rawLabel.match(/\(([^)]+)\)/);
+      if (parenMatch && !parenMatch[1].toLowerCase().includes('base ')) {
+        return parenMatch[1].trim();
+      }
+      return rawLabel.trim();
+    }
+
+    // Core calculator for ANY date range [startIso .. endIso] and store scope ('ALL' or single storeId)
+    function computeRawMaterialsRange(scopeStoreId, startIso, endIso, marginPct = 0, includeLevainFlour = true) {
+      const dates = enumerateIsoDates(startIso, endIso);
+      const targetStores = scopeStoreId === 'ALL'
+        ? Object.keys(appState.stores)
+        : [scopeStoreId || session.activeStore];
+
+      const factor = 1 + Math.max(0, Number(marginPct) || 0) / 100;
+
+      const itemsMap = {}; // key -> { name, group, netG, withMarginG, sources: Set }
+      const viennoiserieMap = {}; // prodId -> { name, perPlaque, netUnits, withMarginUnits }
+      let exactDaysCount = 0;
+      let projectedDaysCount = 0;
+      let totalLevainProducedG = 0;
+      let totalLevainFlourAddedG = 0;
+
+      function addMpWeight(rawName, grams, groupOverride = null, isFlour = false, sourceLabel = '') {
+        if (!grams || grams <= 0) return;
+        const name = normalizeMpIngredientName(rawName);
+        const group = groupOverride || classifyMpCategory(name, isFlour);
+        if (group === 'eau' || group === 'levain_interne') return; // Don't order tap water or internal levain from suppliers!
+        if (!itemsMap[name]) {
+          itemsMap[name] = { name, group, netG: 0, withMarginG: 0, sources: new Set() };
+        }
+        itemsMap[name].netG += grams;
+        if (sourceLabel) itemsMap[name].sources.add(sourceLabel);
+      }
+
+      dates.forEach(isoDate => {
+        const resolved = resolveWeekAndDayForIsoDate(isoDate);
+        if (resolved.isProjected) projectedDaysCount++;
+        else exactDaysCount++;
+
+        targetStores.forEach(stId => {
+          const store = appState.stores[stId];
+          if (!store) return;
+
+          // Check if store is closed on this specific date (via TBB objectifCA === 0 on known holiday or closedDays)
+          const tbbDay = appState.tbb?.[stId]?.[isoDate];
+          const isClosedHoliday = tbbDay && Number(tbbDay.objectifCA) === 0 && !resolved.isProjected;
+          const isClosedWeekday = (store.closedDays || []).includes(resolved.dayIdx);
+
+          if (!isClosedHoliday && !isClosedWeekday) {
+            // Scale if projected date has a specific TBB objective different from reference week
+            let dayScale = 1;
+            if (resolved.isProjected && tbbDay && Number(tbbDay.objectifCA) > 0) {
+              const refDate = WEEKS_CALENDAR[resolved.weekKey].dates[resolved.dayIdx];
+              const refObj = Number(appState.tbb?.[stId]?.[refDate]?.objectifCA) || 0;
+              if (refObj > 0) dayScale = Math.max(0.4, Math.min(2.2, Number(tbbDay.objectifCA) / refObj));
+            }
+
+            const { petrieResults } = computePetriesForDay(stId, resolved.weekKey, resolved.dayIdx);
+
+            // 1. Sum all 14 petries' raw ingredients (excluding internal sub-dough like Ciabatta's Base Tradition which is already inside Tradition's flour/water/yeast!)
+            Object.values(petrieResults).forEach(res => {
+              if (res.doughTotalG <= 0 && res.incorpoTotalG <= 0) return;
+              res.scaledIngredients.forEach(ing => {
+                if (ing.isSubDough) return; // Already counted in Tradition petrie!
+                addMpWeight(ing.name, ing.weightG * dayScale, null, Boolean(ing.isFlour), res.petrie.name);
+              });
+
+              // 2. Sum all incorporations (Noix, Olives, Figues, Fruits secs Sportif, Épinards, Pépites choco, Pralines, Grattons, Miches/Ficelles apéro...)
+              res.lines.forEach(line => {
+                if (line.incorpoG > 0) {
+                  const cleanInc = cleanIncorpoShortName(line.product.incorpoName || `Incorpo ${line.product.name}`);
+                  addMpWeight(cleanInc, line.incorpoG * dayScale, 'graines_incorpos', false, line.product.name);
+                }
+              });
+            });
+
+            // 3. Sum non-petrie Viennoiseries & Pâtisseries (for frozen/ready-to-bake cartons & lab prep)
+            ensureStoreForecastExists(stId, resolved.weekKey);
+            appState.products.forEach(prod => {
+              if (prod.active === false || prod.petrieId) return;
+              if (prod.category !== 'viennoiserie' && prod.category !== 'patisserie') return;
+              const rawVal = appState.forecasts[stId][resolved.weekKey][prod.id]?.[resolved.dayIdx] ?? 0;
+              const units = Math.round(parseQtyInput(rawVal, prod.perPlaque || 12) * dayScale);
+              if (units > 0) {
+                if (!viennoiserieMap[prod.id]) {
+                  viennoiserieMap[prod.id] = { id: prod.id, name: prod.name, category: prod.category, perPlaque: prod.perPlaque || 0, netUnits: 0, withMarginUnits: 0 };
+                }
+                viennoiserieMap[prod.id].netUnits += units;
+              }
+            });
+          }
+
+          // 4. Levain J-1 kneaded on isoDate for tomorrow (consumes Farine BIOBISE!)
+          const levain = computeLevainForTomorrow(stId, resolved.weekKey, resolved.dayIdx);
+          if (levain && levain.totalToProduceG > 0) {
+            totalLevainProducedG += levain.totalToProduceG;
+            if (includeLevainFlour && levain.farineBioBiseG > 0) {
+              totalLevainFlourAddedG += levain.farineBioBiseG;
+              addMpWeight('Farine BIOBISE', levain.farineBioBiseG, 'farines', true, 'Rafraîchi Levain J-1');
+            }
+          }
+        });
+      });
+
+      // Finalize weights, safety margin & packaging conversions
+      const finalizeItem = (it) => {
+        const netKg = it.netG / 1000;
+        const withMarginG = Math.round(it.netG * factor);
+        const withMarginKg = withMarginG / 1000;
+        const pkg = session.packagingUnits[it.name] || (it.group === 'farines' ? { unitKg: 25, label: 'Sac 25 kg' } : null);
+        const orderUnits = pkg && pkg.unitKg > 0 ? Math.ceil(withMarginKg / pkg.unitKg - 1e-9) : null;
+        return {
+          name: it.name,
+          group: it.group,
+          netG: Math.round(it.netG),
+          netKg,
+          withMarginG,
+          withMarginKg,
+          pkgLabel: pkg ? pkg.label : 'Au poids (kg)',
+          pkgUnitKg: pkg ? pkg.unitKg : 0,
+          orderUnits,
+          sources: Array.from(it.sources).join(', ')
+        };
+      };
+
+      const allItems = Object.values(itemsMap).map(finalizeItem).sort((a, b) => b.withMarginG - a.withMarginG);
+      const farines = allItems.filter(i => i.group === 'farines');
+      const cremerie = allItems.filter(i => i.group === 'cremerie_epicerie');
+      const incorpos = allItems.filter(i => i.group === 'graines_incorpos');
+
+      const viennoiseries = Object.values(viennoiserieMap).map(v => {
+        const withMarginUnits = Math.ceil(v.netUnits * factor);
+        const plaques = v.perPlaque > 0 ? (withMarginUnits / v.perPlaque).toFixed(1) : null;
+        // Standard supplier carton estimate (~60 pieces for classic viennoiseries, ~120 for minis)
+        const cartonSize = v.name.toLowerCase().includes('mini') || v.name.toLowerCase().includes('chouquette') ? 150 : 60;
+        const cartonsEst = v.category === 'viennoiserie' ? Math.ceil(withMarginUnits / cartonSize) : null;
+        return { ...v, withMarginUnits, plaques, cartonSize, cartonsEst };
+      }).sort((a, b) => b.withMarginUnits - a.withMarginUnits);
+
+      const totalFlourKg = farines.reduce((s, f) => s + f.withMarginKg, 0);
+      const totalSacs25 = farines.reduce((s, f) => s + (f.orderUnits || 0), 0);
+      const totalCremerieKg = cremerie.reduce((s, c) => s + c.withMarginKg, 0);
+      const totalIncorposKg = incorpos.reduce((s, inc) => s + inc.withMarginKg, 0);
+
+      return {
+        scopeStoreId,
+        scopeLabel: scopeStoreId === 'ALL' ? 'Toutes les 9 Boutiques (Réseau Chez Jules)' : (appState.stores[scopeStoreId]?.name || scopeStoreId),
+        startIso: dates[0] || startIso,
+        endIso: dates[dates.length - 1] || endIso,
+        daysCount: dates.length,
+        exactDaysCount,
+        projectedDaysCount,
+        marginPct: Number(marginPct) || 0,
+        includeLevainFlour,
+        totalLevainFlourAddedKg: totalLevainFlourAddedG / 1000,
+        totalFlourKg,
+        totalSacs25,
+        totalCremerieKg,
+        totalIncorposKg,
+        farines,
+        cremerie,
+        incorpos,
+        viennoiseries
+      };
+    }
+
+    window.updateMpFilter = function(field, val) {
+      if (field === 'scope') session.mpRange.scope = val;
+      if (field === 'start') session.mpRange.startDate = val;
+      if (field === 'end') session.mpRange.endDate = val;
+      if (field === 'margin') session.mpRange.marginPct = Math.max(0, Math.min(50, Number(val) || 0));
+      if (field === 'levain') session.mpRange.includeLevainFlour = Boolean(val);
+      renderMatieresView();
+    };
+
+    window.updateMpPackagingUnit = function(itemName, newUnitKg) {
+      const cleanKg = Math.max(0.1, Number(newUnitKg) || 1);
+      session.packagingUnits[itemName] = { unitKg: cleanKg, label: `Condit. ${cleanKg} kg/L` };
+      renderMatieresView();
+    };
+
+    window.setMpDatePreset = function(preset) {
+      const weekKeys = Object.keys(WEEKS_CALENDAR);
+      const currIdx = weekKeys.indexOf(session.activeWeek);
+      if (preset === 'activeWeek') {
+        const d = WEEKS_CALENDAR[session.activeWeek].dates;
+        session.mpRange.startDate = d[0];
+        session.mpRange.endDate = d[6];
+      } else if (preset === 'nextWeek') {
+        const nextWk = weekKeys[Math.min(weekKeys.length - 1, currIdx + 1)];
+        const d = WEEKS_CALENDAR[nextWk].dates;
+        session.mpRange.startDate = d[0];
+        session.mpRange.endDate = d[6];
+      } else if (preset === 'next14d') {
+        const start = WEEKS_CALENDAR[session.activeWeek].dates[0];
+        const dt = new Date(start + 'T12:00:00');
+        dt.setDate(dt.getDate() + 13);
+        session.mpRange.startDate = start;
+        session.mpRange.endDate = dt.toISOString().slice(0, 10);
+      } else if (preset === 'fullDec2026') {
+        session.mpRange.startDate = '2026-12-01';
+        session.mpRange.endDate = '2026-12-31';
+      } else if (preset === 'xmasWeek') {
+        session.mpRange.startDate = '2026-12-20';
+        session.mpRange.endDate = '2026-12-31';
+      }
+      renderMatieresView();
+    };
+
+    window.renderMatieresView = function() {
+      const scopeSel = document.getElementById('mpScopeSelect');
+      if (!scopeSel) return;
+
+      const effectiveScope = session.role === 'admin'
+        ? (session.mpRange.scope === 'current' ? session.activeStore : session.mpRange.scope)
+        : session.activeStore;
+
+      if (session.role === 'admin') {
+        scopeSel.disabled = false;
+        scopeSel.innerHTML = `
+          <option value="ALL" ${effectiveScope === 'ALL' ? 'selected' : ''}>🏢 Toutes les 9 Boutiques (Centrale)</option>
+          ${Object.values(appState.stores).map(s => `<option value="${s.id}" ${effectiveScope === s.id ? 'selected' : ''}>Boutique ${s.name}</option>`).join('')}
+        `;
+      } else {
+        scopeSel.disabled = true;
+        scopeSel.innerHTML = `<option value="${session.activeStore}">Boutique ${appState.stores[session.activeStore]?.name}</option>`;
+      }
+
+      document.getElementById('mpStartDate').value = session.mpRange.startDate;
+      document.getElementById('mpEndDate').value = session.mpRange.endDate;
+      document.getElementById('mpMarginPct').value = session.mpRange.marginPct;
+      document.getElementById('mpIncludeLevainFlour').checked = session.mpRange.includeLevainFlour;
+
+      const report = computeRawMaterialsRange(
+        effectiveScope,
+        session.mpRange.startDate,
+        session.mpRange.endDate,
+        session.mpRange.marginPct,
+        session.mpRange.includeLevainFlour
+      );
+
+      document.getElementById('mpDaysCountBadge').innerHTML =
+        `<i class="ph-bold ph-calendar-check mr-1"></i> ${report.daysCount} jour(s) analysé(s) : du ${formatShortDate(report.startIso)} au ${formatShortDate(report.endIso)}` +
+        (report.projectedDaysCount > 0 ? ` <span class="text-[10px] opacity-80">(${report.projectedDaysCount}j projetés)</span>` : '');
+
+      // KPI cards
+      document.getElementById('mpSummaryKpis').innerHTML = [
+        {
+          label: 'Total Farines & Mix (avec marge)',
+          val: `${report.totalFlourKg.toFixed(1)} kg`,
+          sub: `Soit ~${report.totalSacs25} sacs à commander`,
+          icon: 'ph-grains',
+          color: 'bg-wheat-50 border-wheat-200 text-wheat-900'
+        },
+        {
+          label: 'Dont Farine BioBise Levain J-1',
+          val: `${report.totalLevainFlourAddedKg.toFixed(1)} kg`,
+          sub: report.includeLevainFlour ? 'Incluse dans Farine BIOBISE' : 'Non incluse (décoché)',
+          icon: 'ph-jar',
+          color: 'bg-amber-50 border-amber-200 text-amber-900'
+        },
+        {
+          label: 'Crèmerie, Œufs, Levure & Sel',
+          val: `${report.totalCremerieKg.toFixed(1)} kg / L`,
+          sub: `${report.cremerie.length} références actives`,
+          icon: 'ph-egg',
+          color: 'bg-sky-50 border-sky-200 text-sky-900'
+        },
+        {
+          label: 'Graines, Fruits Secs & Incorpos',
+          val: `${report.totalIncorposKg.toFixed(1)} kg`,
+          sub: `${report.incorpos.length} ingrédients spéciaux/salés`,
+          icon: 'ph-nut',
+          color: 'bg-emerald-50 border-emerald-200 text-emerald-900'
+        }
+      ].map(k => `
+        <div class="p-4 rounded-2xl border ${k.color} shadow-xs flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-white/80 flex items-center justify-center shrink-0 shadow-2xs">
+            <i class="ph-fill ${k.icon} text-xl"></i>
+          </div>
+          <div>
+            <div class="text-[10px] font-bold uppercase opacity-75">${k.label}</div>
+            <div class="text-lg font-extrabold leading-tight">${k.val}</div>
+            <div class="text-[11px] font-medium opacity-80">${k.sub}</div>
+          </div>
+        </div>
+      `).join('');
+
+      const renderGroupCard = (title, subtitle, icon, rows) => `
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+          <div class="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <div>
+              <h3 class="font-display font-bold text-sm text-slate-900 flex items-center gap-2">
+                <i class="ph-fill ${icon} text-wheat-600 text-base"></i> ${title}
+              </h3>
+              <p class="text-[11px] text-slate-500">${subtitle}</p>
+            </div>
+            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-wheat-100 text-wheat-900">Marge +${report.marginPct}%</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead>
+                <tr class="border-b border-slate-100 text-[10px] uppercase text-slate-400 font-bold">
+                  <th class="py-2.5 px-4">Matière Première</th>
+                  <th class="py-2.5 px-2 text-right">Besoin Net</th>
+                  <th class="py-2.5 px-2 text-right">Avec Marge</th>
+                  <th class="py-2.5 px-2 text-center">Condit. (kg/L)</th>
+                  <th class="py-2.5 px-4 text-right">Qté Commande</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${rows.length === 0 ? `<tr><td colspan="5" class="py-6 text-center text-slate-400 italic">Aucun besoin sur cette période.</td></tr>` : rows.map(r => `
+                  <tr class="hover:bg-wheat-50/40">
+                    <td class="py-2.5 px-4">
+                      <div class="font-bold text-slate-900">${r.name}</div>
+                      <div class="text-[10px] text-slate-400 truncate max-w-[210px]" title="${r.sources}">${r.sources}</div>
+                    </td>
+                    <td class="py-2.5 px-2 text-right text-slate-600">${r.netKg >= 1 ? `${r.netKg.toFixed(2)} kg` : `${r.netG} g`}</td>
+                    <td class="py-2.5 px-2 text-right font-extrabold text-slate-900">${r.withMarginKg >= 1 ? `${r.withMarginKg.toFixed(2)} kg` : `${r.withMarginG} g`}</td>
+                    <td class="py-2.5 px-2 text-center">
+                      <input type="number" step="0.5" min="0.1" value="${r.pkgUnitKg || ''}" placeholder="—"
+                        onchange="updateMpPackagingUnit('${r.name.replace(/'/g, "\\'")}', this.value)"
+                        title="Modifier le poids d'un sac / colis (kg ou L)"
+                        class="w-16 text-center px-1.5 py-1 rounded-lg border border-slate-200 text-[11px] font-semibold bg-slate-50" />
+                    </td>
+                    <td class="py-2.5 px-4 text-right">
+                      ${r.orderUnits
+                        ? `<span class="inline-block px-2.5 py-1 rounded-xl bg-wheat-100 text-wheat-900 font-extrabold text-xs">${r.orderUnits} × ${r.pkgLabel}</span>`
+                        : `<span class="font-bold text-slate-700">${r.withMarginKg.toFixed(2)} kg</span>`
+                      }
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      const viennCardHtml = `
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+          <div class="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <div>
+              <h3 class="font-display font-bold text-sm text-slate-900 flex items-center gap-2">
+                <i class="ph-fill ph-croissant text-wheat-600 text-base"></i> Viennoiseries Crues & Pâtisseries (Pièces & Cartons)
+              </h3>
+              <p class="text-[11px] text-slate-500">Cumul des pièces hors pétries sur la période sélectionnée</p>
+            </div>
+          </div>
+          <div class="overflow-x-auto max-h-96">
+            <table class="w-full text-left text-xs">
+              <thead>
+                <tr class="border-b border-slate-100 text-[10px] uppercase text-slate-400 font-bold">
+                  <th class="py-2.5 px-4">Produit</th>
+                  <th class="py-2.5 px-2 text-right">Pièces Net</th>
+                  <th class="py-2.5 px-2 text-right">Avec Marge (+${report.marginPct}%)</th>
+                  <th class="py-2.5 px-4 text-right">Estimation Cartons / Plaques</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${report.viennoiseries.length === 0 ? `<tr><td colspan="4" class="py-6 text-center text-slate-400 italic">Aucune viennoiserie sur la période.</td></tr>` : report.viennoiseries.map(v => `
+                  <tr class="hover:bg-wheat-50/40">
+                    <td class="py-2 px-4 font-bold text-slate-800">${v.name}</td>
+                    <td class="py-2 px-2 text-right text-slate-600">${v.netUnits.toLocaleString('fr-FR')} pces</td>
+                    <td class="py-2 px-2 text-right font-extrabold text-slate-900">${v.withMarginUnits.toLocaleString('fr-FR')} pces</td>
+                    <td class="py-2 px-4 text-right">
+                      ${v.cartonsEst ? `<span class="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-900 font-bold">~${v.cartonsEst} cartons (${v.cartonSize}/c)</span>` : `<span class="text-slate-500">${v.withMarginUnits} pces</span>`}
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('mpTablesContainer').innerHTML =
+        renderGroupCard('1. Meunerie — Farines & Mix Panification', 'Conversion directe en sacs de 25 kg (modifiable)', 'ph-grains', report.farines) +
+        renderGroupCard('2. Crèmerie, Œufs, Levure & Épicerie Fournil', 'Beurre, lait, œufs, levure fraîche, sel, sucre & huile d\'olive', 'ph-egg', report.cremerie) +
+        renderGroupCard('3. Graines, Fruits Secs & Incorporations Salées/Sucrées', 'Olives, noix, figues, mélange sportif, pépites choco, pralines, épinards...', 'ph-nut', report.incorpos) +
+        viennCardHtml;
+    };
+
+    window.exportRawMaterialsExcel = function() {
+      const effectiveScope = session.role === 'admin'
+        ? (session.mpRange.scope === 'current' ? session.activeStore : session.mpRange.scope)
+        : session.activeStore;
+      const report = computeRawMaterialsRange(
+        effectiveScope,
+        session.mpRange.startDate,
+        session.mpRange.endDate,
+        session.mpRange.marginPct,
+        session.mpRange.includeLevainFlour
+      );
+
+      const rows = [
+        ['BON DE BESOINS MATIÈRES PREMIÈRES — BOULANGERIES CHEZ JULES'],
+        ['Périmètre', report.scopeLabel, 'Période Du', report.startIso, 'Au', report.endIso, `Marge +${report.marginPct}%`],
+        [],
+        ['FAMILLE', 'MATIÈRE PREMIÈRE', 'BESOIN NET (KG)', `AVEC MARGE +${report.marginPct}% (KG)`, 'CONDITIONNEMENT', 'UNITÉS À COMMANDER', 'UTILISÉ DANS']
+      ];
+
+      [...report.farines, ...report.cremerie, ...report.incorpos].forEach(it => {
+        rows.push([
+          it.group.toUpperCase(),
+          it.name,
+          Number(it.netKg.toFixed(3)),
+          Number(it.withMarginKg.toFixed(3)),
+          it.pkgLabel,
+          it.orderUnits || Number(it.withMarginKg.toFixed(2)),
+          it.sources
+        ]);
+      });
+
+      rows.push([]);
+      rows.push(['VIENNOISERIES & PÂTISSERIES (HORS PÉTRIES)', 'RAYON', 'PIÈCES NET', `AVEC MARGE +${report.marginPct}%`, 'CARTONS ESTIMÉS']);
+      report.viennoiseries.forEach(v => {
+        rows.push([v.name, v.category, v.netUnits, v.withMarginUnits, v.cartonsEst ? `${v.cartonsEst} cartons (${v.cartonSize}/c)` : '—']);
+      });
+
+      const ws = window.XLSX.utils.aoa_to_sheet(rows);
+      const wb = window.XLSX.utils.book_new();
+      window.XLSX.utils.book_append_sheet(wb, ws, 'Commandes_MP');
+      window.XLSX.writeFile(wb, `Commandes_MP_ChezJules_${report.startIso}_au_${report.endIso}.xlsx`);
+      persistState(`Export Excel Matières Premières (${report.startIso} au ${report.endIso})`);
+      showToast('Fichier Excel de commande généré !');
+    };
+
+    window.printRawMaterialsOrder = function() {
+      const effectiveScope = session.role === 'admin'
+        ? (session.mpRange.scope === 'current' ? session.activeStore : session.mpRange.scope)
+        : session.activeStore;
+      const report = computeRawMaterialsRange(
+        effectiveScope,
+        session.mpRange.startDate,
+        session.mpRange.endDate,
+        session.mpRange.marginPct,
+        session.mpRange.includeLevainFlour
+      );
+
+      const buildSimpleTable = (title, arr) => `
+        <div class="mb-3">
+          <div class="font-extrabold text-xs uppercase border-b border-black pb-0.5 mb-1">${title}</div>
+          <table class="w-full text-[11px]">
+            <thead>
+              <tr>
+                <th class="text-left">Matière Première</th>
+                <th class="text-right">Net (kg)</th>
+                <th class="text-right">Avec +${report.marginPct}% (kg)</th>
+                <th class="text-right">À commander</th>
+                <th class="text-left">Stock actuel (à remplir)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${arr.map(r => `
+                <tr>
+                  <td class="font-semibold">${r.name}</td>
+                  <td class="text-right">${r.netKg.toFixed(2)}</td>
+                  <td class="text-right font-bold">${r.withMarginKg.toFixed(2)}</td>
+                  <td class="text-right font-extrabold">${r.orderUnits ? `${r.orderUnits} × ${r.pkgLabel}` : `${r.withMarginKg.toFixed(2)} kg`}</td>
+                  <td></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      const html = `
+        <div class="text-black font-sans space-y-3">
+          <div class="flex justify-between items-center border-b-2 border-black pb-2">
+            <div>
+              <div class="text-base font-extrabold uppercase">FICHE DE COMMANDE MATIÈRES PREMIÈRES — CHEZ JULES</div>
+              <div class="text-xs font-bold">Périmètre : ${report.scopeLabel} • Période : Du ${formatShortDate(report.startIso)} au ${formatShortDate(report.endIso)} (${report.daysCount} jours)</div>
+            </div>
+            <div class="text-right text-xs">
+              <div>Marge sécurité : +${report.marginPct}%</div>
+              <div>Édité le ${new Date().toLocaleDateString('fr-FR')}</div>
+            </div>
+          </div>
+          ${buildSimpleTable('1. Meunerie — Farines & Mix', report.farines)}
+          ${buildSimpleTable('2. Crèmerie, Œufs, Levure & Épicerie', report.cremerie)}
+          ${buildSimpleTable('3. Graines, Fruits Secs & Incorporations', report.incorpos)}
+        </div>
+      `;
+
+      document.getElementById('printOnlyRoot').innerHTML = html;
+      persistState(`Impression Fiche Commande Matières Premières (${report.startIso} au ${report.endIso})`);
+      setTimeout(() => window.print(), 150);
+    };
+
+    window.askJulvisOrderAdvice = function() {
+      const s = session.mpRange.startDate;
+      const e = session.mpRange.endDate;
+      const scopeTxt = (session.role === 'admin' && session.mpRange.scope === 'ALL') ? 'toutes les boutiques' : appState.stores[session.activeStore]?.name;
+      window.openJulvisWithPrompt(`Donne-moi les quantités de matières premières pour mes commandes du ${s} au ${e} pour ${scopeTxt} avec ${session.mpRange.marginPct}% de marge.`);
+    };
+
+    window.openJulvisMpRangeHelper = function() {
+      const drawer = document.getElementById('julvisDrawer');
+      drawer.classList.remove('translate-x-[115%]');
+      const s = session.mpRange.startDate || WEEKS_CALENDAR[session.activeWeek].dates[0];
+      const e = session.mpRange.endDate || WEEKS_CALENDAR[session.activeWeek].dates[6];
+      const inp = document.getElementById('julvisUserInput');
+      inp.value = `Calcule mes besoins en matières premières pour les commandes du ${formatShortDate(s)}/2026 au ${formatShortDate(e)}/2026`;
+      inp.focus();
+    };
+
+    // Parse French natural-language date ranges ("du 1 décembre au 15 décembre", "du 05/12 au 18/12", "du 2026-12-01 au 2026-12-10")
+    function extractMpQueryFromMessage(msg) {
+      const lower = msg.toLowerCase();
+      const isMpTopic = /(mati[eè]re|commande|farine|beurre|levure|sac|besoin|ingr[eé]dient|meunerie|stock|\bmp\b)/i.test(lower);
+      const monthNames = {
+        'janvier': '01', 'janv': '01', 'jan': '01',
+        'février': '02', 'fevrier': '02', 'févr': '02', 'fevr': '02', 'fev': '02',
+        'mars': '03', 'mar': '03',
+        'avril': '04', 'avr': '04',
+        'mai': '05',
+        'juin': '06',
+        'juillet': '07', 'juil': '07',
+        'août': '08', 'aout': '08',
+        'septembre': '09', 'sept': '09', 'sep': '09',
+        'octobre': '10', 'oct': '10',
+        'novembre': '11', 'nov': '11',
+        'décembre': '12', 'decembre': '12', 'déc': '12', 'dec': '12'
+      };
+
+      const parseSingleDateToken = (tok, fallbackYear = '2026') => {
+        const clean = tok.trim().toLowerCase().replace(/1er/g, '1');
+        let m = clean.match(/(202\d)-(\d{1,2})-(\d{1,2})/);
+        if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+
+        m = clean.match(/(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](202\d|\d{2}))?/);
+        if (m) {
+          const day = m[1].padStart(2, '0');
+          const mo = m[2].padStart(2, '0');
+          let yr = m[3] ? (m[3].length === 2 ? '20' + m[3] : m[3]) : (mo === '01' ? '2027' : fallbackYear);
+          return `${yr}-${mo}-${day}`;
+        }
+
+        m = clean.match(/(\d{1,2})\s+([a-zàâéèêîôûç]+)(?:\s+(202\d))?/i);
+        if (m) {
+          const day = m[1].padStart(2, '0');
+          const mKey = Object.keys(monthNames).find(k => m[2].startsWith(k));
+          if (mKey) {
+            const mo = monthNames[mKey];
+            const yr = m[3] || (mo === '01' ? '2027' : fallbackYear);
+            return `${yr}-${mo}-${day}`;
           }
         }
+        return null;
+      };
 
-        return `
-          <div class="p-3 rounded-2xl border ${statusClass} flex flex-col justify-between transition">
-            <div class="flex items-center justify-between mb-1">
-              <span class="text-xs font-bold text-slate-800">${dayName.slice(0, 3)}. <span class="text-slate-400 font-normal">${formatShortDate(stats.dateStr)}</span></span>
-              ${!isClosed ? `<button onclick="autoAdjustSingleDayWithJulvis(${dIdx})" title="Ajuster ${dayName} avec Julvis" class="text-sky-600 hover:text-sky-800"><i class="ph-fill ph-magic-wand text-xs"></i></button>` : ''}
-            </div>
-            <div class="my-1">
-              <div class="text-sm font-extrabold text-slate-900">${stats.totalPrevuCA.toLocaleString('fr-FR')} €</div>
-              <div class="text-[11px] text-slate-500">Obj : <strong>${stats.objectifCA.toLocaleString('fr-FR')} €</strong></div>
-              ${stats.realiseCA !== null ? `<div class="text-[10px] font-bold text-emerald-700 mt-0.5">Réalisé : ${stats.realiseCA.toLocaleString('fr-FR')} €</div>` : ''}
-            </div>
-            <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-lg text-center ${badgeClass}">${badgeLabel}</span>
-          </div>
-        `;
-      }).join('');
-    }
+      let startIso = null;
+      let endIso = null;
 
-    function renderCategoryPills() {
-      const container = document.getElementById('categoryPillsContainer');
-      container.innerHTML = appState.categories.map(cat => {
-        const active = session.activeCategory === cat.id;
-        const count = appState.products.filter(p => p.active !== false && p.category === cat.id).length;
-        return `
-          <button onclick="selectForecastCategory('${cat.id}')"
-            class="px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition ${
-              active ? 'bg-wheat-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'
-            }">
-            <i class="ph-fill ${cat.icon || 'ph-tag'}"></i>
-            <span>${cat.name}</span>
-            <span class="text-[10px] px-1.5 py-0.2 rounded-full ${active ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-600'}">${count}</span>
-          </button>
-        `;
-      }).join('');
-
-      const hint = document.getElementById('categoryContextHint');
-      if (session.activeCategory === 'traiteur') {
-        hint.innerHTML = `<span><i class="ph-fill ph-link text-wheat-700 mr-1"></i> <strong>Cascade Sandwichs Active :</strong> Chaque sandwich saisi ici ajoute automatiquement les pains correspondants (Tradition, Pain sandwich 175g, Gaspard, 5 Graines, Sportif, Panini, Burger, Viennois) dans vos 14 Pétries !</span>`;
-      } else if (session.activeCategory === 'viennoiserie') {
-        hint.innerHTML = `<span><i class="ph-fill ph-tray text-wheat-700 mr-1"></i> <strong>Notation Plaques Active :</strong> Vous pouvez saisir en unités (ex: <code>15</code>) ou en plaques (ex: <code>10pl+2</code>, <code>8pl</code>). Le calcul en pièces et CA est automatique.</span>`;
-      } else {
-        hint.innerHTML = `<span><i class="ph-fill ph-scales text-wheat-700 mr-1"></i> <strong>Calcul Pétries Temps Réel :</strong> Les quantités Boutique s'additionnent automatiquement aux besoins en pains du rayon Sandwichs/Traiteur (affichés en badge bleu <code>+Traiteur</code>).</span>`;
-      }
-    }
-
-    window.selectForecastCategory = function(catId) {
-      session.activeCategory = catId;
-      renderCategoryPills();
-      renderForecastTable();
-    };
-
-    window.renderForecastTable = function() {
-      ensureStoreForecastExists(session.activeStore, session.activeWeek);
-      const search = (document.getElementById('searchProductInput')?.value || '').trim().toLowerCase();
-      const dates = WEEKS_CALENDAR[session.activeWeek].dates;
-
-      const thead = document.getElementById('forecastTableHead');
-      thead.innerHTML = `
-        <tr>
-          <th class="py-3 px-4 min-w-[230px]">Produit & Pétrie / Lien</th>
-          <th class="py-3 px-2 text-center w-20">Prix TTC</th>
-          ${DAYS_LABELS.map((d, i) => `
-            <th class="py-3 px-2 text-center min-w-[92px]">
-              <div>${d.slice(0, 3)}.</div>
-              <div class="text-[10px] font-normal text-slate-400">${formatShortDate(dates[i])}</div>
-            </th>
-          `).join('')}
-          <th class="py-3 px-3 text-right w-24">Total Sem.</th>
-        </tr>
-      `;
-
-      // Precompute sandwich needs for all 7 days
-      const weekBreadNeeds = [0, 1, 2, 3, 4, 5, 6].map(dIdx => computeSandwichBreadNeeds(session.activeStore, session.activeWeek, dIdx));
-
-      const filtered = appState.products.filter(p => {
-        if (p.active === false) return false;
-        if (p.category !== session.activeCategory) return false;
-        if (search && !p.name.toLowerCase().includes(search)) return false;
-        return true;
-      });
-
-      const tbody = document.getElementById('forecastTableBody');
-      if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-slate-400 text-xs">Aucun produit actif dans cet onglet. Vous pouvez en ajouter dans l'Admin A-Z.</td></tr>`;
-        return;
+      // Match "du <date1> au <date2>" or "entre le <date1> et le <date2>"
+      const rangeRegex = /(?:du|entre\s+le|de)\s+([0-9a-zàâéèêîôûç\/.\-\s]{3,22}?)\s+(?:au|et\s+le|jusqu['’]?au|à)\s+([0-9a-zàâéèêîôûç\/.\-\s]{3,22})/i;
+      const rm = msg.match(rangeRegex);
+      if (rm) {
+        startIso = parseSingleDateToken(rm[1], '2026');
+        endIso = parseSingleDateToken(rm[2], startIso ? startIso.slice(0, 4) : '2026');
+        // Handle cross-year like "du 25/12 au 03/01"
+        if (startIso && endIso && endIso < startIso && rm[2].indexOf('202') === -1) {
+          endIso = `${Number(startIso.slice(0, 4)) + 1}${endIso.slice(4)}`;
+        }
       }
 
-      tbody.innerHTML = filtered.map(prod => {
-        const rowValues = appState.forecasts[session.activeStore][session.activeWeek][prod.id] || [0, 0, 0, 0, 0, 0, 0];
-        let totalUnitsWeek = 0;
+      if (!isMpTopic && !(startIso && endIso)) return null;
 
-        const unitCru = Math.round((Number(prod.doughG) || 0) + (Number(prod.incorpoG) || 0));
-        const petrieBadge = prod.petrieId && appState.petries[prod.petrieId]
-          ? `<span class="text-[10px] px-2 py-0.5 rounded-md bg-wheat-100 text-wheat-800 font-semibold">${appState.petries[prod.petrieId].name} • ${prod.incorpoG ? `${unitCru}g cru (${prod.doughG}g pâte + ${prod.incorpoG}g ${prod.incorpoName || 'incorpo'})` : `${prod.doughG}g pâte`}</span>`
-          : (prod.perPlaque ? `<span class="text-[10px] px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 font-semibold">${prod.perPlaque}/plaque</span>` : '');
-
-        const linkBadge = prod.breadLink
-          ? `<span class="text-[10px] px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 font-semibold"><i class="ph-bold ph-link"></i> ${prod.breadLink.label}</span>`
-          : '';
-
-        const cellsHtml = rowValues.map((val, dIdx) => {
-          const units = parseQtyInput(val, prod.perPlaque || 12);
-          const extraBread = weekBreadNeeds[dIdx].needs[prod.id] || 0;
-          totalUnitsWeek += (units + extraBread);
-
-          const isPlaqueText = Boolean(prod.perPlaque);
-          return `
-            <td class="py-2 px-1.5 text-center align-top">
-              <input
-                type="${isPlaqueText ? 'text' : 'number'}"
-                value="${val}"
-                onchange="updateForecastCell('${prod.id}', ${dIdx}, this.value)"
-                class="w-full text-center px-2 py-1.5 rounded-xl border border-slate-200 focus:border-wheat-600 focus:ring-2 focus:ring-wheat-200 outline-none text-xs font-bold bg-slate-50/60 focus:bg-white transition"
-              />
-              ${isPlaqueText && String(val).toLowerCase().includes('pl') ? `<div class="text-[10px] text-slate-400 mt-0.5">= ${units} pces</div>` : ''}
-              ${extraBread > 0 ? `<div title="${weekBreadNeeds[dIdx].details[prod.id].join(', ')}" class="mt-1 inline-block text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-100 text-sky-800">+${extraBread} Traiteur</div>` : ''}
-            </td>
-          `;
-        }).join('');
-
-        const photoSrc = productPhotos[prod.id];
-        const thumbHtml = photoSrc
-          ? `<img src="${photoSrc}" alt="${prod.name}" onclick="openProductPhotoModal('${prod.id}')" class="w-10 h-10 rounded-xl object-cover border border-wheat-300 cursor-pointer shrink-0 hover:scale-105 transition shadow-xs" title="Voir / modifier la photo" />`
-          : `<button type="button" onclick="openProductPhotoModal('${prod.id}')" title="Ajouter une photo produit" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-wheat-100 text-slate-400 hover:text-wheat-700 border border-dashed border-slate-300 flex items-center justify-center shrink-0 transition"><i class="ph-bold ph-camera-plus text-base"></i></button>`;
-
-        return `
-          <tr class="hover:bg-wheat-50/40 transition">
-            <td class="py-2.5 px-4">
-              <div class="flex items-center gap-2.5">
-                ${thumbHtml}
-                <div>
-                  <div class="font-semibold text-slate-800 text-xs sm:text-sm cursor-pointer hover:text-wheat-700" onclick="openProductPhotoModal('${prod.id}')">${prod.name}</div>
-                  <div class="flex flex-wrap gap-1 mt-0.5">${petrieBadge}${linkBadge}</div>
-                </div>
-              </div>
-            </td>
-            <td class="py-2.5 px-2 text-center text-xs font-medium text-slate-500">${Number(prod.priceTTC).toFixed(2)} €</td>
-            ${cellsHtml}
-            <td class="py-2.5 px-3 text-right font-extrabold text-xs text-slate-900">${totalUnitsWeek}</td>
-          </tr>
-        `;
-      }).join('');
-    };
-
-    window.updateForecastCell = function(prodId, dayIdx, rawValue) {
-      ensureStoreForecastExists(session.activeStore, session.activeWeek);
-      const prod = appState.products.find(p => p.id === prodId);
-      const cleanVal = prod?.perPlaque ? String(rawValue).trim() : Math.max(0, Math.round(Number(rawValue) || 0));
-      appState.forecasts[session.activeStore][session.activeWeek][prodId][dayIdx] = cleanVal;
-
-      persistState(`Modif prévision ${prod?.name || prodId} (${DAYS_LABELS[dayIdx]}: ${cleanVal})`);
-      renderHeaderBar();
-      renderDailyKpiStrip();
-      renderForecastTable();
-    };
-
-    window.copyPreviousWeekForecast = function() {
-      const keys = Object.keys(WEEKS_CALENDAR);
-      const idx = keys.indexOf(session.activeWeek);
-      if (idx <= 0) {
-        showToast('Semaine 49 est déjà la première semaine chargée.', 'info');
-        return;
-      }
-      const prevWeek = keys[idx - 1];
-      ensureStoreForecastExists(session.activeStore, prevWeek);
-      appState.forecasts[session.activeStore][session.activeWeek] = JSON.parse(
-        JSON.stringify(appState.forecasts[session.activeStore][prevWeek])
-      );
-      persistState(`Duplication des prévisions de ${prevWeek} vers ${session.activeWeek}`);
-      refreshAllViews();
-      showToast(`Prévisions copiées depuis ${prevWeek} !`);
-    };
-
-    // Smart 1-click Julvis Compromise Adjustment to hit +2% over TBB Objective without waste
-    window.autoAdjustSingleDayWithJulvis = function(dayIdx, silent = false) {
-      const stats = computeDayCaStats(session.activeStore, session.activeWeek, dayIdx);
-      if (stats.objectifCA <= 0) return;
-      const targetCA = stats.objectifCA * 1.025; // Ideal +2.5% safety buffer inside [0%, +8%]
-      if (stats.totalPrevuCA <= 0) return;
-
-      const ratio = Math.max(0.5, Math.min(1.85, targetCA / stats.totalPrevuCA));
-      appState.products.forEach(prod => {
-        if (prod.active === false) return;
-        const currRaw = appState.forecasts[session.activeStore][session.activeWeek][prod.id][dayIdx];
-        const currUnits = parseQtyInput(currRaw, prod.perPlaque || 12);
-        if (currUnits === 0) return;
-        const newUnits = Math.max(0, Math.round(currUnits * ratio));
-        if (prod.perPlaque && String(currRaw).toLowerCase().includes('pl')) {
-          const pl = Math.floor(newUnits / prod.perPlaque);
-          const rem = newUnits % prod.perPlaque;
-          appState.forecasts[session.activeStore][session.activeWeek][prod.id][dayIdx] = rem > 0 ? `${pl}pl+${rem}` : `${pl}pl`;
+      // Fallback to current mpRange or activeWeek if user asked about raw materials/orders without explicit dates
+      if (!startIso || !endIso) {
+        if (lower.includes('semaine prochaine') || lower.includes('semaine suivante')) {
+          const wks = Object.keys(WEEKS_CALENDAR);
+          const nextWk = wks[Math.min(wks.length - 1, wks.indexOf(session.activeWeek) + 1)];
+          startIso = WEEKS_CALENDAR[nextWk].dates[0];
+          endIso = WEEKS_CALENDAR[nextWk].dates[6];
+        } else if (lower.includes('mois de décembre') || lower.includes('tout décembre')) {
+          startIso = '2026-12-01';
+          endIso = '2026-12-31';
         } else {
-          appState.forecasts[session.activeStore][session.activeWeek][prod.id][dayIdx] = newUnits;
+          startIso = session.mpRange.startDate || WEEKS_CALENDAR[session.activeWeek].dates[0];
+          endIso = session.mpRange.endDate || WEEKS_CALENDAR[session.activeWeek].dates[6];
         }
-      });
-
-      if (!silent) {
-        persistState(`Compromis IA Julvis appliqué sur ${DAYS_LABELS[dayIdx]} (${session.activeWeek})`);
-        refreshAllViews();
-        showToast(`Julvis a ajusté ${DAYS_LABELS[dayIdx]} au plus juste de l'objectif (${stats.objectifCA} €) !`);
       }
-    };
 
-    window.autoAdjustWeekWithJulvis = function() {
-      for (let d = 0; d < 7; d++) {
-        window.autoAdjustSingleDayWithJulvis(d, true);
+      // Detect target store or ALL stores (if admin)
+      let scope = session.activeStore;
+      if (session.role === 'admin' && /(toutes\s+les\s+boutiques|9\s+boutiques|r[eé]seau|centrale|global)/i.test(lower)) {
+        scope = 'ALL';
+      } else if (session.role === 'admin') {
+        Object.values(appState.stores).forEach(st => {
+          if (lower.includes(st.name.toLowerCase())) scope = st.id;
+        });
       }
-      persistState(`Compromis IA Julvis appliqué sur toute la ${session.activeWeek}`);
-      refreshAllViews();
-      showToast(`Compromis Julvis appliqué sur les 7 jours de ${session.activeWeek} !`);
-    };
 
-    // =========================================================================
-    // 7. VIEW 2: 14 PÉTRIES & LEVAIN J-1
-    // =========================================================================
-    window.selectPetrieDay = function(dIdx) {
-      session.activePetrieDay = dIdx;
-      renderPetriesView();
-    };
+      // Detect custom margin % if specified
+      let margin = session.mpRange.marginPct;
+      const margMatch = lower.match(/(\d{1,2})\s*%\s*(?:de\s+)?(?:marge|s[eé]curit[eé])/);
+      if (margMatch) margin = Number(margMatch[1]);
 
-    function renderPetriesView() {
-      const dates = WEEKS_CALENDAR[session.activeWeek].dates;
-      const daySel = document.getElementById('petrieDaySelector');
-      daySel.innerHTML = DAYS_LABELS.map((d, idx) => `
-        <button onclick="selectPetrieDay(${idx})"
-          class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${
-            session.activePetrieDay === idx ? 'bg-wheat-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-200'
-          }">
-          ${d.slice(0, 3)} ${formatShortDate(dates[idx])}
-        </button>
-      `).join('');
-
-      const { petrieResults, summary } = computePetriesForDay(session.activeStore, session.activeWeek, session.activePetrieDay);
-      const levainVeille = computeLevainForTomorrow(session.activeStore, session.activeWeek, session.activePetrieDay);
-      const showZeroLines = document.getElementById('petrieShowZeroToggle')?.checked ?? true;
-
-      // Render Levain J-1 -> J+1 Banner (Explicitly e.g. Recette du Mardi sur la Pétrie du Lundi)
-      document.getElementById('levainVeilleContainer').innerHTML = `
-        <div class="rounded-3xl bg-gradient-to-r from-amber-950 via-wheat-900 to-slate-900 text-white p-5 shadow-lg border border-amber-500/40">
-          <div class="flex flex-wrap items-center justify-between gap-4">
-            <div class="space-y-1">
-              <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[11px] font-extrabold uppercase">
-                <i class="ph-fill ph-warning-octagon"></i> PÉTRIE DU ${levainVeille.todayDayName.toUpperCase()} (${levainVeille.todayDateShort}) : RECETTE LEVAIN POUR ${levainVeille.tomorrowDayName.toUpperCase()} (${levainVeille.tomorrowDateShort})
-              </div>
-              <h3 class="font-display text-lg font-bold">Levain BioBise à pétrir ce ${levainVeille.todayDayName} (calculé sur les prévisions de ${levainVeille.tomorrowDayName})</h3>
-              <p class="text-xs text-amber-100/90">
-                Pétrissage FT : <strong>${levainVeille.kneadingSpec}</strong> • Besoin net des 10 pétries de ${levainVeille.tomorrowDayName} : <strong>${(levainVeille.totalNeededNetG / 1000).toFixed(2)} kg</strong> (${levainVeille.totalNeededNetG} g) • Total à pétrir : <strong class="text-amber-300 text-sm">${(levainVeille.totalToProduceG / 1000).toFixed(2)} kg</strong> (${levainVeille.totalToProduceG} g)
-              </p>
-            </div>
-            <div class="grid grid-cols-3 gap-2.5 bg-black/30 p-3 rounded-2xl border border-white/10 text-center">
-              <div class="px-2">
-                <div class="text-[10px] uppercase text-amber-200/70">Farine BioBise</div>
-                <div class="text-sm font-extrabold text-white">${levainVeille.farineBioBiseG} g</div>
-                <div class="text-[10px] text-amber-300">${(levainVeille.farineBioBiseG / 1000).toFixed(2)} kg</div>
-              </div>
-              <div class="px-2 border-x border-white/10">
-                <div class="text-[10px] uppercase text-amber-200/70">Eau</div>
-                <div class="text-sm font-extrabold text-white">${levainVeille.eauG} g</div>
-                <div class="text-[10px] text-amber-300">${(levainVeille.eauG / 1000).toFixed(2)} kg</div>
-              </div>
-              <div class="px-2">
-                <div class="text-[10px] uppercase text-amber-200/70">Levain Chef</div>
-                <div class="text-sm font-extrabold text-white">${levainVeille.levainChefG} g</div>
-                <div class="text-[10px] text-amber-300">${(levainVeille.levainChefG / 1000).toFixed(2)} kg</div>
-              </div>
-            </div>
-          </div>
-          <div class="mt-3 pt-3 border-t border-white/10 flex flex-wrap gap-1.5 text-[11px] text-amber-100">
-            <span class="font-bold text-amber-300">Besoins prévus pour ${levainVeille.tomorrowDayName} (${levainVeille.tomorrowDateShort}) :</span>
-            ${levainVeille.fullBreakdown.map(b => `<span class="px-2 py-0.5 rounded-md ${b.weightG > 0 ? 'bg-amber-500/25 text-white font-semibold' : 'bg-white/5 text-slate-400'}">${b.petrieName}: <strong>${b.weightG}g</strong></span>`).join('')}
-          </div>
-        </div>
-      `;
-
-      // Render Daily Weighings Summary
-      document.getElementById('dailyWeighingSummary').innerHTML = [
-        { label: 'Total Levure du jour', val: `${summary.levureG} g`, sub: `${(summary.levureG / 1000).toFixed(2)} kg`, icon: 'ph-cube' },
-        { label: `Levain utilisé ce ${levainVeille.todayDayName}`, val: `${summary.levainG} g`, sub: `${(summary.levainG / 1000).toFixed(2)} kg`, icon: 'ph-jar' },
-        { label: 'Total Lait (Viennois/Brioche)', val: `${summary.laitG} g`, sub: `${(summary.laitG / 1000).toFixed(2)} L`, icon: 'ph-drop' },
-        { label: 'Total Œufs (Brioche)', val: `${summary.oeufG} g`, sub: `~${Math.round(summary.oeufG / 50)} œufs`, icon: 'ph-egg' },
-        { label: 'Total Incorporations', val: `${summary.incorpoG} g`, sub: `${(summary.incorpoG / 1000).toFixed(2)} kg`, icon: 'ph-nut' }
-      ].map(k => `
-        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-wheat-100 text-wheat-700 flex items-center justify-center shrink-0">
-            <i class="ph-fill ${k.icon} text-lg"></i>
-          </div>
-          <div>
-            <div class="text-[10px] font-bold uppercase text-slate-400">${k.label}</div>
-            <div class="text-sm font-extrabold text-slate-900">${k.val} <span class="text-xs font-medium text-wheat-700">(${k.sub})</span></div>
-          </div>
-        </div>
-      `).join('');
-
-      // Dedicated Official Petrie Card for LEVAIN (placed directly on today's Petrie sheet for tomorrow's production, like Caluire PDF Page 2!)
-      const levainPetrieCardHtml = `
-        <div class="bg-amber-50/60 rounded-3xl border-2 border-amber-400 shadow-sm overflow-hidden flex flex-col justify-between">
-          <div>
-            <div class="p-4 bg-amber-100/80 border-b border-amber-300 flex items-center justify-between">
-              <div>
-                <div class="text-[10px] font-extrabold uppercase text-amber-800">À pétrir ce ${levainVeille.todayDayName} pour utilisation le ${levainVeille.tomorrowDayName}</div>
-                <h4 class="font-display font-bold text-base text-slate-900">Levain BioBise (Prévisions de ${levainVeille.tomorrowDayName} ${levainVeille.tomorrowDateShort})</h4>
-                <div class="text-[11px] text-amber-900 font-semibold mt-0.5"><i class="ph-bold ph-timer mr-1"></i>Pétrissage : ${levainVeille.kneadingSpec}</div>
-              </div>
-              <div class="text-right">
-                <div class="text-sm font-extrabold text-amber-900">${(levainVeille.totalToProduceG / 1000).toFixed(2)} kg</div>
-                <div class="text-[11px] font-semibold text-amber-800">${levainVeille.totalToProduceG.toLocaleString('fr-FR')} g à produire</div>
-              </div>
-            </div>
-            <div class="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <div class="text-[10px] font-bold uppercase tracking-wider text-amber-800 mb-2">Recette à peser ce ${levainVeille.todayDayName}</div>
-                <div class="space-y-1">
-                  <div class="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-lg bg-white border border-amber-200">
-                    <span>Farine BioBise</span>
-                    <span class="font-bold">${levainVeille.farineBioBiseG.toLocaleString('fr-FR')} g <span class="text-[10px] text-slate-400">(${(levainVeille.farineBioBiseG / 1000).toFixed(2)}kg)</span></span>
-                  </div>
-                  <div class="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-lg bg-white border border-amber-200">
-                    <span>Eau</span>
-                    <span class="font-bold">${levainVeille.eauG.toLocaleString('fr-FR')} g <span class="text-[10px] text-slate-400">(${(levainVeille.eauG / 1000).toFixed(2)}kg)</span></span>
-                  </div>
-                  <div class="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-lg bg-white border border-amber-200">
-                    <span>Levain Chef</span>
-                    <span class="font-bold">${levainVeille.levainChefG.toLocaleString('fr-FR')} g <span class="text-[10px] text-slate-400">(${(levainVeille.levainChefG / 1000).toFixed(2)}kg)</span></span>
-                  </div>
-                  <div class="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-lg bg-amber-200/60 font-bold text-amber-950">
-                    <span>Total à produire (sécurité incl.)</span>
-                    <span>${levainVeille.totalToProduceG.toLocaleString('fr-FR')} g</span>
-                  </div>
-                </div>
-              </div>
-              <div>
-                <div class="text-[10px] font-bold uppercase tracking-wider text-amber-800 mb-2">Besoins détaillés de ${levainVeille.tomorrowDayName}</div>
-                <div class="space-y-1 max-h-52 overflow-y-auto pr-1">
-                  ${levainVeille.fullBreakdown.map(b => `
-                    <div class="flex items-center justify-between text-xs py-1 px-2 rounded-lg ${b.weightG > 0 ? 'bg-white font-semibold text-slate-800' : 'bg-white/40 text-slate-400'}">
-                      <span>${b.petrieName}</span>
-                      <span>${b.weightG} g</span>
-                    </div>
-                  `).join('')}
-                  <div class="flex items-center justify-between text-xs py-1 px-2 rounded-lg bg-amber-100 font-bold text-amber-950">
-                    <span>Total besoin net ${levainVeille.tomorrowDayName}</span>
-                    <span>${levainVeille.totalNeededNetG} g</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      `;
-
-      // Render 14 Petries Cards (showing all lines including Ciabatta's 8 items when toggle is checked!)
-      const cardsGrid = document.getElementById('petriesCardsGrid');
-      cardsGrid.innerHTML = levainPetrieCardHtml + Object.values(petrieResults).map(res => {
-        const displayedLines = showZeroLines ? res.lines : res.lines.filter(l => l.totalUnits > 0);
-        const incEntries = Object.entries(res.incorpoBreakdown);
-        return `
-          <div class="bg-white rounded-3xl border ${res.doughTotalG > 0 ? 'border-slate-200' : 'border-slate-100 opacity-75'} shadow-sm overflow-hidden flex flex-col justify-between">
-            <div>
-              <div class="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
-                <div>
-                  <div class="flex items-center gap-2 flex-wrap">
-                    <h4 class="font-display font-bold text-base text-slate-900">${res.petrie.name}</h4>
-                    ${res.petrie.v1 ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-wheat-100 text-wheat-900">1ère: ${res.petrie.v1}${res.petrie.v2 && res.petrie.v2 !== '—' ? ` • 2ème: ${res.petrie.v2}` : ''}</span>` : ''}
-                  </div>
-                  <div class="text-[11px] text-slate-600 mt-0.5">${res.petrie.kneading || ''}</div>
-                </div>
-                <div class="text-right shrink-0">
-                  <div class="text-sm font-extrabold text-wheat-800">${(res.doughTotalG / 1000).toFixed(2)} kg</div>
-                  <div class="text-[11px] font-semibold text-slate-500">${res.doughTotalG.toLocaleString('fr-FR')} g pâte</div>
-                </div>
-              </div>
-
-              ${res.petrie.note ? `<div class="px-4 py-2 bg-amber-50 text-amber-900 text-[11px] font-medium border-b border-amber-100"><i class="ph-fill ph-info mr-1"></i>${res.petrie.note}</div>` : ''}
-
-              <div class="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
-                <!-- Recette / Ingrédients pesés -->
-                <div>
-                  <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Pesée Recette (g / kg)</div>
-                  <div class="space-y-1">
-                    ${res.scaledIngredients.map(ing => `
-                      <div class="flex items-center justify-between text-xs py-1 px-2 rounded-lg ${ing.isSubDough ? 'bg-sky-50 text-sky-900 font-semibold' : 'bg-slate-50'}">
-                        <span>${ing.name}</span>
-                        <span class="font-bold">${ing.weightG.toLocaleString('fr-FR')} g <span class="text-[10px] text-slate-400 font-normal">(${(ing.weightG / 1000).toFixed(2)}kg)</span></span>
-                      </div>
-                    `).join('')}
-                  </div>
-                </div>
-
-                <!-- Produits demandés + Incorporations -->
-                <div>
-                  <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Références Façonnage (${res.lines.length})</div>
-                  <div class="space-y-1 max-h-56 overflow-y-auto pr-1">
-                    ${res.ciabattaInjectedG !== undefined && (res.ciabattaInjectedG > 0 || showZeroLines) ? `
-                      <div class="flex items-center justify-between text-xs py-1 px-2 rounded-lg bg-sky-50 text-sky-900 font-semibold">
-                        <span>Base Ciabatta (auto)</span>
-                        <span>${res.ciabattaInjectedG || 0} g</span>
-                      </div>
-                    ` : ''}
-                    ${displayedLines.length > 0 ? displayedLines.map(l => {
-                      const hasInc = Number(l.product.incorpoG) > 0;
-                      const unitCru = Math.round((Number(l.product.doughG) || 0) + (Number(l.product.incorpoG) || 0));
-                      return `
-                      <div class="flex items-center justify-between text-xs py-1 px-2 rounded-lg ${l.totalUnits > 0 ? 'bg-wheat-50/80 text-slate-900 font-medium' : 'bg-slate-50/50 text-slate-400'}">
-                        <span class="truncate pr-2 cursor-pointer hover:text-wheat-700" onclick="openProductPhotoModal('${l.product.id}')">
-                          ${l.product.name}
-                          <span class="text-[10px] opacity-75">(${hasInc ? `${unitCru}g cru = ${l.product.doughG}g + ${l.product.incorpoG}g inc.` : `${l.product.doughG}g`})</span>
-                          ${l.qtyTraiteur > 0 ? `<strong class="text-sky-700">(${l.qtyBoutique}+${l.qtyTraiteur} sand.)</strong>` : ''}
-                        </span>
-                        <span class="${l.totalUnits > 0 ? 'font-bold text-slate-900' : 'text-slate-400'} whitespace-nowrap">
-                          ${l.totalUnits} pces • ${l.doughG}g${hasInc ? ` <span class="text-amber-700 font-extrabold">+ ${l.incorpoG}g inc.</span>` : ''}
-                        </span>
-                      </div>
-                    `}).join('') : '<div class="text-xs text-slate-400 italic">Aucune pièce demandée ce jour.</div>'}
-                  </div>
-
-                  ${incEntries.length > 0 ? `
-                    <div class="mt-3 pt-2.5 border-t border-amber-200 bg-amber-50/60 -mx-2 px-2.5 py-2 rounded-xl">
-                      <div class="flex items-center justify-between text-[10px] font-extrabold uppercase text-amber-800 mb-1.5">
-                        <span>Bases, Mélanges & Incorporations</span>
-                        ${res.petrie.id === 'biobise' ? `<span class="px-1.5 py-0.5 rounded bg-amber-200/80 text-amber-950">Base spéciaux pâte nue : ${Math.round(res.baseSpeciauxDoughG)} g</span>` : ''}
-                      </div>
-                      <div class="space-y-1">
-                        ${incEntries
-                          .filter(([, vals]) => showZeroLines || vals.doughG > 0 || vals.incorpoG > 0)
-                          .map(([incName, vals]) => `
-                          <div class="flex flex-wrap items-center justify-between text-[11px] py-1 px-2 rounded-lg bg-white border border-amber-200/80 text-slate-800">
-                            <div>
-                              <span class="font-bold text-amber-950">${incName}</span>
-                              ${vals.kneading ? `<span class="text-[10px] text-amber-700 ml-1">(${vals.kneading})</span>` : ''}
-                            </div>
-                            <div class="font-semibold text-right">
-                              Pâte <strong>${Math.round(vals.doughG)}g</strong> + Incorpo <strong class="text-amber-700">${Math.round(vals.incorpoG)}g</strong>
-                              <span class="text-[10px] text-slate-500">= ${Math.round(vals.doughG + vals.incorpoG)}g cru</span>
-                            </div>
-                          </div>
-                        `).join('')}
-                      </div>
-                    </div>
-                  ` : ''}
-                </div>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
+      return { scope, startIso, endIso, margin };
     }
-
-    // =========================================================================
-    // 8. VIEW 3: OBJECTIFS TBB, CA RÉALISÉ & MULTIMODAL PASTE SUPPORT
-    // =========================================================================
-    function renderObjectifsTbbView() {
-      const store = appState.stores[session.activeStore];
-      const titleEl = document.getElementById('tbbTableStoreTitle');
-      if (titleEl) titleEl.textContent = `${store.name} (${WEEKS_CALENDAR[session.activeWeek].label})`;
-
-      const targetSel = document.getElementById('importTargetStore');
-      if (targetSel) {
-        if (session.role === 'admin') {
-          targetSel.disabled = false;
-          targetSel.innerHTML = Object.values(appState.stores).map(s =>
-            `<option value="${s.id}" ${s.id === session.activeStore ? 'selected' : ''}>${s.name}</option>`
-          ).join('');
-        } else {
-          targetSel.disabled = true;
-          targetSel.innerHTML = `<option value="${store.id}">${store.name}</option>`;
-        }
-      }
-
-      let sumObj = 0, sumPrevu = 0, sumReal = 0, sumPertes = 0, countReal = 0;
-      const rowsHtml = DAYS_LABELS.map((dayName, dIdx) => {
-        const stats = computeDayCaStats(session.activeStore, session.activeWeek, dIdx);
-        sumObj += stats.objectifCA;
-        sumPrevu += stats.totalPrevuCA;
-        sumPertes += stats.pertes;
-        if (stats.realiseCA !== null && stats.realiseCA !== undefined) {
-          sumReal += Number(stats.realiseCA);
-          countReal++;
-        }
-
-        const realVsObjPct = (stats.realiseCA !== null && stats.objectifCA > 0)
-          ? (((stats.realiseCA - stats.objectifCA) / stats.objectifCA) * 100)
-          : null;
-
-        return `
-          <tr class="hover:bg-wheat-50/40">
-            <td class="py-2.5 px-3 font-bold text-slate-900">${dayName} <span class="text-slate-400 font-normal">${formatShortDate(stats.dateStr)}</span></td>
-            <td class="py-2 px-2 text-right">
-              <input type="number" step="1" value="${stats.objectifCA}"
-                onchange="updateTbbCell('${stats.dateStr}', 'objectifCA', this.value)"
-                class="w-24 text-right px-2 py-1 rounded-lg border border-slate-200 font-bold text-wheat-800 bg-wheat-50/40" />
-            </td>
-            <td class="py-2 px-2 text-right font-semibold text-slate-700">${stats.totalPrevuCA.toLocaleString('fr-FR')} €</td>
-            <td class="py-2 px-2 text-right">
-              <input type="number" step="1" value="${stats.realiseCA !== null && stats.realiseCA !== undefined ? stats.realiseCA : ''}"
-                placeholder="—"
-                onchange="updateTbbCell('${stats.dateStr}', 'realiseCA', this.value)"
-                class="w-24 text-right px-2 py-1 rounded-lg border border-slate-200 font-bold text-emerald-800 bg-emerald-50/30" />
-            </td>
-            <td class="py-2 px-2 text-right font-bold ${realVsObjPct === null ? 'text-slate-400' : (realVsObjPct >= 0 ? 'text-emerald-700' : 'text-red-600')}">
-              ${realVsObjPct === null ? '—' : `${realVsObjPct >= 0 ? '+' : ''}${realVsObjPct.toFixed(1)}%`}
-            </td>
-            <td class="py-2 px-2 text-right">
-              <input type="number" step="1" value="${stats.pertes || 0}"
-                onchange="updateTbbCell('${stats.dateStr}', 'pertes', this.value)"
-                class="w-20 text-right px-2 py-1 rounded-lg border border-slate-200 text-slate-700" />
-            </td>
-            <td class="py-2 px-3">
-              <input type="text" value="${stats.note || ''}" placeholder="Météo, événement..."
-                onchange="updateTbbCell('${stats.dateStr}', 'note', this.value)"
-                class="w-full px-2.5 py-1 rounded-lg border border-slate-200 text-slate-700" />
-            </td>
-          </tr>
-        `;
-      }).join('');
-
-      const tbody = document.getElementById('tbbComparisonTableBody');
-      if (tbody) tbody.innerHTML = rowsHtml;
-
-      const kpis = document.getElementById('tbbWeeklySummaryKpis');
-      if (kpis) {
-        kpis.innerHTML = [
-          { label: 'Objectif Semaine TBB', val: `${sumObj.toLocaleString('fr-FR')} €`, color: 'text-wheat-800 bg-wheat-50 border-wheat-200' },
-          { label: 'CA Prévisionnel', val: `${sumPrevu.toLocaleString('fr-FR')} €`, color: 'text-sky-800 bg-sky-50 border-sky-200' },
-          { label: `CA Réalisé (${countReal}/7j)`, val: `${sumReal.toLocaleString('fr-FR')} €`, color: 'text-emerald-800 bg-emerald-50 border-emerald-200' },
-          { label: 'Pertes / Casse Sem.', val: `${sumPertes.toLocaleString('fr-FR')} €`, color: 'text-amber-900 bg-amber-50 border-amber-200' }
-        ].map(k => `
-          <div class="p-3 rounded-2xl border ${k.color}">
-            <div class="text-[10px] font-bold uppercase opacity-75">${k.label}</div>
-            <div class="text-base font-extrabold mt-0.5">${k.val}</div>
-          </div>
-        `).join('');
-      }
-    }
-
-    window.updateTbbCell = function(dateStr, field, rawVal) {
-      const storeId = session.activeStore;
-      if (!appState.tbb[storeId]) appState.tbb[storeId] = {};
-      if (!appState.tbb[storeId][dateStr]) {
-        appState.tbb[storeId][dateStr] = { objectifCA: 0, realiseCA: null, pertes: 0, note: '' };
-      }
-      if (field === 'realiseCA') {
-        appState.tbb[storeId][dateStr].realiseCA = rawVal === '' ? null : Math.round(Number(rawVal));
-      } else if (field === 'objectifCA' || field === 'pertes') {
-        appState.tbb[storeId][dateStr][field] = Math.max(0, Math.round(Number(rawVal) || 0));
-      } else {
-        appState.tbb[storeId][dateStr][field] = rawVal;
-      }
-      persistState(`Mise à jour TBB ${dateStr} (${field})`);
-      refreshAllViews();
-    };
-
-    // Support Ctrl+V Screenshot Paste for TBB Objectives when on Objectifs view
-    document.addEventListener('paste', (e) => {
-      if (session.editingPhotoProductId || session.activeView !== 'objectifs') return;
-      const items = e.clipboardData?.items || [];
-      for (let i = 0; i < items.length; i++) {
-        if (items[i].type.indexOf('image') !== -1) {
-          const blob = items[i].getAsFile();
-          if (blob) window.handleMultimodalFile(blob);
-          break;
-        }
-      }
-    });
 
     // =========================================================================
     // 9. VIEW 4: FICHES TECHNIQUES (TEMPS DE PÉTRISSAGE OFFICIELS, 1KG & PHOTOS)
@@ -3323,18 +3516,18 @@
     }
 
     async function extractObjectivesWithGeminiOrRegex(rawText, imagePart) {
-      const apiKey = appState.config.geminiApiKey || (typeof window.GEMINI_API_KEY !== 'undefined' ? window.GEMINI_API_KEY : '');
-      if (apiKey) {
-        try {
-          const parts = [
-            { text: `Extrais les objectifs CA journaliers pour Boulangerie Chez Jules (année 2026 par défaut, ex: 1-déc. -> 2026-12-01). Retourne UNIQUEMENT un tableau JSON valide de la forme [{"dateStr":"YYYY-MM-DD","objectifCA":4500,"note":""}]. Texte éventuel : ${rawText.slice(0, 12000)}` }
-          ];
-          if (imagePart) parts.push({ inlineData: imagePart });
-          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ contents: [{ parts }] })
-          });
+      const apiKey = appState.config.geminiApiKey || "";
+      try {
+        const parts = [
+          { text: `Extrais les objectifs CA journaliers pour Boulangerie Chez Jules (année 2026 par défaut, ex: 1-déc. -> 2026-12-01). Retourne UNIQUEMENT un tableau JSON valide de la forme [{"dateStr":"YYYY-MM-DD","objectifCA":4500,"note":""}]. Texte éventuel : ${rawText.slice(0, 12000)}` }
+        ];
+        if (imagePart) parts.push({ inlineData: imagePart });
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts }] })
+        });
+        if (resp.ok) {
           const data = await resp.json();
           const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
           const jsonMatch = txt.match(/\[[\s\S]*\]/);
@@ -3342,9 +3535,9 @@
             const parsed = JSON.parse(jsonMatch[0]);
             if (Array.isArray(parsed) && parsed.length > 0) return parsed;
           }
-        } catch (e) {
-          console.warn('Gemini extraction fallback to regex:', e);
         }
+      } catch (e) {
+        console.warn('Gemini extraction fallback to regex:', e);
       }
 
       // Deterministic regex parser on PDF text (handles TBB PDFs out-of-the-box)
@@ -4009,9 +4202,10 @@
         'julvis',
         `Bonjour ${session.role === 'admin' ? 'Aurélien' : `l'équipe **${st.name}**`} ! Je suis **JULVIS**, votre assistant de production Chez Jules.\n\n` +
         `• **Profil actif** : ${st.profile}\n` +
+        `• **Commandes Matières Premières (Du … Au …)** : demandez-moi par exemple *"Donne-moi les matières premières du 01/12 au 15/12"* pour obtenir vos sacs de farine, beurre, levure, œufs et incorporations à commander !\n` +
         (session.role === 'admin'
-          ? `• **Mode Architecte Admin actif** : demandez-moi par exemple *"Crée un onglet Bûches de Noël"*, *"Passe la Tradition à 1,35€"*, *"Active la Brioche des Rois"* ou *"Fixe la date plancher CA au 10 décembre"* et je modifie le site en direct !`
-          : `• Cliquez sur **🎯 Ajuster au CA Objectif** pour que je calcule vos quantités idéales jour par jour.`)
+          ? `• **Mode Architecte Admin actif** : demandez-moi *"Crée un onglet Bûches de Noël"*, *"Passe la Tradition à 1,35€"* ou *"Matières premières du 07/12 au 21/12 pour toutes les boutiques"*.`
+          : `• Cliquez sur **🎯 Ajuster au CA Objectif** pour calibrer vos quantités jour par jour.`)
       );
     }
 
@@ -4099,14 +4293,49 @@
       input.value = '';
       appendJulvisBubble('user', userMsg);
 
-      // Check instant Admin Architect action first
+      // 1. Check instant Admin Architect action first
       const architectReply = tryExecuteAdminArchitectCommand(userMsg);
       if (architectReply) {
         appendJulvisBubble('julvis', architectReply);
         return;
       }
 
-      // Build rich store context for Gemini / Local Engine
+      // 2. Check if user asks Julvis for Raw Materials / Supplier Orders ("du ... au ...")
+      const mpQuery = extractMpQueryFromMessage(userMsg);
+      if (mpQuery) {
+        session.mpRange.scope = mpQuery.scope;
+        session.mpRange.startDate = mpQuery.startIso;
+        session.mpRange.endDate = mpQuery.endIso;
+        session.mpRange.marginPct = mpQuery.margin;
+        if (session.activeView === 'matieres') renderMatieresView();
+
+        const rep = computeRawMaterialsRange(mpQuery.scope, mpQuery.startIso, mpQuery.endIso, mpQuery.margin, session.mpRange.includeLevainFlour);
+        const topFlours = rep.farines.slice(0, 8).map(f => `• **${f.name}** : **${f.withMarginKg.toFixed(1)} kg** → **${f.orderUnits} × ${f.pkgLabel}**`).join('\n');
+        const keyCremerie = rep.cremerie.slice(0, 6).map(c => `• **${c.name}** : **${c.withMarginKg.toFixed(2)} kg/L**${c.orderUnits ? ` (${c.orderUnits} × ${c.pkgLabel})` : ''}`).join('\n');
+        const topIncorpos = rep.incorpos.slice(0, 6).map(inc => `• **${inc.name}** : **${inc.withMarginKg.toFixed(2)} kg**`).join('\n');
+
+        const mpSummaryMsg =
+          `📦 **Besoins Matières Premières & Commandes**\n` +
+          `📍 **${rep.scopeLabel}** • Du **${formatShortDate(rep.startIso)}/${rep.startIso.slice(0, 4)}** au **${formatShortDate(rep.endIso)}/${rep.endIso.slice(0, 4)}** (**${rep.daysCount} jours**, marge sécurité **+${rep.marginPct}%**${rep.includeLevainFlour ? ', Levain J-1 inclus' : ''}) :\n\n` +
+          `🌾 **MEUNERIE (${rep.totalFlourKg.toFixed(1)} kg — env. ${rep.totalSacs25} sacs)** :\n${topFlours || '• Aucun besoin'}\n\n` +
+          `🥚 **CRÈMERIE, LEVURE & ÉPICERIE** :\n${keyCremerie || '• Aucun besoin'}\n\n` +
+          `🌰 ** PRINCIPALES INCORPORATIONS & GRAINES** :\n${topIncorpos || '• Aucune incorporation'}`;
+
+        const actionBtns = `
+          <div class="flex flex-wrap gap-1.5 pt-2">
+            <button onclick="switchMainView('matieres')" class="px-3 py-1.5 rounded-xl bg-wheat-500 hover:bg-wheat-400 text-slate-950 font-bold text-[11px] inline-flex items-center gap-1">
+              <i class="ph-bold ph-table"></i> Ouvrir le tableau complet
+            </button>
+            <button onclick="exportRawMaterialsExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-[11px] inline-flex items-center gap-1">
+              <i class="ph-bold ph-file-xls"></i> Exporter Excel (.xlsx)
+            </button>
+          </div>
+        `;
+        appendJulvisBubble('julvis', mpSummaryMsg, actionBtns);
+        return;
+      }
+
+      // 3. Build rich store context for Gemini / Local Engine
       const store = appState.stores[session.activeStore];
       const daySummaries = DAYS_LABELS.map((dName, idx) => {
         const s = computeDayCaStats(session.activeStore, session.activeWeek, idx);
@@ -4114,22 +4343,24 @@
       });
       const rules = appState.julvisMemory[session.activeStore] || [];
 
-      const apiKey = appState.config.geminiApiKey || (typeof window.GEMINI_API_KEY !== 'undefined' ? window.GEMINI_API_KEY : '');
-      if (apiKey) {
-        try {
-          const sysPrompt = `Tu es JULVIS (inspiré de Jarvis), l'IA experte en boulangerie artisanale de "Chez Jules".
+      const apiKey = appState.config.geminiApiKey || "";
+      try {
+        const sysPrompt = `Tu es JULVIS (inspiré de Jarvis), l'IA experte en boulangerie artisanale de "Chez Jules".
 Boutique active : ${store.name} (${store.profile}). Semaine : ${session.activeWeek}.
 Bilan quotidien : ${daySummaries.join(' | ')}.
 Règles apprises sur cette boutique : ${rules.join(' ; ') || 'Aucune'}.
+Tu peux aussi calculer les matières premières sur n'importe quelle période "du ... au ...".
 Réponds en français de façon concise, chaleureuse et ultra-opérationnelle (quantités de Traditions, Sandwichs, Plaques de Croissants, Gaspard, alerte Levain J-1 ou casse).`;
 
-          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: `${sysPrompt}\n\nQuestion utilisateur : ${userMsg}` }] }]
-            })
-          });
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: `${sysPrompt}\n\nQuestion utilisateur : ${userMsg}` }] }],
+            systemInstruction: { parts: [{ text: sysPrompt }] }
+          })
+        });
+        if (resp.ok) {
           const data = await resp.json();
           const aiText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
           if (aiText) {
@@ -4140,9 +4371,9 @@ Réponds en français de façon concise, chaleureuse et ultra-opérationnelle (q
             );
             return;
           }
-        } catch (err) {
-          console.warn('Julvis Gemini fallback to built-in analytical engine:', err);
         }
+      } catch (err) {
+        console.warn('Julvis Gemini fallback to built-in analytical engine:', err);
       }
 
       // Built-in deterministic Julvis Analytical Engine (instant & works offline/without external key)
