@@ -154,6 +154,8 @@
       }
     }
   </style>
+  <!-- Dynamic CSS Controlled Live by Admin Julvis -->
+  <style id="julvisDynamicThemeStyle"></style>
 </head>
 <body class="antialiased selection:bg-wheat-200 selection:text-wheat-900 pb-28 pt-24">
 
@@ -364,6 +366,9 @@
       </div>
     </div>
   </div>
+
+  <!-- ================= CUSTOM WIDGET ZONE (CONTROLLED BY ADMIN JULVIS) ================= -->
+  <div id="julvisCustomWidgetTop" class="max-w-7xl mx-auto px-4 md:px-6 mb-4 hidden no-print"></div>
 
   <!-- ================= MAIN WORKSPACE ================= -->
   <main id="mainWorkspace" class="max-w-7xl mx-auto px-3 md:px-6 space-y-6 no-print">
@@ -802,41 +807,33 @@
   </div>
 
   <!-- Julvis Sliding Panel -->
-  <aside id="julvisDrawer" class="fixed top-3 bottom-3 right-3 w-[94vw] sm:w-[440px] z-50 bg-julvis-panel text-slate-100 rounded-3xl border border-sky-500/30 shadow-2xl flex flex-col overflow-hidden translate-x-[115%] transition-transform duration-300 no-print">
+  <aside id="julvisDrawer" class="fixed top-3 bottom-3 right-3 w-[94vw] sm:w-[460px] z-50 bg-julvis-panel text-slate-100 rounded-3xl border border-sky-500/30 shadow-2xl flex flex-col overflow-hidden translate-x-[115%] transition-transform duration-300 no-print">
     <!-- Header -->
-    <div class="p-4 bg-gradient-to-r from-slate-900 via-julvis-dark to-slate-900 border-b border-slate-800 flex items-center justify-between">
+    <div id="julvisHeaderBar" class="p-4 bg-gradient-to-r from-slate-900 via-julvis-dark to-slate-900 border-b border-slate-800 flex items-center justify-between gap-2">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-2xl bg-sky-500/15 border border-sky-400/50 flex items-center justify-center text-sky-400">
+        <div id="julvisHeaderIconBox" class="w-10 h-10 rounded-2xl bg-sky-500/15 border border-sky-400/50 flex items-center justify-center text-sky-400">
           <i class="ph-fill ph-cpu text-xl"></i>
         </div>
         <div>
           <div class="flex items-center gap-2">
             <h3 class="font-display font-bold text-base text-white">JULVIS</h3>
-            <span id="julvisModeBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 font-semibold">Coach Boutique</span>
+            <span id="julvisModeBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 font-semibold">Compagnon 360°</span>
           </div>
-          <p id="julvisContextLabel" class="text-[11px] text-slate-400">Analyse temps réel • Mémoire évolutive active</p>
+          <p id="julvisContextLabel" class="text-[11px] text-slate-400">Assistance intégrale boutique • Temps réel</p>
         </div>
       </div>
-      <button onclick="toggleJulvisDrawer()" class="p-2 rounded-xl hover:bg-white/10 text-slate-400 hover:text-white">
-        <i class="ph-bold ph-x text-lg"></i>
-      </button>
+      <div class="flex items-center gap-1">
+        <button id="julvisUndoBtn" onclick="undoLastJulvisAdminChange()" title="Annuler la dernière modification système de Julvis" class="hidden px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-[10px] font-bold items-center gap-1 transition">
+          <i class="ph-bold ph-arrow-u-up-left"></i> Annuler
+        </button>
+        <button onclick="toggleJulvisDrawer()" class="p-2 rounded-xl hover:bg-white/10 text-slate-400 hover:text-white">
+          <i class="ph-bold ph-x text-lg"></i>
+        </button>
+      </div>
     </div>
 
-    <!-- Quick Action Chips -->
-    <div class="px-4 py-2.5 bg-slate-900/80 border-b border-slate-800 flex gap-1.5 overflow-x-auto text-[11px]">
-      <button onclick="openJulvisWithPrompt('Analyse l\'écart CA de la semaine et propose des quantités précises pour atteindre l\'objectif sans casse.')" class="px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 whitespace-nowrap">
-        🎯 Ajuster au CA Objectif
-      </button>
-      <button onclick="openJulvisMpRangeHelper()" class="px-2.5 py-1 rounded-lg bg-wheat-500/20 hover:bg-wheat-500/30 text-wheat-300 border border-wheat-400/30 whitespace-nowrap">
-        📦 Commandes MP (Du…Au)
-      </button>
-      <button onclick="openJulvisWithPrompt('Vérifie le risque de perte/casse et les contraintes four de la boutique.')" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 whitespace-nowrap">
-        🥖 Anti-Casse & Four
-      </button>
-      <button onclick="promptAddStoreMemoryRule()" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 whitespace-nowrap">
-        🧠 Apprendre une règle boutique
-      </button>
-    </div>
+    <!-- Role-Adaptive Quick Action Chips -->
+    <div id="julvisQuickChips" class="px-4 py-2.5 bg-slate-900/80 border-b border-slate-800 flex gap-1.5 overflow-x-auto text-[11px]"></div>
 
     <!-- Store Memory Pill -->
     <div class="px-4 py-2 bg-slate-950/60 border-b border-slate-800/80 text-[11px] text-slate-300 flex items-center justify-between">
@@ -851,7 +848,7 @@
     <!-- Input Box -->
     <div class="p-3 bg-slate-900 border-t border-slate-800">
       <div class="flex items-end gap-2">
-        <textarea id="julvisUserInput" rows="2" placeholder="Parlez à Julvis (ex: 'Ajuste samedi pour viser 3500€' ou en Admin 'Crée un onglet Bûches')..." class="flex-1 bg-slate-800 text-white placeholder-slate-400 rounded-2xl px-3.5 py-2.5 text-xs outline-none border border-slate-700 focus:border-sky-400 resize-none"></textarea>
+        <textarea id="julvisUserInput" onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault();sendJulvisMessage();}" rows="2" placeholder="Demandez tout à Julvis..." class="flex-1 bg-slate-800 text-white placeholder-slate-400 rounded-2xl px-3.5 py-2.5 text-xs outline-none border border-slate-700 focus:border-sky-400 resize-none"></textarea>
         <button onclick="sendJulvisMessage()" id="julvisSendBtn" class="p-3 rounded-2xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold transition shrink-0">
           <i class="ph-bold ph-paper-plane-right text-base"></i>
         </button>
@@ -1491,6 +1488,15 @@
         networkBanner: 'Bienvenue sur la nouvelle interface Chez Jules pilotée par JULVIS • Le Levain du lendemain est directement intégré sur votre feuille de pétrie de la veille !',
         geminiApiKey: ''                 // Optional override key in Admin
       },
+      uiTheme: {
+        appBrandTitle: 'Chez Jules',
+        darkMode: false,
+        accentColor: '',
+        fontScalePct: 100,
+        petrieGridCols: 2,
+        customCss: '',
+        customTopHtml: ''
+      },
       stores: JSON.parse(JSON.stringify(INITIAL_STORES)),
       categories: JSON.parse(JSON.stringify(INITIAL_CATEGORIES)),
       petries: JSON.parse(JSON.stringify(INITIAL_PETRIES)),
@@ -1571,6 +1577,17 @@
     // Upgrade existing state smoothly so FT kneading speeds, Sub-Recipes (Mélange sportif), Gros Léonie & Incorpos are always complete
     function upgradeStateToV4(stateObj) {
       if (!stateObj) return stateObj;
+      if (!stateObj.uiTheme) {
+        stateObj.uiTheme = {
+          appBrandTitle: 'Chez Jules',
+          darkMode: false,
+          accentColor: '',
+          fontScalePct: 100,
+          petrieGridCols: 2,
+          customCss: '',
+          customTopHtml: ''
+        };
+      }
       if (!stateObj.kneadingGuide || !Array.isArray(stateObj.kneadingGuide) || stateObj.kneadingGuide.length === 0) {
         stateObj.kneadingGuide = JSON.parse(JSON.stringify(INITIAL_KNEADING_GUIDE));
       }
@@ -2159,23 +2176,21 @@
       document.getElementById('loginOverlay').classList.add('hidden');
       const adminDockBtn = document.getElementById('dockBtn-admin');
       const roleBadge = document.getElementById('roleBadgeHeader');
-      const julvisBadge = document.getElementById('julvisModeBadge');
 
       if (session.role === 'admin') {
         adminDockBtn.classList.remove('hidden');
         adminDockBtn.classList.add('flex');
         roleBadge.textContent = 'Admin RR Prod';
         roleBadge.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-900 text-amber-300';
-        julvisBadge.textContent = 'Architecte Admin & Coach';
       } else {
         adminDockBtn.classList.add('hidden');
         adminDockBtn.classList.remove('flex');
         roleBadge.textContent = 'Boutique';
         roleBadge.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-wheat-100 text-wheat-800';
-        julvisBadge.textContent = 'Coach Boutique';
         if (session.activeView === 'admin') session.activeView = 'previsions';
       }
 
+      renderJulvisRoleInterface();
       persistState(logMsg);
       refreshAllViews();
       initJulvisWelcome();
@@ -2355,6 +2370,7 @@
     };
 
     function refreshAllViews() {
+      applyUiThemeFromState();
       renderHeaderBar();
       renderNetworkBanner();
       renderJulvisMemorySummary();
@@ -5562,8 +5578,181 @@
     };
 
     // =========================================================================
-    // 12. "JULVIS" — EVOLUTIVE JARVIS AI (BOUTIQUE COACH & ADMIN ARCHITECT)
+    // 12. "JULVIS" — DUAL-CORE AI: ADMIN OMEGA ARCHITECT VS STORE 360° COMPANION
     // =========================================================================
+    let julvisUndoStack = [];
+
+    function pushJulvisUndoSnapshot(label = 'Modification Julvis') {
+      try {
+        julvisUndoStack.push({
+          label,
+          snapshot: JSON.stringify(appState)
+        });
+        if (julvisUndoStack.length > 15) julvisUndoStack.shift();
+        updateJulvisUndoBtn();
+      } catch (e) {}
+    }
+
+    function updateJulvisUndoBtn() {
+      const btn = document.getElementById('julvisUndoBtn');
+      if (!btn) return;
+      if (session.role === 'admin' && julvisUndoStack.length > 0) {
+        btn.classList.remove('hidden');
+        btn.classList.add('inline-flex');
+      } else {
+        btn.classList.add('hidden');
+        btn.classList.remove('inline-flex');
+      }
+    }
+
+    window.undoLastJulvisAdminChange = function() {
+      if (session.role !== 'admin' || julvisUndoStack.length === 0) return;
+      const last = julvisUndoStack.pop();
+      try {
+        appState = JSON.parse(last.snapshot);
+        persistState(`[Julvis Undo] Annulation : ${last.label}`);
+        updateJulvisUndoBtn();
+        refreshAllViews();
+        appendJulvisBubble('julvis', `↩️ J'ai annulé la dernière modification système (**${last.label}**). L'état précédent est intégralement restauré.`);
+        showToast('Dernière modification Julvis annulée !');
+      } catch (e) {
+        showToast('Impossible de restaurer cet état.', 'error');
+      }
+    };
+
+    // Applies live site-wide design, layout, title & custom widgets stored in appState.uiTheme
+    function applyUiThemeFromState() {
+      const t = appState.uiTheme || {};
+      const dynStyle = document.getElementById('julvisDynamicThemeStyle');
+      let css = '';
+
+      if (t.fontScalePct && Number(t.fontScalePct) !== 100) {
+        css += `html { font-size: ${Math.max(80, Math.min(130, Number(t.fontScalePct)))}% !important; }\n`;
+      }
+      if (t.darkMode) {
+        css += `
+          body { background: radial-gradient(circle at top right, #1e293b 0%, #0f172a 55%, #020617 100%) !important; color: #f1f5f9 !important; }
+          .glass-pill { background: rgba(15, 23, 42, 0.88) !important; border-color: rgba(251, 191, 36, 0.28) !important; color: #f8fafc !important; }
+          #mainWorkspace section .bg-white, #mainWorkspace section .bg-white\\/90, #mainWorkspace section .bg-white\\/95 {
+            background-color: #1e293b !important; border-color: #334155 !important; color: #f1f5f9 !important;
+          }
+          #mainWorkspace h2, #mainWorkspace h3, #headerStoreSelect, #headerWeekSelect, #headerCaPrevu { color: #f8fafc !important; }
+          #mainWorkspace td, #mainWorkspace th { border-color: #334155 !important; color: #e2e8f0 !important; }
+          #mainWorkspace thead { background-color: #0f172a !important; }
+          #mainWorkspace input, #mainWorkspace select, #mainWorkspace textarea {
+            background-color: #0f172a !important; color: #f8fafc !important; border-color: #475569 !important;
+          }
+        `;
+      }
+      if (t.accentColor && t.accentColor.trim()) {
+        const col = t.accentColor.trim();
+        css += `
+          .bg-wheat-600, .bg-wheat-500 { background-color: ${col} !important; color: #ffffff !important; }
+          .text-wheat-600, .text-wheat-700, .text-wheat-800 { color: ${col} !important; }
+          .border-wheat-200, .border-wheat-300 { border-color: ${col}44 !important; }
+        `;
+      }
+      if (t.petrieGridCols && [1, 2, 3].includes(Number(t.petrieGridCols))) {
+        const cols = Number(t.petrieGridCols);
+        css += `@media (min-width: 1024px) { #petriesCardsGrid { grid-template-columns: repeat(${cols}, minmax(0, 1fr)) !important; } }\n`;
+      }
+      if (t.customCss) {
+        css += `\n/* Custom CSS by Julvis Admin */\n${t.customCss}\n`;
+      }
+      if (dynStyle) dynStyle.textContent = css;
+
+      // Brand title override
+      const brandSpan = document.querySelector('header .font-display.font-bold.text-sm');
+      if (brandSpan && t.appBrandTitle) brandSpan.textContent = t.appBrandTitle;
+
+      // Custom top HTML widget
+      const widgetEl = document.getElementById('julvisCustomWidgetTop');
+      if (widgetEl) {
+        if (t.customTopHtml && t.customTopHtml.trim() !== '') {
+          widgetEl.innerHTML = t.customTopHtml;
+          widgetEl.classList.remove('hidden');
+        } else {
+          widgetEl.innerHTML = '';
+          widgetEl.classList.add('hidden');
+        }
+      }
+    }
+
+    function renderJulvisRoleInterface() {
+      const badge = document.getElementById('julvisModeBadge');
+      const ctxLabel = document.getElementById('julvisContextLabel');
+      const headerBar = document.getElementById('julvisHeaderBar');
+      const iconBox = document.getElementById('julvisHeaderIconBox');
+      const chips = document.getElementById('julvisQuickChips');
+      const input = document.getElementById('julvisUserInput');
+      const sendBtn = document.getElementById('julvisSendBtn');
+
+      updateJulvisUndoBtn();
+
+      if (session.role === 'admin') {
+        badge.textContent = 'ARCHITECTE OMEGA • ACCÈS TOTAL';
+        badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-300 border border-amber-400/40 font-extrabold';
+        ctxLabel.textContent = 'Contrôle intégral du site, design, recettes, prix & 9 boutiques';
+        headerBar.className = 'p-4 bg-gradient-to-r from-amber-950 via-slate-900 to-julvis-dark border-b border-amber-500/30 flex items-center justify-between gap-2';
+        iconBox.className = 'w-10 h-10 rounded-2xl bg-amber-500/20 border border-amber-400/60 flex items-center justify-center text-amber-300';
+        sendBtn.className = 'p-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition shrink-0';
+        input.placeholder = "Ordre Admin (ex: 'Passe le site en mode sombre', 'Mets les pétries sur 3 colonnes', 'Crée un onglet Bûches', 'Augmente les viennoiseries de 5%')...";
+
+        chips.innerHTML = `
+          <button onclick="prefillJulvisInput('Passe le site en mode sombre ou change le style visuel en ')" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/30 whitespace-nowrap font-semibold">
+            🎨 Design & Mise en page
+          </button>
+          <button onclick="prefillJulvisInput('Modifie la recette / ingrédient : ')" class="px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 whitespace-nowrap font-semibold">
+            🧪 Recettes & FT Pétries
+          </button>
+          <button onclick="prefillJulvisInput('Crée un nouveau produit ou onglet : ')" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 whitespace-nowrap font-semibold">
+            ➕ Catalogue & Prix
+          </button>
+          <button onclick="openJulvisWithPrompt('Fais-moi un audit complet des 9 boutiques sur la semaine (écarts Objectifs TBB, CA réalisés manquants et alertes casse).')" class="px-2.5 py-1 rounded-lg bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 border border-purple-400/30 whitespace-nowrap font-semibold">
+            📊 Audit Réseau 9 Magasins
+          </button>
+          <button onclick="openJulvisMpRangeHelper()" class="px-2.5 py-1 rounded-lg bg-wheat-500/20 hover:bg-wheat-500/30 text-wheat-300 border border-wheat-400/30 whitespace-nowrap font-semibold">
+            📦 Commandes MP Réseau
+          </button>
+        `;
+      } else {
+        const stName = appState.stores[session.activeStore]?.name || 'Boutique';
+        badge.textContent = `COMPAGNON 360° • ${stName.toUpperCase()}`;
+        badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 font-bold';
+        ctxLabel.textContent = 'Aide prévisions, fournil, T° eau, sandwichs, commandes & CA';
+        headerBar.className = 'p-4 bg-gradient-to-r from-slate-900 via-julvis-dark to-slate-900 border-b border-slate-800 flex items-center justify-between gap-2';
+        iconBox.className = 'w-10 h-10 rounded-2xl bg-sky-500/15 border border-sky-400/50 flex items-center justify-center text-sky-400';
+        sendBtn.className = 'p-3 rounded-2xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold transition shrink-0';
+        input.placeholder = `Demandez tout pour ${stName} (ex: 'Mets 450 traditions samedi', 'Calcule T° eau Tradition si fournil 22° et farine 20°', 'Commandes du 05/12 au 15/12')...`;
+
+        chips.innerHTML = `
+          <button onclick="openJulvisWithPrompt('Analyse nos prévisions de la semaine par rapport à nos objectifs TBB et propose les ajustements idéaux jour par jour.')" class="px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 whitespace-nowrap font-semibold">
+            🎯 Calibrer Objectif CA
+          </button>
+          <button onclick="prefillJulvisInput('Mets dans mes prévisions : ')" class="px-2.5 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-200 border border-indigo-400/30 whitespace-nowrap font-semibold">
+            ✍️ Dicter mes quantités
+          </button>
+          <button onclick="prefillJulvisInput('Aide Fournil / Calcule la température d\\'eau de coulage : il fait 22°C au fournil et la farine est à 19°C pour toutes mes pétries')" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 whitespace-nowrap font-semibold">
+            🌡️ T° Eau & Aide Fournil
+          </button>
+          <button onclick="openJulvisMpRangeHelper()" class="px-2.5 py-1 rounded-lg bg-wheat-500/20 hover:bg-wheat-500/30 text-wheat-300 border border-wheat-400/30 whitespace-nowrap font-semibold">
+            📦 Commandes MP (Du…Au)
+          </button>
+          <button onclick="promptAddStoreMemoryRule()" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 whitespace-nowrap font-semibold">
+            🧠 Mémoriser une habitude
+          </button>
+        `;
+      }
+    }
+
+    window.prefillJulvisInput = function(txt) {
+      const drawer = document.getElementById('julvisDrawer');
+      drawer.classList.remove('translate-x-[115%]');
+      const inp = document.getElementById('julvisUserInput');
+      inp.value = txt;
+      inp.focus();
+    };
+
     window.toggleJulvisDrawer = function() {
       const drawer = document.getElementById('julvisDrawer');
       drawer.classList.toggle('translate-x-[115%]');
@@ -5635,15 +5824,27 @@
       const feed = document.getElementById('julvisChatFeed');
       const st = appState.stores[session.activeStore];
       feed.innerHTML = '';
-      appendJulvisBubble(
-        'julvis',
-        `Bonjour ${session.role === 'admin' ? 'Aurélien' : `l'équipe **${st.name}**`} ! Je suis **JULVIS**, votre assistant de production Chez Jules.\n\n` +
-        `• **Profil actif** : ${st.profile}\n` +
-        `• **Commandes Matières Premières (Du … Au …)** : demandez-moi par exemple *"Donne-moi les matières premières du 01/12 au 15/12"* pour obtenir vos sacs de farine, beurre, levure, œufs et incorporations à commander !\n` +
-        (session.role === 'admin'
-          ? `• **Mode Architecte Admin actif** : demandez-moi *"Crée un onglet Bûches de Noël"*, *"Passe la Tradition à 1,35€"* ou *"Matières premières du 07/12 au 21/12 pour toutes les boutiques"*.`
-          : `• Cliquez sur **🎯 Ajuster au CA Objectif** pour calibrer vos quantités jour par jour.`)
-      );
+
+      if (session.role === 'admin') {
+        appendJulvisBubble(
+          'julvis',
+          `👑 **Mode ARCHITECTE OMEGA activé pour Aurélien.**\n\n` +
+          `J'ai un accès en écriture totale sur l'intégralité de l'application (synchronisée en direct sur les 9 boutiques) :\n` +
+          `• **Design & Mise en page** : *"Passe le site en mode sombre"*, *"Mets les pétries sur 3 colonnes"*, *"Change la couleur principale en #0f766e"*, *"Ajoute un encart d'information en haut du site"*.\n` +
+          `• **Catalogue, Recettes & FT** : *"Renomme Farine Louis XIV en Farine Tradition CRC partout"*, *"Ajoute le produit Galette Frangipane 6p à 22€ dans un nouvel onglet Épiphanie"*, *"Augmente toutes les viennoiseries de 3%"*.\n` +
+          `• **Pilotage Réseau & Commandes MP** : *"Audit des écarts CA des 9 magasins"*, *"Matières premières du 01/12 au 31/12 pour toutes les boutiques"*.\n` +
+          `• *Sécurité* : chaque modification système peut être annulée en 1 clic via le bouton **Annuler** en haut.`
+        );
+      } else {
+        appendJulvisBubble(
+          'julvis',
+          `👋 Bonjour l'équipe **${st.name}** ! Je suis **JULVIS Compagnon 360°**, votre assistant dédié en boutique et au fournil.\n\n` +
+          `Vous pouvez tout me demander au quotidien :\n` +
+          `• **Dicter vos prévisions** : *"Mets 440 traditions et 12pl de croissants samedi"* ou *"Calibre ma semaine sur l'objectif CA"*.\n` +
+          `• **Aide Fournil & Recettes** : *"Quelle température d'eau s'il fait 23°C au fournil et farine à 20°C ?"*, *"Combien de levain pétrir ce soir ?"*, *"Rappelle-moi le pétrissage de la Brioche"*.\n` +
+          `• **Commandes & Gestion** : *"Matières premières du 07/12 au 20/12"*, *"Enregistre 3480€ de CA réalisé hier"*, *"Télécharge le PDF des pétries de demain"*.`
+        );
+      }
     }
 
     function appendJulvisBubble(sender, markdownText, actionBtnHtml = '') {
@@ -5655,74 +5856,382 @@
         .replace(/\n/g, '<br/>');
 
       if (sender === 'user') {
-        div.className = 'ml-8 p-3 rounded-2xl rounded-tr-sm bg-sky-600 text-white font-medium';
+        div.className = session.role === 'admin'
+          ? 'ml-8 p-3 rounded-2xl rounded-tr-sm bg-amber-600 text-white font-medium'
+          : 'ml-8 p-3 rounded-2xl rounded-tr-sm bg-sky-600 text-white font-medium';
         div.innerHTML = formatted;
       } else {
-        div.className = 'mr-4 p-3.5 rounded-2xl rounded-tl-sm bg-slate-800/95 border border-slate-700 text-slate-200 space-y-2';
-        div.innerHTML = `<div class="text-[10px] font-bold uppercase text-sky-400">JULVIS AI</div><div>${formatted}</div>${actionBtnHtml}`;
+        const borderCls = session.role === 'admin' ? 'border-amber-500/35' : 'border-slate-700';
+        const tagCls = session.role === 'admin' ? 'text-amber-400' : 'text-sky-400';
+        const tagText = session.role === 'admin' ? 'JULVIS ARCHITECTE OMEGA' : `JULVIS COMPAGNON • ${appState.stores[session.activeStore]?.name || ''}`;
+        div.className = `mr-4 p-3.5 rounded-2xl rounded-tl-sm bg-slate-800/95 border ${borderCls} text-slate-200 space-y-2`;
+        div.innerHTML = `<div class="text-[10px] font-bold uppercase ${tagCls}">${tagText}</div><div>${formatted}</div>${actionBtnHtml}`;
       }
       feed.appendChild(div);
       feed.scrollTop = feed.scrollHeight;
     }
 
-    // Admin Architect natural-language command parser (executes instant live site mutations!)
-    function tryExecuteAdminArchitectCommand(msg) {
-      if (session.role !== 'admin') return null;
-      const lower = msg.toLowerCase();
+    // -------------------------------------------------------------------------
+    // A. UNIVERSAL ADMIN OPERATIONS EXECUTOR (FULL SITE MUTATION ENGINE)
+    // -------------------------------------------------------------------------
+    function executeJulvisAdminOperations(operations = []) {
+      if (session.role !== 'admin' || !Array.isArray(operations) || operations.length === 0) return [];
+      pushJulvisUndoSnapshot(operations.map(o => o.op).join(', '));
+      const appliedLogs = [];
 
-      // 1. Create custom tab
+      operations.forEach(item => {
+        const op = String(item.op || '').toUpperCase();
+        const p = item.params || {};
+
+        if (op === 'SET_UI_THEME') {
+          if (!appState.uiTheme) appState.uiTheme = {};
+          if (p.darkMode !== undefined) appState.uiTheme.darkMode = Boolean(p.darkMode);
+          if (p.accentColor !== undefined) appState.uiTheme.accentColor = String(p.accentColor);
+          if (p.fontScalePct !== undefined) appState.uiTheme.fontScalePct = Number(p.fontScalePct) || 100;
+          if (p.petrieGridCols !== undefined) appState.uiTheme.petrieGridCols = Number(p.petrieGridCols) || 2;
+          if (p.appBrandTitle !== undefined) appState.uiTheme.appBrandTitle = String(p.appBrandTitle);
+          if (p.customCss !== undefined) appState.uiTheme.customCss = String(p.customCss);
+          if (p.customTopHtml !== undefined) appState.uiTheme.customTopHtml = String(p.customTopHtml);
+          appliedLogs.push('Mise à jour du design / mise en page du site');
+        }
+        else if (op === 'RESET_UI_THEME') {
+          appState.uiTheme = { appBrandTitle: 'Chez Jules', darkMode: false, accentColor: '', fontScalePct: 100, petrieGridCols: 2, customCss: '', customTopHtml: '' };
+          appliedLogs.push('Réinitialisation du thème visuel d\'origine');
+        }
+        else if (op === 'SET_NETWORK_BANNER') {
+          appState.config.networkBanner = String(p.text ?? '');
+          appliedLogs.push(`Bandeau réseau mis à jour`);
+        }
+        else if (op === 'ADD_CATEGORY') {
+          if (p.name) {
+            const id = (p.id || p.name).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '_') + '_' + Date.now().toString().slice(-2);
+            appState.categories.push({ id, name: p.name, icon: p.icon || 'ph-star' });
+            appliedLogs.push(`Création de l'onglet "${p.name}"`);
+          }
+        }
+        else if (op === 'DELETE_CATEGORY') {
+          const target = String(p.idOrName || '').toLowerCase();
+          const before = appState.categories.length;
+          appState.categories = appState.categories.filter(c => c.id.toLowerCase() !== target && !c.name.toLowerCase().includes(target));
+          if (appState.categories.length < before) appliedLogs.push(`Suppression onglet "${p.idOrName}"`);
+        }
+        else if (op === 'ADD_PRODUCT') {
+          if (p.name) {
+            const id = 'prod_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+            let catId = p.category || 'boulangerie';
+            const matchedCat = appState.categories.find(c => c.id === catId || c.name.toLowerCase().includes(String(catId).toLowerCase()));
+            if (matchedCat) catId = matchedCat.id;
+            let breadLink = null;
+            if (p.targetBreadIdOrName) {
+              const bProd = appState.products.find(x => x.id === p.targetBreadIdOrName || x.name.toLowerCase().includes(String(p.targetBreadIdOrName).toLowerCase()));
+              if (bProd) {
+                const r = Number(p.breadRatio) || 1;
+                breadLink = { targetProductId: bProd.id, ratio: r, roundUp: true, label: `${r} × ${bProd.name}` };
+              }
+            }
+            appState.products.push({
+              id,
+              name: p.name,
+              category: catId,
+              petrieId: p.petrieId || null,
+              doughG: Number(p.doughG) || 0,
+              incorpoG: Number(p.incorpoG) || 0,
+              incorpoName: p.incorpoName || '',
+              perPlaque: p.perPlaque ? Number(p.perPlaque) : undefined,
+              priceTTC: Number(p.priceTTC) || 2.0,
+              active: p.active !== false,
+              breadLink,
+              defaultWeek: [0, 0, 0, 0, 0, 0, 0]
+            });
+            appliedLogs.push(`Nouveau produit créé : "${p.name}" (${Number(p.priceTTC || 2).toFixed(2)}€)`);
+          }
+        }
+        else if (op === 'UPDATE_PRODUCT') {
+          const q = String(p.productIdOrName || '').toLowerCase();
+          const prod = appState.products.find(x => x.id.toLowerCase() === q || x.name.toLowerCase().includes(q));
+          if (prod) {
+            if (p.name !== undefined) prod.name = p.name;
+            if (p.priceTTC !== undefined) prod.priceTTC = Number(p.priceTTC);
+            if (p.doughG !== undefined) prod.doughG = Number(p.doughG);
+            if (p.incorpoG !== undefined) prod.incorpoG = Number(p.incorpoG);
+            if (p.incorpoName !== undefined) prod.incorpoName = String(p.incorpoName);
+            if (p.active !== undefined) prod.active = Boolean(p.active);
+            if (p.category !== undefined) prod.category = p.category;
+            if (p.petrieId !== undefined) prod.petrieId = p.petrieId || null;
+            if (p.perPlaque !== undefined) prod.perPlaque = Number(p.perPlaque);
+            appliedLogs.push(`Produit "${prod.name}" modifié`);
+          }
+        }
+        else if (op === 'BULK_PRICE_PERCENT') {
+          const pct = Number(p.percent) || 0;
+          const catFilter = p.category ? String(p.category).toLowerCase() : null;
+          let count = 0;
+          appState.products.forEach(prod => {
+            if (!catFilter || prod.category.toLowerCase().includes(catFilter)) {
+              prod.priceTTC = Math.round(prod.priceTTC * (1 + pct / 100) * 20) / 20; // Round to nearest 0.05€
+              count++;
+            }
+          });
+          appliedLogs.push(`Ajustement tarifaire de ${pct >= 0 ? '+' : ''}${pct}% appliqué sur ${count} produits`);
+        }
+        else if (op === 'RENAME_INGREDIENT_GLOBAL') {
+          const fromStr = String(p.oldName || '').toLowerCase();
+          const toStr = String(p.newName || '').trim();
+          if (fromStr && toStr) {
+            let hits = 0;
+            Object.values(appState.petries).forEach(pt => {
+              (pt.ingredients || []).forEach(ing => {
+                if (ing.name.toLowerCase().includes(fromStr)) {
+                  ing.name = toStr;
+                  hits++;
+                }
+              });
+            });
+            Object.values(appState.subRecipes || {}).forEach(sr => {
+              (sr.ingredients || []).forEach(ing => {
+                if (ing.name.toLowerCase().includes(fromStr)) {
+                  ing.name = toStr;
+                  hits++;
+                }
+              });
+            });
+            appliedLogs.push(`Ingrédient renommé en "${toStr}" (${hits} recettes mises à jour)`);
+          }
+        }
+        else if (op === 'UPDATE_PETRIE') {
+          const q = String(p.petrieIdOrName || '').toLowerCase();
+          let pt = Object.values(appState.petries).find(x => x.id.toLowerCase() === q || x.name.toLowerCase().includes(q));
+          if (!pt && p.createIfMissing && p.name) {
+            const newId = p.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '_');
+            appState.petries[newId] = {
+              id: newId, name: p.name, refTotalG: Number(p.refTotalG) || 5000, tempBase: p.tempBase || '56°C',
+              v1: p.v1 || '5 min', v2: p.v2 || '6 min', kneading: p.kneading || '5 min en 1ère + 6 min en 2ème',
+              ingredients: Array.isArray(p.ingredients) ? p.ingredients : [{ name: 'Farine Louis XIV', refG: 3000, isFlour: true }, { name: 'Eau', refG: 2000 }]
+            };
+            pt = appState.petries[newId];
+            appliedLogs.push(`Nouvelle pétrie créée : "${pt.name}"`);
+          } else if (pt) {
+            if (p.name !== undefined) pt.name = p.name;
+            if (p.tempBase !== undefined) pt.tempBase = p.tempBase;
+            if (p.v1 !== undefined) pt.v1 = p.v1;
+            if (p.v2 !== undefined) pt.v2 = p.v2;
+            if (p.kneading !== undefined) pt.kneading = p.kneading;
+            if (p.ingredientName && p.newRefG !== undefined) {
+              const ing = (pt.ingredients || []).find(i => i.name.toLowerCase().includes(String(p.ingredientName).toLowerCase()));
+              if (ing) ing.refG = Number(p.newRefG);
+              else pt.ingredients.push({ name: p.ingredientName, refG: Number(p.newRefG), isFlour: String(p.ingredientName).toLowerCase().includes('farine') });
+              pt.refTotalG = pt.ingredients.reduce((s, i) => s + (Number(i.refG) || 0), 0);
+            }
+            appliedLogs.push(`Recette / Pétrissage de la pétrie "${pt.name}" mis à jour`);
+          }
+        }
+        else if (op === 'UPDATE_GO_RULE') {
+          if (p.goRuleActive !== undefined) appState.config.goRuleActive = Boolean(p.goRuleActive);
+          if (p.goLaunchDate) appState.config.goLaunchDate = p.goLaunchDate;
+          if (p.goFloorDate) appState.config.goFloorDate = p.goFloorDate;
+          if (p.simulatedToday) appState.config.simulatedToday = p.simulatedToday;
+          appliedLogs.push(`Règle du GO CA Réalisé mise à jour`);
+        }
+        else if (op === 'UPDATE_STORE_CONFIG') {
+          const sq = String(p.storeIdOrName || '').toLowerCase();
+          const st = Object.values(appState.stores).find(s => s.id === sq || s.name.toLowerCase().includes(sq));
+          if (st) {
+            if (p.pin !== undefined) st.pin = String(p.pin);
+            if (p.compRatioPct !== undefined) st.compRatio = Number(p.compRatioPct) / 100;
+            if (p.profile !== undefined) st.profile = String(p.profile);
+            if (Array.isArray(p.closedDays)) st.closedDays = p.closedDays.map(Number);
+            appliedLogs.push(`Paramètres de la boutique ${st.name} modifiés`);
+          }
+        }
+        else if (op === 'SET_FORECAST_ADMIN') {
+          const targetStores = p.storeIdOrName === 'ALL'
+            ? Object.keys(appState.stores)
+            : [Object.values(appState.stores).find(s => s.id === String(p.storeIdOrName || '').toLowerCase() || s.name.toLowerCase().includes(String(p.storeIdOrName || '').toLowerCase()))?.id || session.activeStore];
+          const wk = p.weekKey || session.activeWeek;
+          const pq = String(p.productIdOrName || '').toLowerCase();
+          const prod = appState.products.find(x => x.id.toLowerCase() === pq || x.name.toLowerCase().includes(pq));
+          if (prod) {
+            targetStores.forEach(stId => {
+              ensureStoreForecastExists(stId, wk);
+              const dIndices = (p.dayIndex !== undefined && p.dayIndex >= 0 && p.dayIndex <= 6) ? [Number(p.dayIndex)] : [0, 1, 2, 3, 4, 5, 6];
+              dIndices.forEach(di => {
+                appState.forecasts[stId][wk][prod.id][di] = p.value;
+              });
+            });
+            appliedLogs.push(`Prévisions "${prod.name}" mises à jour (${targetStores.length} boutique(s))`);
+          }
+        }
+      });
+
+      if (appliedLogs.length > 0) {
+        persistState(`[Julvis Architecte] ${appliedLogs.join(' • ')}`);
+        refreshAllViews();
+        showToast(`${appliedLogs.length} modification(s) appliquée(s) par Julvis !`);
+      }
+      return appliedLogs;
+    }
+
+    // Fast Local Fallback Parser for Admin Commands (works offline / 0ms latency)
+    function tryLocalAdminFallbackCommands(msg) {
+      const lower = msg.toLowerCase();
+      const ops = [];
+
+      if (/(mode\s+sombre|th[eè]me\s+sombre|dark\s*mode)/i.test(lower)) {
+        const off = /(d[eé]sactive|enl[eè]ve|clair|jour|normal)/i.test(lower);
+        ops.push({ op: 'SET_UI_THEME', params: { darkMode: !off } });
+      }
+      if (/(mode\s+clair|th[eè]me\s+clair|r[eé]initialise.*th[eè]me|design\s+normal)/i.test(lower)) {
+        ops.push({ op: 'RESET_UI_THEME', params: {} });
+      }
+      const colMatch = lower.match(/p[eé]tries?.*sur\s+([123])\s+colonnes?/i);
+      if (colMatch) {
+        ops.push({ op: 'SET_UI_THEME', params: { petrieGridCols: Number(colMatch[1]) } });
+      }
+      const hexMatch = msg.match(/(?:couleur|th[eè]me).*?(#[0-9a-fA-F]{6})/i);
+      if (hexMatch) {
+        ops.push({ op: 'SET_UI_THEME', params: { accentColor: hexMatch[1] } });
+      }
+      if (/agrandi.*texte|police\s+plus\s+grande/i.test(lower)) {
+        ops.push({ op: 'SET_UI_THEME', params: { fontScalePct: 108 } });
+      }
       const tabMatch = msg.match(/(?:crée|cree|ajoute|nouvel)\s+(?:un\s+)?onglet\s+["«]?([^"»\n]+)["»]?/i);
       if (tabMatch) {
-        const tabName = tabMatch[1].trim();
-        const id = tabName.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '_') + '_' + Date.now().toString().slice(-2);
-        appState.categories.push({ id, name: tabName, icon: 'ph-sparkle' });
-        persistState(`[Julvis Architecte] Création de l'onglet "${tabName}"`);
-        refreshAllViews();
-        return `C'est fait Aurélien ! J'ai créé le nouvel onglet **${tabName}** dans la barre de prévisions de toutes les boutiques sans regénérer le fichier HTML.`;
+        ops.push({ op: 'ADD_CATEGORY', params: { name: tabMatch[1].trim() } });
       }
-
-      // 2. Activate / Deactivate product (e.g. Brioche des rois)
-      if (lower.includes('brioche des rois') && (lower.includes('active') || lower.includes('activer'))) {
-        const p = appState.products.find(x => x.id === 'brioche_rois');
-        if (p) {
-          p.active = true;
-          persistState('[Julvis Architecte] Activation de la Brioche des Rois');
-          refreshAllViews();
-          return `La **Brioche des Rois** (450g pâte Brioche, 14,90€) est désormais **active** pour vos 9 boutiques !`;
-        }
+      const renIng = msg.match(/(?:renomme|remplace)\s+(?:l['’]ingr[eé]dient\s+)?["«]?([^"»]+?)["»]?\s+(?:par|en)\s+["«]?([^"»\n]+)["»]?/i);
+      if (renIng) {
+        ops.push({ op: 'RENAME_INGREDIENT_GLOBAL', params: { oldName: renIng[1].trim(), newName: renIng[2].trim() } });
       }
-
-      // 3. Price update (e.g., "Passe la Tradition à 1,35€" or "Change le prix de Tradition à 1.40")
       const priceMatch = msg.match(/(?:prix\s+(?:de\s+(?:la\s+|le\s+)?)?|passe\s+(?:la\s+|le\s+)?)([a-zA-ZÀ-ÿ0-9\s']+?)\s+(?:à|a)\s+(\d+(?:[.,]\d+)?)\s*€/i);
       if (priceMatch) {
-        const targetName = priceMatch[1].trim().toLowerCase();
-        const newPrice = parseFloat(priceMatch[2].replace(',', '.'));
-        const prod = appState.products.find(p => p.name.toLowerCase().includes(targetName));
-        if (prod && !isNaN(newPrice)) {
-          prod.priceTTC = newPrice;
-          persistState(`[Julvis Architecte] Prix ${prod.name} modifié à ${newPrice.toFixed(2)}€`);
-          refreshAllViews();
-          return `Parfait ! J'ai mis à jour le prix TTC de **${prod.name}** à **${newPrice.toFixed(2)} €** sur l'ensemble du réseau.`;
+        ops.push({ op: 'UPDATE_PRODUCT', params: { productIdOrName: priceMatch[1].trim(), priceTTC: parseFloat(priceMatch[2].replace(',', '.')) } });
+      }
+      if (ops.length > 0) {
+        const logs = executeJulvisAdminOperations(ops);
+        return `✅ C'est exécuté immédiatement Aurélien :\n• **${logs.join('**\n• **')}**\n\n*(Vous pouvez cliquer sur **Annuler** en haut de ma fenêtre si vous souhaitez revenir en arrière).*`;
+      }
+      return null;
+    }
+
+    // -------------------------------------------------------------------------
+    // B. BOUTIQUE 360° COMPANION EXECUTOR (SCOPED TO ACTIVE STORE ONLY)
+    // -------------------------------------------------------------------------
+    function executeJulvisStoreOperations(operations = []) {
+      if (!Array.isArray(operations) || operations.length === 0) return [];
+      const storeId = session.activeStore;
+      const storeName = appState.stores[storeId]?.name || storeId;
+      const logs = [];
+
+      operations.forEach(item => {
+        const op = String(item.op || '').toUpperCase();
+        const p = item.params || {};
+
+        if (op === 'SET_MY_FORECAST') {
+          const pq = String(p.productIdOrName || '').toLowerCase();
+          const prod = appState.products.find(x => x.active !== false && (x.id.toLowerCase() === pq || x.name.toLowerCase().includes(pq)));
+          if (prod) {
+            ensureStoreForecastExists(storeId, session.activeWeek);
+            const dIndices = (p.dayIndex !== undefined && p.dayIndex >= 0 && p.dayIndex <= 6) ? [Number(p.dayIndex)] : [0, 1, 2, 3, 4, 5, 6];
+            dIndices.forEach(di => {
+              appState.forecasts[storeId][session.activeWeek][prod.id][di] = p.value;
+            });
+            const dayTxt = dIndices.length === 1 ? DAYS_LABELS[dIndices[0]] : 'toute la semaine';
+            logs.push(`${prod.name} → ${p.value} (${dayTxt})`);
+          }
+        }
+        else if (op === 'AUTO_CALIBRATE_MY_WEEK') {
+          window.autoAdjustWeekWithJulvis();
+          logs.push(`Semaine calibrée sur l'objectif TBB (+2,5%)`);
+        }
+        else if (op === 'LOG_MY_CA_REALISE') {
+          const dStr = p.dateStr || appState.config.simulatedToday;
+          if (!appState.tbb[storeId]) appState.tbb[storeId] = {};
+          if (!appState.tbb[storeId][dStr]) appState.tbb[storeId][dStr] = { objectifCA: 0, realiseCA: null, pertes: 0, note: '' };
+          if (p.realiseCA !== undefined) appState.tbb[storeId][dStr].realiseCA = Math.round(Number(p.realiseCA));
+          if (p.pertes !== undefined) appState.tbb[storeId][dStr].pertes = Math.round(Number(p.pertes));
+          if (p.note !== undefined) appState.tbb[storeId][dStr].note = String(p.note);
+          logs.push(`CA Réalisé du ${formatShortDate(dStr)} enregistré (${p.realiseCA} €)`);
+        }
+        else if (op === 'ADD_MY_MEMORY_RULE') {
+          if (p.rule) {
+            if (!appState.julvisMemory[storeId]) appState.julvisMemory[storeId] = [];
+            appState.julvisMemory[storeId].push(String(p.rule));
+            logs.push(`Habitude mémorisée pour ${storeName}`);
+          }
+        }
+        else if (op === 'OPEN_VIEW') {
+          if (p.dayIndex !== undefined && Number(p.dayIndex) >= 0 && Number(p.dayIndex) <= 6) {
+            session.activePetrieDay = Number(p.dayIndex);
+          }
+          if (p.view && ['previsions', 'petries', 'objectifs', 'matieres', 'fiches', 'print'].includes(p.view)) {
+            window.switchMainView(p.view);
+            logs.push(`Ouverture de l'onglet ${p.view}`);
+          }
+        }
+        else if (op === 'DOWNLOAD_MY_PETRIES_PDF') {
+          const di = (p.dayIndex !== undefined && p.dayIndex >= 0 && p.dayIndex <= 6) ? Number(p.dayIndex) : session.activePetrieDay;
+          generateDirectVectorPdf('petries', [di]);
+          logs.push(`PDF Pétries 3×A4 Paysage (${DAYS_LABELS[di]}) téléchargé`);
+        }
+      });
+
+      if (logs.length > 0) {
+        persistState(`[Julvis ${storeName}] ${logs.join(' • ')}`);
+        refreshAllViews();
+      }
+      return logs;
+    }
+
+    // Instant Bakery Helper for Stores: Water Temp Calculation + Quick Forecast Dictation
+    function tryLocalStoreHelper(msg) {
+      const lower = msg.toLowerCase();
+
+      // 1. Water Temperature Calculator (T° eau = T° base - T° fournil - T° farine)
+      const tempNums = msg.match(/(\d{1,2}(?:[.,]\d+)?)\s*°?\s*c?/gi);
+      if (/(temp[eé]rature.*eau|eau\s+de\s+coulage|t°\s*eau)/i.test(lower) && tempNums && tempNums.length >= 2) {
+        const vals = tempNums.map(x => parseFloat(x.replace(',', '.'))).filter(n => n >= 5 && n <= 45);
+        if (vals.length >= 2) {
+          const tFournil = vals[0];
+          const tFarine = vals[1];
+          const lines = Object.values(appState.petries)
+            .filter(pt => /\d+/.test(pt.tempBase || ''))
+            .map(pt => {
+              const tBase = parseInt(pt.tempBase, 10);
+              const tEau = tBase - tFournil - tFarine;
+              return `• **${pt.name}** (Base ${tBase}°C) → Eau à **${tEau.toFixed(0)}°C**`;
+            });
+          return `🌡️ **Calcul des Températures d'Eau de Coulage**\n*(Fournil : ${tFournil}°C • Farine : ${tFarine}°C)* :\n\n` + lines.join('\n');
         }
       }
 
-      // 4. GO Floor date update
-      const floorMatch = msg.match(/plancher.*?(\d{4}-\d{2}-\d{2}|\d{1,2}\s*décembre)/i);
-      if (floorMatch) {
-        let iso = floorMatch[1];
-        if (iso.toLowerCase().includes('décembre')) {
-          const d = String(parseInt(iso, 10)).padStart(2, '0');
-          iso = `2026-12-${d}`;
+      // 2. Direct Forecast Dictation ("Mets 450 traditions samedi", "Mets 12pl de croissants dimanche")
+      const dayMap = { 'lundi': 0, 'mardi': 1, 'mercredi': 2, 'jeudi': 3, 'vendredi': 4, 'samedi': 5, 'dimanche': 6 };
+      const foundDayEntry = Object.entries(dayMap).find(([dName]) => lower.includes(dName));
+      const setMatch = msg.match(/(?:mets|prévois|prevois|passe|change)\s+(\d+\s*pl(?:\+\d+)?|\d+)\s+(?:de\s+)?([a-zA-ZÀ-ÿ0-9\s'-]{3,25})/i);
+      if (setMatch && foundDayEntry) {
+        const rawQty = setMatch[1].replace(/\s+/g, '');
+        const prodHint = setMatch[2].replace(/\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|pour|sur|ce|le)\b/gi, '').trim().toLowerCase();
+        const prod = appState.products.find(p => p.active !== false && p.name.toLowerCase().includes(prodHint.replace(/s$/, '')));
+        if (prod) {
+          const val = rawQty.toLowerCase().includes('pl') ? rawQty : Number(rawQty);
+          executeJulvisStoreOperations([{ op: 'SET_MY_FORECAST', params: { productIdOrName: prod.id, dayIndex: foundDayEntry[1], value: val } }]);
+          return `✍️ C'est noté pour **${appState.stores[session.activeStore].name}** : j'ai mis **${val}** sur **${prod.name}** pour **${DAYS_LABELS[foundDayEntry[1]]}** ! Les pétries, le levain J-1 et votre CA prévisionnel sont mis à jour.`;
         }
-        appState.config.goFloorDate = iso;
-        persistState(`[Julvis Architecte] Date plancher CA fixée au ${iso}`);
-        refreshAllViews();
-        return `Règle du GO mise à jour : les boutiques n'auront aucun CA réalisé à saisir avant la date plancher du **${formatShortDate(iso)}**.`;
+      }
+
+      // 3. Direct PDF Download request ("Télécharge le pdf des pétries de samedi")
+      if (/(t[eé]l[eé]charge|g[eé]n[eè]re|sors).*pdf.*p[eé]trie/i.test(lower)) {
+        const dIdx = foundDayEntry ? foundDayEntry[1] : session.activePetrieDay;
+        executeJulvisStoreOperations([{ op: 'DOWNLOAD_MY_PETRIES_PDF', params: { dayIndex: dIdx } }]);
+        return `⚡ Je viens de générer et télécharger votre **PDF Pétries (3 × A4 Paysage)** pour **${DAYS_LABELS[dIdx]}** !`;
       }
 
       return null;
     }
 
+    // -------------------------------------------------------------------------
+    // C. MAIN JULVIS DISPATCHER (DUAL GEMINI STRUCTURED ENGINE + FALLBACKS)
+    // -------------------------------------------------------------------------
     window.sendJulvisMessage = async function() {
       const input = document.getElementById('julvisUserInput');
       const userMsg = input.value.trim();
@@ -5730,14 +6239,16 @@
       input.value = '';
       appendJulvisBubble('user', userMsg);
 
-      // 1. Check instant Admin Architect action first
-      const architectReply = tryExecuteAdminArchitectCommand(userMsg);
-      if (architectReply) {
-        appendJulvisBubble('julvis', architectReply);
+      // Security check if a store tries to alter global network settings
+      if (session.role === 'store' && /(supprime.*boutique|toutes\s+les\s+boutiques|mot\s+de\s+passe\s+admin|change\s+le\s+design\s+du\s+site|modifie\s+le\s+prix\s+ttc)/i.test(userMsg)) {
+        appendJulvisBubble(
+          'julvis',
+          `🔒 En mode **Boutique (${appState.stores[session.activeStore].name})**, les modifications globales du site, des tarifs réseau et des autres magasins sont réservées à l'administrateur **RR Production**.\n\nEn revanche, je peux vous aider immédiatement sur **vos prévisions, votre objectif CA, vos pétries, le calcul du levain, vos sandwichs, vos commandes matières premières ou vos impressions PDF** !`
+        );
         return;
       }
 
-      // 2. Check if user asks Julvis for Raw Materials / Supplier Orders ("du ... au ...")
+      // 1. Check Raw Materials / Supplier Orders ("Du ... Au ...") — works for both Store (own) & Admin (own or ALL)
       const mpQuery = extractMpQueryFromMessage(userMsg);
       if (mpQuery) {
         session.mpRange.scope = mpQuery.scope;
@@ -5756,15 +6267,15 @@
           `📍 **${rep.scopeLabel}** • Du **${formatShortDate(rep.startIso)}/${rep.startIso.slice(0, 4)}** au **${formatShortDate(rep.endIso)}/${rep.endIso.slice(0, 4)}** (**${rep.daysCount} jours**, marge sécurité **+${rep.marginPct}%**${rep.includeLevainFlour ? ', Levain J-1 inclus' : ''}) :\n\n` +
           `🌾 **MEUNERIE (${rep.totalFlourKg.toFixed(1)} kg — env. ${rep.totalSacs25} sacs)** :\n${topFlours || '• Aucun besoin'}\n\n` +
           `🥚 **CRÈMERIE, LEVURE & ÉPICERIE** :\n${keyCremerie || '• Aucun besoin'}\n\n` +
-          `🌰 ** PRINCIPALES INCORPORATIONS & GRAINES** :\n${topIncorpos || '• Aucune incorporation'}`;
+          `🌰 **INCORPORATIONS & GRAINES** :\n${topIncorpos || '• Aucune incorporation'}`;
 
         const actionBtns = `
           <div class="flex flex-wrap gap-1.5 pt-2">
             <button onclick="switchMainView('matieres')" class="px-3 py-1.5 rounded-xl bg-wheat-500 hover:bg-wheat-400 text-slate-950 font-bold text-[11px] inline-flex items-center gap-1">
-              <i class="ph-bold ph-table"></i> Ouvrir le tableau complet
+              <i class="ph-bold ph-table"></i> Tableau complet
             </button>
             <button onclick="exportRawMaterialsExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-[11px] inline-flex items-center gap-1">
-              <i class="ph-bold ph-file-xls"></i> Exporter Excel (.xlsx)
+              <i class="ph-bold ph-file-xls"></i> Excel (.xlsx)
             </button>
           </div>
         `;
@@ -5772,48 +6283,137 @@
         return;
       }
 
-      // 3. Build rich store context for Gemini / Local Engine
+      // 2. Instant Local Helper for Store (T° eau, dictation, direct PDF)
+      if (session.role === 'store') {
+        const quickStoreReply = tryLocalStoreHelper(userMsg);
+        if (quickStoreReply) {
+          appendJulvisBubble('julvis', quickStoreReply);
+          return;
+        }
+      }
+
       const store = appState.stores[session.activeStore];
       const daySummaries = DAYS_LABELS.map((dName, idx) => {
         const s = computeDayCaStats(session.activeStore, session.activeWeek, idx);
-        return `${dName}: Prévu ${s.totalPrevuCA}€ vs Obj ${s.objectifCA}€ (${s.deltaPct >= 0 ? '+' : ''}${s.deltaPct.toFixed(1)}%)${s.realiseCA !== null ? `, Réalisé ${s.realiseCA}€` : ''}`;
+        return `${dName}(idx=${idx}): Prévu ${s.totalPrevuCA}€ vs Obj ${s.objectifCA}€ (${s.deltaPct >= 0 ? '+' : ''}${s.deltaPct.toFixed(1)}%)${s.realiseCA !== null ? `, Réalisé ${s.realiseCA}€` : ''}`;
       });
       const rules = appState.julvisMemory[session.activeStore] || [];
-
       const apiKey = appState.config.geminiApiKey || "";
-      try {
-        const sysPrompt = `Tu es JULVIS (inspiré de Jarvis), l'IA experte en boulangerie artisanale de "Chez Jules".
-Boutique active : ${store.name} (${store.profile}). Semaine : ${session.activeWeek}.
-Bilan quotidien : ${daySummaries.join(' | ')}.
-Règles apprises sur cette boutique : ${rules.join(' ; ') || 'Aucune'}.
-Tu peux aussi calculer les matières premières sur n'importe quelle période "du ... au ...".
-Réponds en français de façon concise, chaleureuse et ultra-opérationnelle (quantités de Traditions, Sandwichs, Plaques de Croissants, Gaspard, alerte Levain J-1 ou casse).`;
 
-        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: `${sysPrompt}\n\nQuestion utilisateur : ${userMsg}` }] }],
-            systemInstruction: { parts: [{ text: sysPrompt }] }
-          })
-        });
-        if (resp.ok) {
-          const data = await resp.json();
-          const aiText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (aiText) {
-            appendJulvisBubble(
-              'julvis',
-              aiText,
-              `<button onclick="autoAdjustWeekWithJulvis()" class="mt-2 px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-[11px] inline-flex items-center gap-1"><i class="ph-bold ph-magic-wand"></i> Appliquer le compromis Julvis en 1 clic</button>`
-            );
+      // 3A. ADMIN OMEGA GEMINI CALL (Can mutate 100% of the application via structured JSON)
+      if (session.role === 'admin') {
+        const networkOverview = Object.values(appState.stores).map(st => {
+          let wp = 0, wo = 0;
+          for (let d = 0; d < 7; d++) { const c = computeDayCaStats(st.id, session.activeWeek, d); wp += c.totalPrevuCA; wo += c.objectifCA; }
+          const miss = getMissingCaDatesForStore(st.id).length;
+          return `${st.name}(${st.id}): Prévu=${wp}€/Obj=${wo}€, CA_manquants=${miss}`;
+        }).join(' | ');
+
+        const adminSysPrompt = `Tu es JULVIS ARCHITECTE OMEGA, le co-pilote administrateur omnipotent d'Aurélien pour "Boulangeries Chez Jules" (9 boutiques).
+Tu peux modifier L'INTÉGRALITÉ du site en retournant du JSON structuré {"reply": "...", "operations": [{"op": "...", "params": {...}}]}.
+État réseau (${session.activeWeek}) : ${networkOverview}.
+Boutique inspectée : ${store.name} -> ${daySummaries.join(' ; ')}.
+Thème actuel : ${JSON.stringify(appState.uiTheme)}.
+Catégories : ${appState.categories.map(c => `${c.id}:${c.name}`).join(', ')}.
+Pétries : ${Object.values(appState.petries).map(p => `${p.id}(${p.name}, T°=${p.tempBase})`).join(', ')}.
+Exemples d'opérations disponibles dans "operations":
+- {"op":"SET_UI_THEME","params":{"darkMode":true,"accentColor":"#0ea5e9","fontScalePct":105,"petrieGridCols":3,"appBrandTitle":"Chez Jules Pro","customCss":"...","customTopHtml":"<div class='p-4 rounded-2xl bg-indigo-600 text-white font-bold'>...</div>"}}
+- {"op":"RESET_UI_THEME","params":{}}
+- {"op":"SET_NETWORK_BANNER","params":{"text":"..."}}
+- {"op":"ADD_CATEGORY","params":{"name":"Bûches & Fêtes","icon":"ph-sparkle"}}
+- {"op":"DELETE_CATEGORY","params":{"idOrName":"..."}}
+- {"op":"ADD_PRODUCT","params":{"name":"...","category":"boulangerie","petrieId":"tradition","doughG":300,"incorpoG":0,"priceTTC":3.5,"targetBreadIdOrName":"","breadRatio":1}}
+- {"op":"UPDATE_PRODUCT","params":{"productIdOrName":"Tradition","priceTTC":1.35,"doughG":300,"incorpoG":0,"active":true}}
+- {"op":"BULK_PRICE_PERCENT","params":{"percent":5,"category":"viennoiserie"}}
+- {"op":"RENAME_INGREDIENT_GLOBAL","params":{"oldName":"Farine Louis XIV","newName":"Farine Tradition CRC"}}
+- {"op":"UPDATE_PETRIE","params":{"petrieIdOrName":"tradition","tempBase":"55°C","kneading":"...","ingredientName":"Levure","newRefG":420,"createIfMissing":false}}
+- {"op":"UPDATE_GO_RULE","params":{"goRuleActive":true,"goLaunchDate":"2026-12-12","goFloorDate":"2026-12-10"}}
+- {"op":"UPDATE_STORE_CONFIG","params":{"storeIdOrName":"caluire","pin":"2026","compRatioPct":18}}
+- {"op":"SET_FORECAST_ADMIN","params":{"storeIdOrName":"ALL","productIdOrName":"Tradition","dayIndex":5,"value":500}}
+Si l'administrateur pose une question d'analyse sans modification, laisse "operations": [] et réponds avec expertise.`;
+
+        try {
+          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: userMsg }] }],
+              systemInstruction: { parts: [{ text: adminSysPrompt }] },
+              generationConfig: { responseMimeType: 'application/json' }
+            })
+          });
+          if (resp.ok) {
+            const data = await resp.json();
+            const rawTxt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            const parsed = JSON.parse(rawTxt);
+            const logs = executeJulvisAdminOperations(parsed.operations || []);
+            const suffix = logs.length > 0 ? `\n\n⚡ *Actions système exécutées en direct : ${logs.join(' • ')}*` : '';
+            appendJulvisBubble('julvis', (parsed.reply || 'Modification appliquée.') + suffix);
             return;
           }
+        } catch (err) {
+          console.warn('Admin Gemini structured call fallback:', err);
         }
-      } catch (err) {
-        console.warn('Julvis Gemini fallback to built-in analytical engine:', err);
+
+        // Local Admin fallback if API unreachable
+        const localAdmin = tryLocalAdminFallbackCommands(userMsg);
+        if (localAdmin) {
+          appendJulvisBubble('julvis', localAdmin);
+          return;
+        }
       }
 
-      // Built-in deterministic Julvis Analytical Engine (instant & works offline/without external key)
+      // 3B. STORE 360° COMPANION GEMINI CALL (Helps with EVERYTHING for their store, strictly scoped)
+      else {
+        const petrieSpecsTxt = Object.values(appState.petries).map(p => `${p.name}: T°base=${p.tempBase}, ${p.kneading}`).join(' | ');
+        const levTomorrow = computeLevainForTomorrow(session.activeStore, session.activeWeek, session.activePetrieDay);
+        const storeSysPrompt = `Tu es JULVIS COMPAGNON 360°, l'assistant IA bienveillant, réactif et omniscient dédié uniquement à l'équipe de la boutique "${store.name}" (${store.profile}) des Boulangeries Chez Jules.
+Tu les aides sur TOUT au quotidien :
+1) Ajuster leurs prévisions pour atteindre l'Objectif CA TBB sans casse (cible 0% à +8%).
+2) Saisir à leur place des quantités de prévisions quand ils le demandent.
+3) Fournil & Pétries : calcul de température d'eau (T° eau = T° base - T° fournil - T° farine), autolyse, pétrissage, incorporations, Levain J-1 (aujourd'hui ${levTomorrow.todayDayName}, levain à pétrir pour ${levTomorrow.tomorrowDayName} = ${levTomorrow.totalToProduceG}g dont ${levTomorrow.farineBioBiseG}g Farine BioBise, ${levTomorrow.eauG}g Eau, ${levTomorrow.levainChefG}g Levain chef).
+4) Montage Sandwichs / Traiteur, organisation équipe, enregistrement du CA réalisé ou téléchargement PDF.
+INTERDICTION de modifier les prix, les recettes réseau ou les autres boutiques.
+Données ${store.name} (${session.activeWeek}) : ${daySummaries.join(' | ')}.
+Habitudes ${store.name} : ${rules.join(' ; ') || 'Aucune'}.
+Fiches pétrissages : ${petrieSpecsTxt}.
+Retourne UNIQUEMENT un JSON valide : {"reply": "Ta réponse claire et chaleureuse en français", "operations": [...]}.
+Opérations autorisées pour aider la boutique :
+- {"op":"SET_MY_FORECAST","params":{"productIdOrName":"Tradition","dayIndex":5,"value":460}} (dayIndex: 0=Lun..6=Dim, value: nombre ou "10pl+2")
+- {"op":"AUTO_CALIBRATE_MY_WEEK","params":{}}
+- {"op":"LOG_MY_CA_REALISE","params":{"dateStr":"2026-12-11","realiseCA":3450,"pertes":45,"note":""}}
+- {"op":"ADD_MY_MEMORY_RULE","params":{"rule":"..."}}
+- {"op":"OPEN_VIEW","params":{"view":"petries","dayIndex":5}}
+- {"op":"DOWNLOAD_MY_PETRIES_PDF","params":{"dayIndex":5}}`;
+
+        try {
+          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: userMsg }] }],
+              systemInstruction: { parts: [{ text: storeSysPrompt }] },
+              generationConfig: { responseMimeType: 'application/json' }
+            })
+          });
+          if (resp.ok) {
+            const data = await resp.json();
+            const rawTxt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            const parsed = JSON.parse(rawTxt);
+            const logs = executeJulvisStoreOperations(parsed.operations || []);
+            const suffix = logs.length > 0 ? `\n\n✅ *Effectué pour ${store.name} : ${logs.join(' • ')}*` : '';
+            const btnHtml = logs.length === 0
+              ? `<button onclick="autoAdjustWeekWithJulvis()" class="mt-2 px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-[11px] inline-flex items-center gap-1"><i class="ph-bold ph-magic-wand"></i> Calibrer ma semaine en 1 clic</button>`
+              : '';
+            appendJulvisBubble('julvis', (parsed.reply || 'Voici mon aide.') + suffix, btnHtml);
+            return;
+          }
+        } catch (err) {
+          console.warn('Store Gemini call fallback to built-in analytical engine:', err);
+        }
+      }
+
+      // 4. Built-in Offline Analytical Fallback
       let underDays = [];
       let overDays = [];
       DAYS_LABELS.forEach((dName, idx) => {
@@ -5831,16 +6431,13 @@ Réponds en français de façon concise, chaleureuse et ultra-opérationnelle (q
         const addTrad = Math.max(5, Math.round((worst.gap * 0.30) / 1.3));
         const addPlCrois = Math.max(1, Math.round((worst.gap * 0.20) / (12 * 1.35)));
         reply += `🔴 **Sous-prévision sur ${underDays.length} jour(s)** (ex: **${worst.dName}** où il manque **${worst.gap} €** face à l'objectif de ${worst.obj} €).\n` +
-          `👉 Compromis recommandé sur ${worst.dName} : **+${addTrad} Traditions**, **+${addSand} Sandwichs** (ce qui ajoutera automatiquement +${Math.ceil(addSand / 2)} Traditions en pétrie) et **+${addPlCrois}pl de Croissants**.\n\n`;
+          `👉 Compromis recommandé sur ${worst.dName} : **+${addTrad} Traditions**, **+${addSand} Sandwichs** (+${Math.ceil(addSand / 2)} Traditions auto en pétrie) et **+${addPlCrois}pl de Croissants**.\n\n`;
       }
       if (overDays.length > 0) {
-        reply += `🟠 **Attention risque de casse** sur ${overDays.map(o => `${o.dName} (+${o.pct.toFixed(1)}%)`).join(', ')} : dépasse le seuil de sécurité de +8%.\n\n`;
+        reply += `🟠 **Attention risque de casse** sur ${overDays.map(o => `${o.dName} (+${o.pct.toFixed(1)}%)`).join(', ')} (> +8%).\n\n`;
       }
       if (underDays.length === 0 && overDays.length === 0) {
-        reply += `🟢 Vos prévisions sont **parfaitement calibrées** dans le tunnel cible **[0% à +8%]** sur tous les jours d'ouverture !\n\n`;
-      }
-      if (rules.length > 0) {
-        reply += `*Mémoire ${store.name} prise en compte : "${rules[0]}"*`;
+        reply += `🟢 Vos prévisions sont **parfaitement calibrées** dans le tunnel cible **[0% à +8%]** !\n\n`;
       }
 
       appendJulvisBubble(
@@ -5853,6 +6450,7 @@ Réponds en français de façon concise, chaleureuse et ultra-opérationnelle (q
     // =========================================================================
     // 13. INITIALIZATION ON LOAD
     // =========================================================================
+    applyUiThemeFromState();
     renderLoginStoreButtons();
     initFirebaseSync();
   </script>
