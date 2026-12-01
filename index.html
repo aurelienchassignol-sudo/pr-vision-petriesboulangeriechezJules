@@ -127,6 +127,16 @@
       .page-break {
         page-break-after: always;
       }
+      .landscape-page {
+        page-break-after: always;
+        break-after: page;
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+      .landscape-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
       table {
         border-collapse: collapse !important;
         width: 100% !important;
@@ -680,7 +690,7 @@
             <div id="printQuickDayPills" class="flex flex-wrap gap-1 bg-slate-100 p-1 rounded-xl"></div>
           </div>
           <span class="text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
-            <i class="ph-fill ph-check-circle"></i> Mode Niveaux de gris éco-encre actif
+            <i class="ph-fill ph-check-circle"></i> Format 3 × A4 Paysage (Pétries) • Éco-encre actif
           </span>
         </div>
 
@@ -710,8 +720,8 @@
         </div>
       </div>
 
-      <!-- A4 Live Preview -->
-      <div id="printPreviewWrapper" class="bg-white rounded-2xl p-6 md:p-8 border border-slate-300 shadow-inner max-w-5xl mx-auto"></div>
+      <!-- A4 Live Preview (Wide for Landscape 3-Page View) -->
+      <div id="printPreviewWrapper" class="bg-slate-100 rounded-2xl p-4 md:p-6 border border-slate-300 shadow-inner max-w-7xl mx-auto"></div>
     </section>
 
     <!-- VIEW 6: CONSOLE ADMIN RR PRODUCTION (A TO Z CMS WITHOUT HTML REGEN) -->
@@ -3811,8 +3821,8 @@
     // =========================================================================
     // 10. VIEW 5: ULTRA-FAST ISOLATED PRINT & INSTANT VECTOR PDF ENGINE
     // =========================================================================
-    // Isolated lightweight iframe printer: prints in <30ms without reflowing the 2000+ DOM nodes of the main SPA
-    function fastPrintHtml(bodyHtml, docTitle = 'Production_Chez_Jules') {
+    // Isolated lightweight iframe printer: supports strict 3-page A4 Landscape for Petries
+    function fastPrintHtml(bodyHtml, docTitle = 'Production_Chez_Jules', isLandscape = false) {
       let iframe = document.getElementById('fastPrintIframe');
       if (!iframe) {
         iframe = document.createElement('iframe');
@@ -3826,11 +3836,39 @@
         document.body.appendChild(iframe);
       }
 
+      const pageRule = isLandscape
+        ? '@page { size: A4 landscape; margin: 5mm; }'
+        : '@page { size: A4 portrait; margin: 8mm; }';
+
       const printCss = `
-        @page { size: A4 portrait; margin: 8mm; }
+        ${pageRule}
         * { box-sizing: border-box; }
-        body { font-family: Arial, Helvetica, sans-serif; color: #000; background: #fff; margin: 0; padding: 0; font-size: 10.5px; line-height: 1.28; }
-        .space-y-4 > * + *, .space-y-3 > * + * { margin-top: 8px; }
+        body { font-family: Arial, Helvetica, sans-serif; color: #000; background: #fff; margin: 0; padding: 0; font-size: ${isLandscape ? '8.5px' : '10px'}; line-height: 1.18; }
+        .landscape-page {
+          width: 100%;
+          height: ${isLandscape ? '198mm' : 'auto'};
+          max-height: ${isLandscape ? '198mm' : 'none'};
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+          page-break-after: always;
+          break-after: page;
+        }
+        .landscape-page:last-child {
+          page-break-after: auto;
+          break-after: auto;
+        }
+        .landscape-cols-3 {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 5px;
+          align-items: start;
+          flex: 1;
+        }
+        .petrie-col { display: flex; flex-direction: column; gap: 4px; }
+        .petrie-box { border: 1px solid #111; padding: 3px 4px; break-inside: avoid; page-break-inside: avoid; background: #fff; }
+        .screen-page-card { border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
+        .space-y-4 > * + *, .space-y-3 > * + * { margin-top: 5px; }
         .flex { display: flex; }
         .items-center { align-items: center; }
         .justify-between { justify-content: space-between; }
@@ -3840,28 +3878,25 @@
         .font-bold, .font-semibold, .font-extrabold { font-weight: 700; }
         .uppercase { text-transform: uppercase; }
         .italic { font-style: italic; }
-        .text-lg, .text-base { font-size: 13px; }
-        .text-sm { font-size: 11px; }
-        .text-xs { font-size: 10px; }
-        .text-\\[11px\\] { font-size: 9.5px; }
-        .text-\\[10\\.5px\\], .text-\\[10px\\], .text-\\[9\\.5px\\] { font-size: 9px; }
+        .text-lg, .text-base { font-size: 11px; }
+        .text-sm { font-size: 9.5px; }
+        .text-xs { font-size: 8.5px; }
+        .text-\\[11px\\], .text-\\[10\\.5px\\], .text-\\[10px\\], .text-\\[9\\.5px\\], .text-\\[9px\\] { font-size: 7.8px; }
         .border { border: 1px solid #222; }
         .border-2 { border: 1.5px solid #000; }
         .border-b { border-bottom: 1px solid #222; }
-        .border-b-2 { border-bottom: 2px solid #000; }
-        .p-2, .p-2\\.5 { padding: 5px; }
-        .pb-1 { padding-bottom: 3px; }
-        .pb-2 { padding-bottom: 5px; }
-        .px-1 { padding-left: 3px; padding-right: 3px; }
-        .mb-1, .mb-1\\.5 { margin-bottom: 4px; }
-        .mb-2 { margin-bottom: 6px; }
-        .mb-3 { margin-bottom: 8px; }
-        .bg-neutral-100 { background-color: #efefef !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-        .grid > div { break-inside: avoid; page-break-inside: avoid; }
-        table { width: 100%; border-collapse: collapse; margin-bottom: 4px; }
-        th, td { border: 1px solid #333; padding: 2px 4px; font-size: 9.5px; }
-        th { background-color: #e6e6e6 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .border-b-2 { border-bottom: 1.5px solid #000; }
+        .p-2, .p-2\\.5 { padding: 3px 4px; }
+        .pb-1 { padding-bottom: 2px; }
+        .pb-2 { padding-bottom: 3px; }
+        .px-1 { padding-left: 2px; padding-right: 2px; }
+        .mb-1, .mb-1\\.5 { margin-bottom: 2px; }
+        .mb-2 { margin-bottom: 4px; }
+        .mb-3 { margin-bottom: 5px; }
+        .bg-neutral-100 { background-color: #eaeaea !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 2px; }
+        th, td { border: 1px solid #333; padding: 1.2px 3px; font-size: ${isLandscape ? '7.6px' : '9px'}; }
+        th { background-color: #e4e4e4 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       `;
 
       const win = iframe.contentWindow;
@@ -3876,21 +3911,207 @@
       });
     }
 
-    // Instant Vector PDF Generator (<50ms, direct .pdf download with zero browser print dialog lag)
+    // Helper: Defines the 3-page Landscape distribution matching Caluire's official 3-page layout
+    function getThreePagesPetrieLayout(petrieResults) {
+      const knownIds = new Set([
+        'leonie', 'campagne', 'complet', 'gaspard', 'viennois', 'biobise',
+        'graines5', 'tradition', 'ciabatta', 'mais',
+        'brioche', 'saxon', 'sarrasin', 'tourte_seigle'
+      ]);
+      const extraCustomIds = Object.keys(petrieResults).filter(id => !knownIds.has(id));
+
+      return [
+        {
+          pageNum: 1,
+          subtitle: 'Page 1/3 — Léonie • Gaspard • Viennois • BioBise Spéciaux • Campagne • Complet',
+          cols: [
+            ['leonie', 'campagne', 'complet'],
+            ['gaspard', 'viennois'],
+            ['biobise']
+          ]
+        },
+        {
+          pageNum: 2,
+          subtitle: 'Page 2/3 — 5 Graines • Levain J-1 • Tradition • Ciabatta • Maïs',
+          cols: [
+            ['graines5', 'LEVAIN_BLOCK'],
+            ['tradition'],
+            ['ciabatta', 'mais']
+          ]
+        },
+        {
+          pageNum: 3,
+          subtitle: 'Page 3/3 — Brioche • Saxon • Sarrasin • Tourte de Seigle • Viennoiseries',
+          cols: [
+            ['brioche'],
+            ['saxon', 'sarrasin', 'tourte_seigle', ...extraCustomIds],
+            ['VIENNOISERIES_BLOCK']
+          ]
+        }
+      ];
+    }
+
+    // Instant Vector PDF Generator (<50ms): 3 exact A4 Landscape pages per day for Petries!
     function generateDirectVectorPdf(section, dayIndicesArray) {
       if (!window.jspdf || !window.jspdf.jsPDF) {
-        fastPrintHtml(document.getElementById('printOnlyRoot').innerHTML);
+        const isLand = (section === 'petries' || section === 'complet');
+        fastPrintHtml(document.getElementById('printOnlyRoot').innerHTML, 'Production_Chez_Jules', isLand);
         return;
       }
 
       const { jsPDF } = window.jspdf;
-      const docPdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+      const isLandscapeMode = (section === 'petries' || section === 'complet');
+      const docPdf = new jsPDF({
+        orientation: isLandscapeMode ? 'landscape' : 'portrait',
+        unit: 'mm',
+        format: 'a4',
+        compress: true
+      });
+
       const hideZero = document.getElementById('printHideZeroToggle')?.checked ?? true;
       const store = appState.stores[session.activeStore];
       const dates = WEEKS_CALENDAR[session.activeWeek].dates;
+      let isFirstSheetInDoc = true;
 
-      dayIndicesArray.forEach((dayIdx, pageIdx) => {
-        if (pageIdx > 0) docPdf.addPage();
+      const drawLandscapeHeader = (dayTitle, pageSubtitle) => {
+        docPdf.setFont('helvetica', 'bold');
+        docPdf.setFontSize(10.5);
+        docPdf.text(`PÉTRIES JOURNALIÈRES CHEZ JULES — ${store.name.toUpperCase()}  |  ${dayTitle}`, 7, 8.5);
+        docPdf.setFont('helvetica', 'normal');
+        docPdf.setFontSize(8);
+        docPdf.text(`${pageSubtitle}   •   Édité le ${new Date().toLocaleDateString('fr-FR')}`, 290, 8.5, { align: 'right' });
+        docPdf.setLineWidth(0.35);
+        docPdf.line(7, 10.2, 290, 10.2);
+      };
+
+      const renderBlockInPdfCol = (blockId, colX, colW, startY, petrieResults, levain, dayIdx) => {
+        if (blockId === 'LEVAIN_BLOCK') {
+          const levRows = levain.fullBreakdown
+            .filter(b => !hideZero || b.weightG > 0)
+            .map(b => [b.petrieName, `${b.weightG} g`]);
+
+          docPdf.autoTable({
+            startY,
+            margin: { left: colX, right: 297 - (colX + colW) },
+            tableWidth: colW,
+            pageBreak: 'avoid',
+            head: [[
+              { content: `LEVAIN BIOBISE (PÉTRI CE ${levain.todayDayName.toUpperCase()} POUR ${levain.tomorrowDayName.toUpperCase()})`, colSpan: 2 }
+            ]],
+            body: [
+              [{ content: `ATTENTION : à pétrir la veille (8 min en 1ère) | Total : ${(levain.totalToProduceG / 1000).toFixed(2)} kg (${levain.totalToProduceG} g)`, colSpan: 2, styles: { fillColor: [235, 235, 235], fontStyle: 'bold' } }],
+              ['Farine BioBise', `${levain.farineBioBiseG} g`],
+              ['Eau', `${levain.eauG} g`],
+              ['Levain chef', `${levain.levainChefG} g`],
+              [{ content: `Besoin net pétries ${levain.tomorrowDayName} : ${levain.totalNeededNetG} g`, colSpan: 2, styles: { fontStyle: 'bold', fillColor: [246, 246, 246] } }],
+              ...levRows
+            ],
+            theme: 'grid',
+            styles: { fontSize: 6.6, cellPadding: 0.85, textColor: [0, 0, 0], lineColor: [40, 40, 40], lineWidth: 0.18 },
+            headStyles: { fillColor: [215, 215, 215], textColor: [0, 0, 0], fontStyle: 'bold', fontSize: 6.9 },
+            columnStyles: { 0: { cellWidth: colW * 0.68 }, 1: { cellWidth: colW * 0.32, halign: 'right', fontStyle: 'bold' } }
+          });
+          return docPdf.lastAutoTable.finalY + 2.2;
+        }
+
+        if (blockId === 'VIENNOISERIES_BLOCK') {
+          const vRows = [];
+          appState.products.filter(p => p.active !== false && p.category === 'viennoiserie' && !p.petrieId).forEach(p => {
+            const raw = appState.forecasts[session.activeStore][session.activeWeek][p.id]?.[dayIdx] ?? 0;
+            const units = parseQtyInput(raw, p.perPlaque || 12);
+            if (!hideZero || units > 0) {
+              vRows.push([p.name, String(raw), `${units} pces`]);
+            }
+          });
+          if (vRows.length === 0) vRows.push(['Aucune viennoiserie saisie', '-', '0']);
+
+          docPdf.autoTable({
+            startY,
+            margin: { left: colX, right: 297 - (colX + colW) },
+            tableWidth: colW,
+            pageBreak: 'avoid',
+            head: [['VIENNOISERIES DU JOUR', 'Plaques', 'Pièces']],
+            body: vRows,
+            theme: 'grid',
+            styles: { fontSize: 6.7, cellPadding: 0.9, textColor: [0, 0, 0], lineColor: [55, 55, 55], lineWidth: 0.16 },
+            headStyles: { fillColor: [222, 222, 222], textColor: [0, 0, 0], fontStyle: 'bold', fontSize: 7 },
+            columnStyles: {
+              0: { cellWidth: colW * 0.56 },
+              1: { cellWidth: colW * 0.22, halign: 'center', fontStyle: 'bold' },
+              2: { cellWidth: colW * 0.22, halign: 'right', fontStyle: 'bold' }
+            }
+          });
+          return docPdf.lastAutoTable.finalY + 2.2;
+        }
+
+        const r = petrieResults[blockId];
+        if (!r) return startY;
+        if (hideZero && r.doughTotalG === 0 && r.incorpoTotalG === 0) return startY;
+
+        const ingCompact = r.scaledIngredients.map(i => `${i.name}: ${i.weightG}g`).join(' | ');
+        const bodyRows = [
+          [{ content: `Recette : ${ingCompact}`, colSpan: 4, styles: { fillColor: [245, 245, 245], fontStyle: 'bold', fontSize: 6.3 } }]
+        ];
+
+        if (r.ciabattaInjectedG) {
+          bodyRows.push(['Base Ciabatta (auto)', '-', `${r.ciabattaInjectedG}g`, '-']);
+        }
+        if (r.petrie.id === 'biobise' && r.baseSpeciauxDoughG > 0) {
+          bodyRows.push([{ content: 'Base spéciaux (noix/olive/figue/sportif)', colSpan: 2, styles: { fontStyle: 'bold' } }, `${Math.round(r.baseSpeciauxDoughG)}g`, `${r.incorpoTotalG}g`]);
+        }
+
+        r.lines.filter(l => !hideZero || l.totalUnits > 0).forEach(l => {
+          bodyRows.push([
+            `${l.product.name}${l.qtyTraiteur > 0 ? ` (${l.qtyBoutique}+${l.qtyTraiteur}s)` : ''}`,
+            String(l.totalUnits),
+            `${l.doughG}g`,
+            l.incorpoG > 0 ? `+${l.incorpoG}g` : '-'
+          ]);
+        });
+
+        Object.entries(r.incorpoBreakdown || {}).forEach(([incName, vals]) => {
+          if (hideZero && vals.doughG === 0 && vals.incorpoG === 0) return;
+          const subRec = vals.subRecipeId ? appState.subRecipes?.[vals.subRecipeId] : null;
+          let subTxt = '';
+          if (subRec && vals.incorpoG > 0) {
+            const subTot = subRec.ingredients.reduce((s, i) => s + (Number(i.refG) || 0), 0) || 4792;
+            subTxt = ' (' + subRec.ingredients.map(si => {
+              const w = (vals.incorpoG * (Number(si.refG) || 0)) / subTot;
+              return `${si.name} ${w >= 10 ? Math.round(w) : w.toFixed(1)}g`;
+            }).join(', ') + ')';
+          }
+          bodyRows.push([
+            `↳ ${incName}${subTxt}`,
+            'Mix',
+            `${Math.round(vals.doughG)}g`,
+            `${Math.round(vals.incorpoG)}g`
+          ]);
+        });
+
+        docPdf.autoTable({
+          startY,
+          margin: { left: colX, right: 297 - (colX + colW) },
+          tableWidth: colW,
+          pageBreak: 'avoid',
+          head: [[
+            { content: `${r.petrie.name.toUpperCase()} (${r.petrie.v1 || ''}${r.petrie.v2 && r.petrie.v2 !== '—' ? '/' + r.petrie.v2 : ''})`, colSpan: 2 },
+            { content: `${(r.doughTotalG / 1000).toFixed(2)}kg (${r.doughTotalG}g)`, colSpan: 2, styles: { halign: 'right' } }
+          ]],
+          body: bodyRows,
+          theme: 'grid',
+          styles: { fontSize: 6.4, cellPadding: 0.78, textColor: [0, 0, 0], lineColor: [65, 65, 65], lineWidth: 0.16 },
+          headStyles: { fillColor: [224, 224, 224], textColor: [0, 0, 0], fontStyle: 'bold', fontSize: 6.8 },
+          columnStyles: {
+            0: { cellWidth: colW * 0.52 },
+            1: { cellWidth: colW * 0.12, halign: 'right', fontStyle: 'bold' },
+            2: { cellWidth: colW * 0.18, halign: 'right' },
+            3: { cellWidth: colW * 0.18, halign: 'right', fontStyle: 'bold' }
+          }
+        });
+        return docPdf.lastAutoTable.finalY + 2;
+      };
+
+      dayIndicesArray.forEach((dayIdx) => {
         const dayTitle = dayIndicesArray.length === 1
           ? getGroupedDaysLabel(session.activeStore, session.activeWeek, dayIdx)
           : `${DAYS_LABELS[dayIdx]} ${formatShortDate(dates[dayIdx])} (${session.activeWeek})`;
@@ -3898,166 +4119,103 @@
         const { petrieResults } = computePetriesForDay(session.activeStore, session.activeWeek, dayIdx);
         const levain = computeLevainForTomorrow(session.activeStore, session.activeWeek, dayIdx);
 
-        // Header
+        if (section === 'petries' || section === 'complet') {
+          const pagesSpec = getThreePagesPetrieLayout(petrieResults);
+          const colXs = [7, 102, 197];
+          const colW = 93;
+
+          pagesSpec.forEach((pSpec) => {
+            if (!isFirstSheetInDoc) docPdf.addPage('a4', 'landscape');
+            isFirstSheetInDoc = false;
+
+            drawLandscapeHeader(dayTitle, pSpec.subtitle);
+            pSpec.cols.forEach((colBlocks, cIdx) => {
+              let colY = 12.2;
+              colBlocks.forEach(bId => {
+                colY = renderBlockInPdfCol(bId, colXs[cIdx], colW, colY, petrieResults, levain, dayIdx);
+              });
+            });
+          });
+
+          if (section === 'complet') {
+            const traitRows = [];
+            appState.products.filter(p => p.active !== false && (p.category === 'traiteur' || p.category === 'patisserie')).forEach(p => {
+              const raw = appState.forecasts[session.activeStore][session.activeWeek][p.id]?.[dayIdx] ?? 0;
+              const units = parseQtyInput(raw, p.perPlaque || 12);
+              if (!hideZero || units > 0) {
+                traitRows.push([p.name, p.breadLink ? p.breadLink.label : '-', String(units)]);
+              }
+            });
+            if (traitRows.length > 0) {
+              docPdf.addPage('a4', 'landscape');
+              drawLandscapeHeader(dayTitle, 'Annexe Traiteur / Sandwichs & Pâtisserie');
+              docPdf.autoTable({
+                startY: 13,
+                margin: { left: 7, right: 7 },
+                head: [['PRODUIT TRAITEUR / SANDWICHS & PÂTISSERIE', 'Lien Pain Fournil', 'Quantité']],
+                body: traitRows,
+                theme: 'grid',
+                styles: { fontSize: 7.8, cellPadding: 1.2, textColor: [0, 0, 0], lineColor: [60, 60, 60], lineWidth: 0.2 },
+                headStyles: { fillColor: [228, 228, 228], textColor: [0, 0, 0], fontStyle: 'bold' },
+                columnStyles: { 2: { halign: 'right', fontStyle: 'bold' } }
+              });
+            }
+          }
+          return;
+        }
+
+        // Portrait mode for standalone Viennoiserie or Traiteur sheets
+        if (!isFirstSheetInDoc) docPdf.addPage('a4', 'portrait');
+        isFirstSheetInDoc = false;
         docPdf.setFont('helvetica', 'bold');
         docPdf.setFontSize(12);
         docPdf.text(`BOULANGERIE CHEZ JULES — ${store.name.toUpperCase()}`, 10, 11);
         docPdf.setFontSize(8.5);
         docPdf.setFont('helvetica', 'normal');
-        docPdf.text(`Production : ${dayTitle}   |   Edite le ${new Date().toLocaleDateString('fr-FR')}`, 10, 15.5);
-        docPdf.setLineWidth(0.4);
+        docPdf.text(`Production : ${dayTitle}   |   Édité le ${new Date().toLocaleDateString('fr-FR')}`, 10, 15.5);
         docPdf.line(10, 17, 200, 17);
-
         let curY = 20;
 
-        if (section === 'petries' || section === 'complet') {
-          // 1. Levain J-1 Box
-          const levBreakdownTxt = levain.fullBreakdown
-            .filter(b => !hideZero || b.weightG > 0)
-            .map(b => `${b.petrieName}: ${b.weightG}g`)
-            .join('  |  ');
-
-          docPdf.autoTable({
-            startY: curY,
-            margin: { left: 10, right: 10 },
-            head: [[
-              `PETRIE DU ${levain.todayDayName.toUpperCase()} : RECETTE LEVAIN POUR ${levain.tomorrowDayName.toUpperCase()} (${levain.tomorrowDateShort}) - 8 min en 1ere`,
-              `A PRODUIRE : ${(levain.totalToProduceG / 1000).toFixed(2)} kg (${levain.totalToProduceG} g)`
-            ]],
-            body: [
-              [`Farine BioBise : ${levain.farineBioBiseG} g   |   Eau : ${levain.eauG} g   |   Levain chef : ${levain.levainChefG} g`, `Besoin net ${levain.tomorrowDayName} : ${levain.totalNeededNetG} g`],
-              [{ content: `Detail J+1 : ${levBreakdownTxt || 'Aucun besoin'}`, colSpan: 2, styles: { fontSize: 7.2, fontStyle: 'italic' } }]
-            ],
-            theme: 'grid',
-            styles: { fontSize: 8, cellPadding: 1.4, textColor: [0, 0, 0], lineColor: [30, 30, 30], lineWidth: 0.25 },
-            headStyles: { fillColor: [220, 220, 220], textColor: [0, 0, 0], fontStyle: 'bold' },
-            columnStyles: { 1: { halign: 'right', fontStyle: 'bold' } }
-          });
-          curY = docPdf.lastAutoTable.finalY + 3;
-
-          // 2. Active Petries Compact 2-Column Side-by-Side Vector Tables
-          const activePetries = Object.values(petrieResults).filter(r => !hideZero || r.doughTotalG > 0);
-
-          activePetries.forEach(r => {
-            if (curY > 258) {
-              docPdf.addPage();
-              curY = 12;
-            }
-            const ingSummary = r.scaledIngredients.map(i => `${i.name}: ${i.weightG}g`).join('  •  ');
-            const shapeRows = [];
-            if (r.ciabattaInjectedG) {
-              shapeRows.push(['Base Ciabatta (auto)', '-', `${r.ciabattaInjectedG} g`, '-']);
-            }
-            if (r.petrie.id === 'biobise' && r.baseSpeciauxDoughG > 0) {
-              shapeRows.push(['Sous-total Base speciaux (noix/olive/figue/sportif)', '-', `${Math.round(r.baseSpeciauxDoughG)} g`, `${r.incorpoTotalG} g`]);
-            }
-            r.lines.filter(l => !hideZero || l.totalUnits > 0).forEach(l => {
-              shapeRows.push([
-                `${l.product.name}${l.qtyTraiteur > 0 ? ` (${l.qtyBoutique}+${l.qtyTraiteur} sand.)` : ''}`,
-                String(l.totalUnits),
-                `${l.doughG} g`,
-                l.incorpoG > 0 ? `+${l.incorpoG} g` : '-'
-              ]);
-            });
-
-            // Append incorporation mix summary rows if present
-            Object.entries(r.incorpoBreakdown || {}).forEach(([incName, vals]) => {
-              if (hideZero && vals.doughG === 0 && vals.incorpoG === 0) return;
-              const subRec = vals.subRecipeId ? appState.subRecipes?.[vals.subRecipeId] : null;
-              let subTxt = '';
-              if (subRec && vals.incorpoG > 0) {
-                const subTot = subRec.ingredients.reduce((s, i) => s + (Number(i.refG) || 0), 0) || 4792;
-                subTxt = ' [' + subRec.ingredients.map(si => {
-                  const w = (vals.incorpoG * (Number(si.refG) || 0)) / subTot;
-                  return `${si.name}: ${w >= 10 ? Math.round(w) : w.toFixed(1)}g`;
-                }).join(', ') + ']';
-              }
-              shapeRows.push([
-                `MELANGE ${incName}${subTxt}`,
-                'Mix',
-                `${Math.round(vals.doughG)} g pate`,
-                `${Math.round(vals.incorpoG)} g inc.`
-              ]);
-            });
-
-            docPdf.autoTable({
-              startY: curY,
-              margin: { left: 10, right: 10 },
-              head: [[
-                { content: `PETRIE ${r.petrie.name.toUpperCase()}  (${r.petrie.v1 || ''}${r.petrie.v2 && r.petrie.v2 !== '—' ? ' / ' + r.petrie.v2 : ''})`, colSpan: 2 },
-                { content: `${(r.doughTotalG / 1000).toFixed(2)} kg pate (${r.doughTotalG}g)${r.incorpoTotalG > 0 ? ` + ${r.incorpoTotalG}g inc.` : ''}`, colSpan: 2, styles: { halign: 'right' } }
-              ]],
-              body: [
-                [{ content: `Pesee : ${ingSummary}`, colSpan: 4, styles: { fillColor: [246, 246, 246], fontStyle: 'bold', fontSize: 7.8 } }],
-                ...shapeRows
-              ],
-              theme: 'grid',
-              styles: { fontSize: 7.6, cellPadding: 1.1, textColor: [0, 0, 0], lineColor: [70, 70, 70], lineWidth: 0.18 },
-              headStyles: { fillColor: [228, 228, 228], textColor: [0, 0, 0], fontStyle: 'bold', fontSize: 8 },
-              columnStyles: {
-                0: { cellWidth: 108 },
-                1: { cellWidth: 20, halign: 'right', fontStyle: 'bold' },
-                2: { cellWidth: 31, halign: 'right' },
-                3: { cellWidth: 31, halign: 'right', fontStyle: 'bold' }
-              }
-            });
-            curY = docPdf.lastAutoTable.finalY + 2.5;
-          });
-        }
-
-        if (section === 'viennoiserie' || section === 'complet') {
+        if (section === 'viennoiserie') {
           const viennRows = [];
           appState.products.filter(p => p.active !== false && p.category === 'viennoiserie').forEach(p => {
             const raw = appState.forecasts[session.activeStore][session.activeWeek][p.id]?.[dayIdx] ?? 0;
             const units = parseQtyInput(raw, p.perPlaque || 12);
-            if (!hideZero || units > 0) {
-              viennRows.push([p.name, String(raw), `${units} pces`]);
-            }
+            if (!hideZero || units > 0) viennRows.push([p.name, String(raw), `${units} pces`]);
           });
-          if (viennRows.length > 0) {
-            if (curY > 245) { docPdf.addPage(); curY = 12; }
-            docPdf.autoTable({
-              startY: curY,
-              margin: { left: 10, right: 10 },
-              head: [['FEUILLE VIENNOISERIE & BRIOCHES', 'Saisie / Plaques', 'Total Pieces']],
-              body: viennRows,
-              theme: 'grid',
-              styles: { fontSize: 8, cellPadding: 1.3, textColor: [0, 0, 0], lineColor: [60, 60, 60], lineWidth: 0.2 },
-              headStyles: { fillColor: [228, 228, 228], textColor: [0, 0, 0], fontStyle: 'bold' },
-              columnStyles: { 1: { halign: 'center', fontStyle: 'bold' }, 2: { halign: 'right', fontStyle: 'bold' } }
-            });
-            curY = docPdf.lastAutoTable.finalY + 3;
-          }
-        }
-
-        if (section === 'traiteur' || section === 'complet') {
+          docPdf.autoTable({
+            startY: curY,
+            margin: { left: 10, right: 10 },
+            head: [['FEUILLE VIENNOISERIE & BRIOCHES', 'Saisie / Plaques', 'Total Pièces']],
+            body: viennRows,
+            theme: 'grid',
+            styles: { fontSize: 8.5, cellPadding: 1.5, textColor: [0, 0, 0] },
+            headStyles: { fillColor: [228, 228, 228], textColor: [0, 0, 0], fontStyle: 'bold' },
+            columnStyles: { 1: { halign: 'center', fontStyle: 'bold' }, 2: { halign: 'right', fontStyle: 'bold' } }
+          });
+        } else if (section === 'traiteur') {
           const traitRows = [];
           appState.products.filter(p => p.active !== false && (p.category === 'traiteur' || p.category === 'patisserie')).forEach(p => {
             const raw = appState.forecasts[session.activeStore][session.activeWeek][p.id]?.[dayIdx] ?? 0;
             const units = parseQtyInput(raw, p.perPlaque || 12);
-            if (!hideZero || units > 0) {
-              traitRows.push([p.name, p.breadLink ? p.breadLink.label : '-', String(units)]);
-            }
+            if (!hideZero || units > 0) traitRows.push([p.name, p.breadLink ? p.breadLink.label : '-', String(units)]);
           });
-          if (traitRows.length > 0) {
-            if (curY > 245) { docPdf.addPage(); curY = 12; }
-            docPdf.autoTable({
-              startY: curY,
-              margin: { left: 10, right: 10 },
-              head: [['FEUILLE TRAITEUR / SANDWICHS & PATISSERIE', 'Lien Pain Fournil', 'Qte']],
-              body: traitRows,
-              theme: 'grid',
-              styles: { fontSize: 8, cellPadding: 1.3, textColor: [0, 0, 0], lineColor: [60, 60, 60], lineWidth: 0.2 },
-              headStyles: { fillColor: [228, 228, 228], textColor: [0, 0, 0], fontStyle: 'bold' },
-              columnStyles: { 2: { halign: 'right', fontStyle: 'bold' } }
-            });
-          }
+          docPdf.autoTable({
+            startY: curY,
+            margin: { left: 10, right: 10 },
+            head: [['FEUILLE TRAITEUR / SANDWICHS & PÂTISSERIE', 'Lien Pain Fournil', 'Qté']],
+            body: traitRows,
+            theme: 'grid',
+            styles: { fontSize: 8.5, cellPadding: 1.5, textColor: [0, 0, 0] },
+            headStyles: { fillColor: [228, 228, 228], textColor: [0, 0, 0], fontStyle: 'bold' },
+            columnStyles: { 2: { halign: 'right', fontStyle: 'bold' } }
+          });
         }
       });
 
       const suffix = dayIndicesArray.length > 1
-        ? `${session.activeWeek}_Semaine_Complete`
-        : `${DAYS_LABELS[dayIndicesArray[0]]}_${dates[dayIndicesArray[0]]}`;
+        ? `${session.activeWeek}_Semaine_Complete_3xA4_Paysage`
+        : `${DAYS_LABELS[dayIndicesArray[0]]}_${dates[dayIndicesArray[0]]}_3xA4_Paysage`;
       const cleanFile = `ChezJules_${store.name}_${section}_${suffix}.pdf`.replace(/\s+/g, '_');
       docPdf.save(cleanFile);
     }
@@ -4772,122 +4930,153 @@
       const { petrieResults } = computePetriesForDay(session.activeStore, session.activeWeek, dayIdx);
       const levain = computeLevainForTomorrow(session.activeStore, session.activeWeek, dayIdx);
 
-      let html = `
-        <div class="text-black font-sans space-y-4">
-          <div class="flex items-center justify-between border-b-2 border-black pb-2">
-            <div>
-              <div class="text-lg font-extrabold uppercase">BOULANGERIE CHEZ JULES — ${store.name.toUpperCase()}</div>
-              <div class="text-xs font-semibold">Feuille de Production : ${dayTitle}</div>
+      // Helper to render one compact block inside the 3-page A4 Landscape grid
+      const renderCompactLandscapeBlock = (blockId) => {
+        if (blockId === 'LEVAIN_BLOCK') {
+          return `
+            <div class="petrie-box border-2 border-black p-2 bg-neutral-100">
+              <div class="flex justify-between items-center border-b border-black pb-0.5 mb-1 font-extrabold text-[10px] uppercase">
+                <span>⚠️ LEVAIN (PÉTRI ${levain.todayDayName.toUpperCase()} POUR ${levain.tomorrowDayName.toUpperCase()})</span>
+                <span>${(levain.totalToProduceG / 1000).toFixed(2)} kg (${levain.totalToProduceG} g)</span>
+              </div>
+              <div class="text-[9.5px] mb-1"><strong>8 min en 1ère</strong> • Farine BioBise : <strong>${levain.farineBioBiseG} g</strong> | Eau : <strong>${levain.eauG} g</strong> | Levain chef : <strong>${levain.levainChefG} g</strong></div>
+              <table class="w-full text-[9.5px]">
+                <thead><tr><th class="text-left">Besoin J+1 (${levain.tomorrowDayName})</th><th class="text-right">Levain (g)</th></tr></thead>
+                <tbody>
+                  ${levain.fullBreakdown.filter(b => !hideZero || b.weightG > 0).map(b => `
+                    <tr><td>${b.petrieName}</td><td class="text-right font-bold">${b.weightG}</td></tr>
+                  `).join('')}
+                  <tr class="font-bold bg-neutral-100"><td>Total net utilisé demain</td><td class="text-right">${levain.totalNeededNetG} g</td></tr>
+                </tbody>
+              </table>
             </div>
-            <div class="text-right text-xs">
-              <div>Édité le ${new Date().toLocaleDateString('fr-FR')}</div>
-              <div> Basse consommation A4</div>
-            </div>
-          </div>
-      `;
+          `;
+        }
 
-      if (section === 'petries' || section === 'complet') {
-        html += `
-          <div class="border-2 border-black p-2.5 bg-neutral-100">
-            <div class="flex justify-between items-center border-b border-black pb-1 mb-1.5">
-              <span class="font-extrabold text-xs uppercase">⚠️ PÉTRIE DU ${levain.todayDayName.toUpperCase()} : RECETTE LEVAIN POUR ${levain.tomorrowDayName.toUpperCase()} (${levain.tomorrowDateShort}) — Pétrissage : 8 min en 1ère</span>
-              <span class="font-extrabold text-xs">À PRODUIRE : ${(levain.totalToProduceG / 1000).toFixed(2)} kg (${levain.totalToProduceG} g)</span>
+        if (blockId === 'VIENNOISERIES_BLOCK') {
+          const viennProds = appState.products.filter(p => p.active !== false && p.category === 'viennoiserie' && !p.petrieId);
+          return `
+            <div class="petrie-box border border-black p-2 bg-white">
+              <div class="flex justify-between font-extrabold text-[10px] border-b border-black pb-0.5 mb-1 bg-neutral-100 px-1 uppercase">
+                <span>VIENNOISERIES DU JOUR</span>
+                <span>Plaques & Pièces</span>
+              </div>
+              <table class="w-full text-[9.5px]">
+                <thead><tr><th class="text-left">Viennoiserie</th><th class="text-center">Saisie</th><th class="text-right">Pièces</th></tr></thead>
+                <tbody>
+                  ${viennProds.map(p => {
+                    const raw = appState.forecasts[session.activeStore][session.activeWeek][p.id]?.[dayIdx] ?? 0;
+                    const units = parseQtyInput(raw, p.perPlaque || 12);
+                    if (hideZero && units === 0) return '';
+                    return `<tr><td>${p.name}</td><td class="text-center font-bold">${raw}</td><td class="text-right font-bold">${units}</td></tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
             </div>
-            <div class="text-xs mb-1.5">
-              <strong>Recette à peser ce ${levain.todayDayName} :</strong> Farine BioBise : <strong>${levain.farineBioBiseG} g</strong> | Eau : <strong>${levain.eauG} g</strong> | Levain chef : <strong>${levain.levainChefG} g</strong> <em>(Besoin net ${levain.tomorrowDayName} : ${levain.totalNeededNetG} g)</em>
-            </div>
-            <div class="text-[10px]">
-              <strong>Détail prévisions ${levain.tomorrowDayName} :</strong> ${levain.fullBreakdown.map(b => `${b.petrieName}: ${b.weightG}g`).join(' • ')}
-            </div>
-          </div>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            ${Object.values(petrieResults)
-              .filter(r => !hideZero || r.doughTotalG > 0)
-              .map(r => {
-                const incEntries = Object.entries(r.incorpoBreakdown || {}).filter(([, vals]) => !hideZero || vals.doughTotalG > 0 || vals.doughG > 0 || vals.incorpoG > 0);
-                return `
-                <div class="border border-black p-2">
-                  <div class="flex justify-between font-bold text-xs border-b border-black pb-1 mb-1 bg-neutral-100 px-1">
-                    <span>PÉTRIE ${r.petrie.name.toUpperCase()}</span>
-                    <span>${r.doughTotalG} g pâte (${(r.doughTotalG / 1000).toFixed(2)} kg)${r.incorpoTotalG > 0 ? ` + ${r.incorpoTotalG} g inc.` : ''}</span>
-                  </div>
-                  <div class="text-[10px] italic mb-1 px-1">${r.petrie.kneading || ''}</div>
-                  <table class="w-full text-[11px] mb-1.5">
-                    <thead><tr><th class="text-left">Ingrédient</th><th class="text-right">Poids (g)</th><th class="text-right">kg</th></tr></thead>
-                    <tbody>
-                      ${r.scaledIngredients.map(i => `<tr><td>${i.name}</td><td class="text-right font-semibold">${i.weightG}</td><td class="text-right">${(i.weightG / 1000).toFixed(2)}</td></tr>`).join('')}
-                    </tbody>
-                  </table>
-                  <table class="w-full text-[11px] mb-1.5">
-                    <thead><tr><th class="text-left">Façonnage demandé</th><th class="text-right">Qté</th><th class="text-right">Pâte (g)</th><th class="text-right">Incorpo (g)</th></tr></thead>
-                    <tbody>
-                      ${r.ciabattaInjectedG ? `<tr><td>Base Ciabatta (auto)</td><td class="text-right">-</td><td class="text-right">${r.ciabattaInjectedG}</td><td class="text-right">0</td></tr>` : ''}
-                      ${r.petrie.id === 'biobise' && r.baseSpeciauxDoughG > 0 ? `<tr class="font-bold bg-neutral-100"><td colspan="2">Sous-total Base spéciaux (noix, olive, figue, sportif)</td><td class="text-right">${Math.round(r.baseSpeciauxDoughG)}</td><td class="text-right">${r.incorpoTotalG}</td></tr>` : ''}
-                      ${r.lines.filter(l => !hideZero || l.totalUnits > 0).map(l => `
-                        <tr>
-                          <td>${l.product.name} ${l.qtyTraiteur > 0 ? `(${l.qtyBoutique}+${l.qtyTraiteur} sand.)` : ''}</td>
-                          <td class="text-right font-bold">${l.totalUnits}</td>
-                          <td class="text-right">${l.doughG}</td>
-                          <td class="text-right font-semibold">${l.incorpoG > 0 ? l.incorpoG : '—'}</td>
-                        </tr>
-                      `).join('')}
-                    </tbody>
-                  </table>
-                  ${incEntries.length > 0 ? `
-                    <table class="w-full text-[10.5px]">
-                      <thead><tr><th class="text-left">Bases & Mélanges Incorporations</th><th class="text-right">Pâte (g)</th><th class="text-right">Incorpo (g)</th><th class="text-right">Total Cru</th></tr></thead>
-                      <tbody>
-                        ${incEntries.map(([incName, vals]) => {
-                          const subRec = vals.subRecipeId ? appState.subRecipes?.[vals.subRecipeId] : null;
-                          const subTot = subRec ? (subRec.ingredients.reduce((s, i) => s + (Number(i.refG) || 0), 0) || 4792) : 0;
-                          const subDetail = (subRec && vals.incorpoG > 0)
-                            ? `<div class="text-[9.5px] font-normal italic">` + subRec.ingredients.map(si => {
-                                const w = (vals.incorpoG * (Number(si.refG) || 0)) / subTot;
-                                return `${si.name}: ${w >= 10 ? Math.round(w) : w.toFixed(1)}g`;
-                              }).join(' | ') + `</div>`
-                            : '';
-                          return `
-                          <tr>
-                            <td class="font-semibold">${incName}${vals.kneading ? ` (${vals.kneading})` : ''}${subDetail}</td>
-                            <td class="text-right">${Math.round(vals.doughG)}</td>
-                            <td class="text-right font-bold">${Math.round(vals.incorpoG)}</td>
-                            <td class="text-right font-bold">${Math.round(vals.doughG + vals.incorpoG)}</td>
-                          </tr>
-                        `}).join('')}
-                      </tbody>
-                    </table>
-                  ` : ''}
-                </div>
-              `}).join('')}
-          </div>
-        `;
-      }
+          `;
+        }
 
-      if (section === 'viennoiserie' || section === 'complet') {
-        const viennProds = appState.products.filter(p => p.active !== false && p.category === 'viennoiserie');
-        html += `
-          <div class="pt-2">
-            <h4 class="font-bold text-sm uppercase border-b border-black mb-2">FEUILLE VIENNOISERIE & BRIOCHES</h4>
-            <table class="w-full text-xs">
-              <thead><tr><th class="text-left">Produit</th><th class="text-center">Saisie / Plaques</th><th class="text-right">Total Pièces</th></tr></thead>
+        const r = petrieResults[blockId];
+        if (!r) return '';
+        if (hideZero && r.doughTotalG === 0 && r.incorpoTotalG === 0) return '';
+        const incEntries = Object.entries(r.incorpoBreakdown || {}).filter(([, vals]) => !hideZero || vals.doughG > 0 || vals.incorpoG > 0);
+
+        return `
+          <div class="petrie-box border border-black p-1.5 bg-white">
+            <div class="flex justify-between font-extrabold text-[10px] border-b border-black pb-0.5 mb-0.5 bg-neutral-100 px-1">
+              <span>${r.petrie.name.toUpperCase()}</span>
+              <span>${r.doughTotalG} g (${(r.doughTotalG / 1000).toFixed(2)} kg)${r.incorpoTotalG > 0 ? ` + ${r.incorpoTotalG}g inc.` : ''}</span>
+            </div>
+            <div class="text-[9px] italic mb-1 px-0.5">${r.petrie.v1 || ''}${r.petrie.v2 && r.petrie.v2 !== '—' ? ` / 2ème: ${r.petrie.v2}` : ''}</div>
+            <table class="w-full text-[9.5px] mb-1">
+              <thead><tr><th class="text-left">Base Recette</th><th class="text-right">g</th><th class="text-right">kg</th></tr></thead>
               <tbody>
-                ${viennProds.map(p => {
-                  const raw = appState.forecasts[session.activeStore][session.activeWeek][p.id]?.[dayIdx] ?? 0;
-                  const units = parseQtyInput(raw, p.perPlaque || 12);
-                  if (hideZero && units === 0) return '';
-                  return `<tr><td>${p.name}</td><td class="text-center font-bold">${raw}</td><td class="text-right font-bold">${units}</td></tr>`;
-                }).join('')}
+                ${r.scaledIngredients.map(i => `<tr><td>${i.name}</td><td class="text-right font-bold">${i.weightG}</td><td class="text-right">${(i.weightG / 1000).toFixed(2)}</td></tr>`).join('')}
               </tbody>
             </table>
+            <table class="w-full text-[9.5px] mb-0.5">
+              <thead><tr><th class="text-left">Demandé</th><th class="text-right">Qté</th><th class="text-right">Pâte</th><th class="text-right">Inc.</th></tr></thead>
+              <tbody>
+                ${r.ciabattaInjectedG ? `<tr><td>Base Ciabatta (auto)</td><td class="text-right">-</td><td class="text-right font-semibold">${r.ciabattaInjectedG}</td><td class="text-right">-</td></tr>` : ''}
+                ${r.petrie.id === 'biobise' && r.baseSpeciauxDoughG > 0 ? `<tr class="font-bold bg-neutral-100"><td colspan="2">Base spéciaux (noix/olive/figue/sportif)</td><td class="text-right">${Math.round(r.baseSpeciauxDoughG)}</td><td class="text-right">${r.incorpoTotalG}</td></tr>` : ''}
+                ${r.lines.filter(l => !hideZero || l.totalUnits > 0).map(l => `
+                  <tr>
+                    <td>${l.product.name}${l.qtyTraiteur > 0 ? ` (${l.qtyBoutique}+${l.qtyTraiteur}s)` : ''}</td>
+                    <td class="text-right font-bold">${l.totalUnits}</td>
+                    <td class="text-right">${l.doughG}</td>
+                    <td class="text-right font-semibold">${l.incorpoG > 0 ? l.incorpoG : '-'}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+            ${incEntries.length > 0 ? `
+              <table class="w-full text-[9px]">
+                <thead><tr><th class="text-left">Mélanges Incorpos</th><th class="text-right">Pâte</th><th class="text-right">Incorpo</th><th class="text-right">Cru</th></tr></thead>
+                <tbody>
+                  ${incEntries.map(([incName, vals]) => {
+                    const subRec = vals.subRecipeId ? appState.subRecipes?.[vals.subRecipeId] : null;
+                    const subTot = subRec ? (subRec.ingredients.reduce((s, i) => s + (Number(i.refG) || 0), 0) || 4792) : 0;
+                    const subDetail = (subRec && vals.incorpoG > 0)
+                      ? `<div class="text-[8.5px] font-normal italic">` + subRec.ingredients.map(si => {
+                          const w = (vals.incorpoG * (Number(si.refG) || 0)) / subTot;
+                          return `${si.name}: ${w >= 10 ? Math.round(w) : w.toFixed(1)}g`;
+                        }).join(' | ') + `</div>`
+                      : '';
+                    return `
+                      <tr>
+                        <td class="font-semibold">${incName}${subDetail}</td>
+                        <td class="text-right">${Math.round(vals.doughG)}</td>
+                        <td class="text-right font-bold">${Math.round(vals.incorpoG)}</td>
+                        <td class="text-right font-bold">${Math.round(vals.doughG + vals.incorpoG)}</td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            ` : ''}
           </div>
         `;
-      }
+      };
 
-      if (section === 'traiteur' || section === 'complet') {
-        const traitProds = appState.products.filter(p => p.active !== false && (p.category === 'traiteur' || p.category === 'patisserie'));
-        html += `
-          <div class="pt-2">
-            <h4 class="font-bold text-sm uppercase border-b border-black mb-2">FEUILLE TRAITEUR / SANDWICHS & PÂTISSERIE</h4>
+      let screenHtml = '';
+      let printRawHtml = '';
+
+      if (section === 'petries' || section === 'complet') {
+        const pagesLayout = getThreePagesPetrieLayout(petrieResults);
+        pagesLayout.forEach((pSpec) => {
+          const colsHtml = pSpec.cols.map(colBlocks =>
+            `<div class="petrie-col space-y-2">${colBlocks.map(bId => renderCompactLandscapeBlock(bId)).join('')}</div>`
+          ).join('');
+
+          const pageHeader = `
+            <div class="flex items-center justify-between border-b-2 border-black pb-1 mb-1.5">
+              <div class="font-extrabold text-xs uppercase">PÉTRIES JOURNALIÈRES CHEZ JULES — ${store.name.toUpperCase()} • ${dayTitle}</div>
+              <div class="text-[10px] font-bold">${pSpec.subtitle}</div>
+            </div>
+          `;
+
+          screenHtml += `
+            <div class="screen-page-card bg-white rounded-xl border border-slate-300 shadow-sm p-4 mb-5 text-black font-sans">
+              ${pageHeader}
+              <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 items-start">${colsHtml}</div>
+            </div>
+          `;
+
+          printRawHtml += `
+            <div class="landscape-page text-black font-sans">
+              ${pageHeader}
+              <div class="landscape-cols-3">${colsHtml}</div>
+            </div>
+          `;
+        });
+
+        if (section === 'complet') {
+          const traitProds = appState.products.filter(p => p.active !== false && (p.category === 'traiteur' || p.category === 'patisserie'));
+          const traitTable = `
+            <div class="flex items-center justify-between border-b-2 border-black pb-1 mb-2">
+              <div class="font-extrabold text-xs uppercase">FEUILLE TRAITEUR / SANDWICHS & PÂTISSERIE — ${store.name.toUpperCase()} • ${dayTitle}</div>
+              <div class="text-[10px] font-bold">Annexe</div>
+            </div>
             <table class="w-full text-xs">
               <thead><tr><th class="text-left">Produit</th><th class="text-left">Lien Pain Fournil</th><th class="text-right">Quantité à produire</th></tr></thead>
               <tbody>
@@ -4899,16 +5088,63 @@
                 }).join('')}
               </tbody>
             </table>
-          </div>
+          `;
+          screenHtml += `<div class="bg-white rounded-xl border border-slate-300 shadow-sm p-4 text-black font-sans">${traitTable}</div>`;
+          printRawHtml += `<div class="landscape-page text-black font-sans">${traitTable}</div>`;
+        }
+      } else {
+        // Standalone Viennoiserie or Traiteur sheet
+        let singleBody = `
+          <div class="text-black font-sans space-y-3">
+            <div class="flex items-center justify-between border-b-2 border-black pb-2">
+              <div>
+                <div class="text-base font-extrabold uppercase">BOULANGERIE CHEZ JULES — ${store.name.toUpperCase()}</div>
+                <div class="text-xs font-semibold">Feuille de Production : ${dayTitle}</div>
+              </div>
+              <div class="text-right text-xs">Édité le ${new Date().toLocaleDateString('fr-FR')}</div>
+            </div>
         `;
+        if (section === 'viennoiserie') {
+          const viennProds = appState.products.filter(p => p.active !== false && p.category === 'viennoiserie');
+          singleBody += `
+            <table class="w-full text-xs">
+              <thead><tr><th class="text-left">Produit Viennoiserie / Brioche</th><th class="text-center">Saisie / Plaques</th><th class="text-right">Total Pièces</th></tr></thead>
+              <tbody>
+                ${viennProds.map(p => {
+                  const raw = appState.forecasts[session.activeStore][session.activeWeek][p.id]?.[dayIdx] ?? 0;
+                  const units = parseQtyInput(raw, p.perPlaque || 12);
+                  if (hideZero && units === 0) return '';
+                  return `<tr><td>${p.name}</td><td class="text-center font-bold">${raw}</td><td class="text-right font-bold">${units}</td></tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          `;
+        } else {
+          const traitProds = appState.products.filter(p => p.active !== false && (p.category === 'traiteur' || p.category === 'patisserie'));
+          singleBody += `
+            <table class="w-full text-xs">
+              <thead><tr><th class="text-left">Produit Traiteur / Pâtisserie</th><th class="text-left">Lien Pain Fournil</th><th class="text-right">Quantité à produire</th></tr></thead>
+              <tbody>
+                ${traitProds.map(p => {
+                  const raw = appState.forecasts[session.activeStore][session.activeWeek][p.id]?.[dayIdx] ?? 0;
+                  const units = parseQtyInput(raw, p.perPlaque || 12);
+                  if (hideZero && units === 0) return '';
+                  return `<tr><td>${p.name}</td><td>${p.breadLink ? p.breadLink.label : '—'}</td><td class="text-right font-bold">${units}</td></tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          `;
+        }
+        singleBody += `</div>`;
+        screenHtml = `<div class="bg-white rounded-xl border border-slate-300 shadow-sm p-6">${singleBody}</div>`;
+        printRawHtml = singleBody;
       }
 
-      html += `</div>`;
-      document.getElementById('printPreviewWrapper').innerHTML = html;
-      document.getElementById('printOnlyRoot').innerHTML = html;
+      document.getElementById('printPreviewWrapper').innerHTML = screenHtml;
+      document.getElementById('printOnlyRoot').innerHTML = printRawHtml;
     };
 
-    // 1-Click Express PDF or Print directly from the Petries View without switching tabs!
+    // 1-Click Express PDF or Print directly from the Petries View (3 x A4 Landscape)
     window.quickPetrieExport = function(mode) {
       const dayIdx = session.activePetrieDay || 0;
       const sel = document.getElementById('printDaySelect');
@@ -4918,13 +5154,13 @@
 
       if (mode === 'pdf') {
         generateDirectVectorPdf('petries', [dayIdx]);
-        showToast(`PDF Pétries ${DAYS_LABELS[dayIdx]} téléchargé instantanément !`);
-        setTimeout(() => persistState(`Téléchargement PDF Express Pétries (${DAYS_LABELS[dayIdx]} ${session.activeWeek})`), 80);
+        showToast(`PDF Pétries (3 × A4 Paysage) ${DAYS_LABELS[dayIdx]} téléchargé !`);
+        setTimeout(() => persistState(`Téléchargement PDF 3×A4 Paysage Pétries (${DAYS_LABELS[dayIdx]} ${session.activeWeek})`), 80);
       } else {
         renderPrintPreview();
         const html = document.getElementById('printOnlyRoot').innerHTML;
-        fastPrintHtml(html, `Petries_${DAYS_LABELS[dayIdx]}_${session.activeWeek}`);
-        setTimeout(() => persistState(`Impression Express Pétries (${DAYS_LABELS[dayIdx]} ${session.activeWeek})`), 80);
+        fastPrintHtml(html, `Petries_3xA4_Paysage_${DAYS_LABELS[dayIdx]}_${session.activeWeek}`, true);
+        setTimeout(() => persistState(`Impression Express 3×A4 Paysage Pétries (${DAYS_LABELS[dayIdx]} ${session.activeWeek})`), 80);
       }
     };
 
@@ -4932,20 +5168,21 @@
       const section = document.getElementById('printSectionSelect')?.value || 'petries';
       const dayIdx = Number(document.getElementById('printDaySelect')?.value || 0);
       const secName = document.getElementById('printSectionSelect')?.selectedOptions?.[0]?.text || 'Feuille';
+      const isLandscape = (section === 'petries' || section === 'complet');
 
       if (mode === 'pdf') {
         generateDirectVectorPdf(section, [dayIdx]);
-        showToast('PDF téléchargé directement en 1 clic !');
+        showToast(isLandscape ? 'PDF 3 × A4 Paysage téléchargé en 1 clic !' : 'PDF téléchargé en 1 clic !');
         setTimeout(() => persistState(`Téléchargement PDF Direct : ${secName} (${DAYS_LABELS[dayIdx]} ${session.activeWeek})`), 80);
       } else if (mode === 'pdf_week') {
         generateDirectVectorPdf(section, [0, 1, 2, 3, 4, 5, 6]);
-        showToast(`PDF Semaine Complète (${session.activeWeek}) téléchargé en 1 clic !`);
+        showToast(`PDF Semaine Complète (${session.activeWeek}) en A4 Paysage téléchargé !`);
         setTimeout(() => persistState(`Téléchargement PDF Semaine Complète : ${secName} (${session.activeWeek})`), 80);
       } else {
         renderPrintPreview();
         const html = document.getElementById('printOnlyRoot').innerHTML;
-        fastPrintHtml(html, `ChezJules_${section}_${DAYS_LABELS[dayIdx]}`);
-        setTimeout(() => persistState(`Impression A4 Express : ${secName} (${DAYS_LABELS[dayIdx]} ${session.activeWeek})`), 80);
+        fastPrintHtml(html, `ChezJules_${section}_${DAYS_LABELS[dayIdx]}`, isLandscape);
+        setTimeout(() => persistState(`Impression Express A4 ${isLandscape ? 'Paysage' : 'Portrait'} : ${secName} (${DAYS_LABELS[dayIdx]} ${session.activeWeek})`), 80);
       }
     };
 
