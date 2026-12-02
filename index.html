@@ -781,7 +781,7 @@
               Calculateur de Matières Premières sur Période Libre (Du … Au …)
             </h2>
             <p class="text-xs text-slate-500 mt-0.5">
-              Cumule automatiquement toutes vos pétries, le rafraîchi du Levain BioBise, les incorporations (dont détail FT Mélange sportif), les liens sandwichs et les viennoiseries.
+              Cumule automatiquement toutes vos pétries, le Levain BioBise, les incorporations et affiche le récapitulatif de vos viennoiseries fabriquées sur place (évolutif en Pâtons ou Recette PLF calculée).
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
@@ -873,7 +873,7 @@
             <span class="text-[11px] font-bold uppercase text-slate-400 mr-1">Accès rapide jour :</span>
             <div id="printQuickDayPills" class="flex flex-wrap gap-1 bg-slate-100 p-1 rounded-xl"></div>
           </div>
-          <span class="text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
+          <span id="printFormatHintBadge" class="text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
             <i class="ph-fill ph-check-circle"></i> Format 3 × A4 Paysage (BioBise Sportif/Noix/Figue/Olive garantis Page 1 Col 3)
           </span>
         </div>
@@ -885,7 +885,8 @@
               <option value="petries">1. Feuille Pétries Fournil &amp; Levain J-1</option>
               <option value="viennoiserie">2. Feuille Viennoiserie (Plaques &amp; Unités)</option>
               <option value="traiteur">3. Feuille Traiteur / Sandwichs &amp; Pains liés</option>
-              <option value="complet">4. Dossier Complet Journée (Toutes sections)</option>
+              <option value="patisserie">4. Feuille Pâtisserie (Individuelles &amp; Partage)</option>
+              <option value="complet">5. Dossier Complet Journée (Toutes sections)</option>
             </select>
           </div>
           <div>
@@ -1242,6 +1243,72 @@
     </div>
   </div>
 
+  <!-- Viennoiserie MP Mode Configurator Modal (Récapitulatif par défaut -> Évolutif vers Pâtons ou Recette PLF calculée) -->
+  <div id="viennoiserieMpConfigModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm no-print">
+    <div class="bg-white rounded-3xl max-w-4xl w-full overflow-hidden shadow-2xl border border-wheat-200 flex flex-col max-h-[90vh]">
+      <div class="p-5 bg-gradient-to-r from-wheat-900 via-slate-900 to-julvis-panel text-white flex items-center justify-between shrink-0">
+        <div>
+          <div class="text-[10px] font-bold uppercase tracking-wider text-wheat-300">Viennoiserie Fabriquée sur Place • Évolution Commandes MP</div>
+          <h4 class="font-display font-bold text-lg">Mode de Calcul Viennoiserie : Récapitulatif, Pâtons ou Recette Liée</h4>
+        </div>
+        <button onclick="closeViennoiserieMpModal()" class="p-2 rounded-xl hover:bg-white/10 text-slate-300 hover:text-white">
+          <i class="ph-bold ph-x text-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-4 bg-amber-50/80 border-b border-amber-200 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
+        <div class="text-amber-950">
+          <strong>Réglage rapide global :</strong> basculez toutes les viennoiseries en 1 clic selon l'évolution de votre organisation fournil.
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" onclick="setAllViennoiseriesMpMode('recap')" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 font-bold text-slate-800">📋 Tout en Récap seul (Actuel)</button>
+          <button type="button" onclick="setAllViennoiseriesMpMode('patons')" class="px-3 py-1.5 rounded-xl bg-amber-200/80 hover:bg-amber-300 text-amber-950 font-bold">🥐 Tout en Nombre de Pâtons</button>
+          <button type="button" onclick="setAllViennoiseriesMpMode('recette')" class="px-3 py-1.5 rounded-xl bg-wheat-600 hover:bg-wheat-700 text-white font-bold">⚖️ Tout lier à la Recette PLF (MP)</button>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-5 space-y-5 text-xs">
+        <div class="rounded-2xl border border-slate-200 overflow-hidden">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500 font-bold">
+              <tr>
+                <th class="py-2.5 px-3">Viennoiserie (sur place)</th>
+                <th class="py-2.5 px-2 w-48">Mode dans Commandes MP</th>
+                <th class="py-2.5 px-2 w-36 text-center">Si Pâtons : Pièces / Pâton</th>
+                <th class="py-2.5 px-2 w-44">Si Recette : Base liée</th>
+                <th class="py-2.5 px-3 w-32 text-right">Poids cru / pce (g)</th>
+              </tr>
+            </thead>
+            <tbody id="viennConfigTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+
+        <!-- Editable Viennoiserie Recipes (PLF & Beurre de tourage) -->
+        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h5 class="font-display font-bold text-sm text-slate-900">Recettes Viennoiserie Maison (utilisées dès qu'un produit est en mode « Recette calculée »)</h5>
+              <p class="text-[11px] text-slate-500">Modifiez les ingrédients (Farine, Beurre de tourage, Lait, Levure, Sucre, Sel, Œuf) ou créez une nouvelle base.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <select id="viennRecipeEditSelect" onchange="renderViennRecipeEditor()" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white font-bold text-xs"></select>
+              <button type="button" onclick="addNewViennRecipe()" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white font-bold text-xs">+ Nouvelle Recette</button>
+            </div>
+          </div>
+          <div id="viennRecipeIngList" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2"></div>
+          <div>
+            <button type="button" onclick="addIngredientToActiveViennRecipe()" class="px-3 py-1.5 rounded-xl bg-wheat-100 hover:bg-wheat-200 text-wheat-900 font-bold text-xs">+ Ajouter un ingrédient à cette recette</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs shrink-0">
+        <span class="text-slate-500">En mode « Récap seul », aucune matière première n'est ajoutée : seul le récapitulatif des pièces et plaques est affiché.</span>
+        <button type="button" onclick="closeViennoiserieMpModal()" class="px-5 py-2 rounded-xl bg-wheat-600 hover:bg-wheat-700 text-white font-bold">Enregistrer &amp; Fermer</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Product Photo & Fiche Modal -->
   <div id="productPhotoModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm no-print">
     <div class="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-wheat-200">
@@ -1553,6 +1620,32 @@
       }
     };
 
+    const INITIAL_VIENN_RECIPES = {
+      plf_tourage: {
+        id: 'plf_tourage',
+        name: 'Détrempe PLF & Beurre de Tourage',
+        ingredients: [
+          { name: 'Farine T55 de force', refG: 1000, isFlour: true },
+          { name: 'Eau', refG: 260 },
+          { name: 'Lait', refG: 260 },
+          { name: 'Sucre', refG: 120 },
+          { name: 'Sel', refG: 20 },
+          { name: 'Levure', refG: 45 },
+          { name: 'Beurre', refG: 580 }
+        ]
+      },
+      feuilletage_classique: {
+        id: 'feuilletage_classique',
+        name: 'Feuilletage Classique (Chaussons / Kouign)',
+        ingredients: [
+          { name: 'Farine T55', refG: 1000, isFlour: true },
+          { name: 'Eau', refG: 500 },
+          { name: 'Sel', refG: 20 },
+          { name: 'Beurre', refG: 750 }
+        ]
+      }
+    };
+
     const INITIAL_PRODUCTS = [
       // --- TRADITION ---
       { id: 'tradition_bag', name: 'Tradition', category: 'boulangerie', petrieId: 'tradition', doughG: 300, incorpoG: 0, priceTTC: 1.30, active: true, defaultWeek: [360, 340, 350, 360, 410, 480, 440] },
@@ -1856,6 +1949,7 @@
       categories: JSON.parse(JSON.stringify(INITIAL_CATEGORIES)),
       petries: JSON.parse(JSON.stringify(INITIAL_PETRIES)),
       subRecipes: JSON.parse(JSON.stringify(INITIAL_SUB_RECIPES)),
+      viennRecipes: JSON.parse(JSON.stringify(INITIAL_VIENN_RECIPES)),
       kneadingGuide: JSON.parse(JSON.stringify(INITIAL_KNEADING_GUIDE)),
       products: JSON.parse(JSON.stringify(INITIAL_PRODUCTS)),
       tbb: buildDefaultTbbStoreMap(),
@@ -1945,6 +2039,9 @@
       if (!stateObj.subRecipes || !stateObj.subRecipes.melange_sportif) {
         stateObj.subRecipes = { ...(stateObj.subRecipes || {}), ...JSON.parse(JSON.stringify(INITIAL_SUB_RECIPES)) };
       }
+      if (!stateObj.viennRecipes || Object.keys(stateObj.viennRecipes).length === 0) {
+        stateObj.viennRecipes = JSON.parse(JSON.stringify(INITIAL_VIENN_RECIPES));
+      }
       if (!stateObj.julvisMemory) stateObj.julvisMemory = {};
       if (!Array.isArray(stateObj.julvisMemory.global_admin)) {
         stateObj.julvisMemory.global_admin = [
@@ -2014,9 +2111,24 @@
           if (p.subRecipeId === 'melange_sportif' || (p.incorpoName && p.incorpoName.toLowerCase().includes('sportif'))) {
             p.incorpoName = 'Mélange sportif';
           }
+          if (p.category === 'viennoiserie' && !p.petrieId) {
+            if (!p.viennMpMode) p.viennMpMode = 'recap';
+            if (!p.piecesPerPaton) p.piecesPerPaton = 1;
+            if (!p.viennRecipeId) p.viennRecipeId = (p.id === 'chausson_pomme' || p.id === 'kouign_amann') ? 'feuilletage_classique' : 'plf_tourage';
+            if (!p.viennRawG) p.viennRawG = p.id.includes('mini') ? 35 : (p.id === 'chouquettes' ? 18 : 80);
+          }
         });
         stateObj.schemaVersion = 10;
       }
+      // Garantit que toute viennoiserie hors pétrie dispose de ses champs d'évolution MP (par défaut : 'recap')
+      (stateObj.products || []).forEach(p => {
+        if (p.category === 'viennoiserie' && !p.petrieId) {
+          if (!p.viennMpMode) p.viennMpMode = 'recap';
+          if (!p.piecesPerPaton) p.piecesPerPaton = 1;
+          if (!p.viennRecipeId) p.viennRecipeId = 'plf_tourage';
+          if (!p.viennRawG) p.viennRawG = p.id.includes('mini') ? 35 : 80;
+        }
+      });
       return stateObj;
     }
 
@@ -2941,14 +3053,20 @@
         if (session.activeCategory === 'traiteur') {
           hint.innerHTML = `<div class="flex items-center gap-2"><i class="ph-fill ph-link text-wheat-700 text-base"></i><span><strong>Cascade Automatique Traiteur → Boulangerie → Pétries :</strong> chaque sandwich saisi ici ajoute automatiquement les pains nécessaires dans vos pétries du fournil !</span></div>`;
         } else if (session.activeCategory === 'viennoiserie') {
-          hint.innerHTML = `<div class="flex items-center gap-2"><i class="ph-fill ph-squares-four text-wheat-700 text-base"></i><span><strong>Saisie flexible Unités ou Plaques :</strong> saisissez un nombre d'unités (ex: <code>15</code>) ou en plaques (ex: <code>10pl+2</code> ou <code>8pl</code>).</span></div>`;
+          hint.innerHTML = `<div class="flex items-center gap-2"><i class="ph-fill ph-squares-four text-wheat-700 text-base"></i><span><strong>Viennoiserie fabriquée sur place (Unités ou Plaques) :</strong> saisissez un nombre d'unités (ex: <code>15</code>) ou en plaques (ex: <code>10pl+2</code> ou <code>8pl</code>).</span></div>`;
         } else if (session.activeCategory === 'patisserie') {
-          hint.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2 w-full"><div class="flex items-center gap-2"><i class="ph-fill ph-cake text-wheat-700 text-base"></i><span><strong>Gamme Pâtisserie Chez Jules :</strong> saisissez vos quantités quotidiennes (valorisées automatiquement dans le CA Prévisionnel) ou cliquez sur <strong>+ Ajouter une Pâtisserie</strong> / <strong>Importer .xlsx</strong> pour enrichir la carte.</span></div></div>`;
+          hint.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2 w-full"><div class="flex items-center gap-2"><i class="ph-fill ph-cake text-wheat-700 text-base"></i><span><strong>Gamme Pâtisserie Chez Jules :</strong> saisissez vos quantités quotidiennes (valorisées automatiquement dans le CA Prévisionnel) ou cliquez sur <strong>+ Ajouter une Pâtisserie</strong> / <strong>Importer Excel / PDF</strong>.</span></div><button type="button" onclick="quickPrintPatisserieDay()" class="px-3 py-1 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[11px] flex items-center gap-1.5 shrink-0"><i class="ph-bold ph-printer"></i> Imprimer / PDF Pâtisserie</button></div>`;
         } else {
           hint.innerHTML = `<div class="flex items-center gap-2"><i class="ph-fill ph-scales text-wheat-700 text-base"></i><span><strong>Calcul en direct :</strong> les quantités boutique s'additionnent aux besoins Sandwichs/Traiteur pour calculer vos <strong>14 pétries</strong>, les <strong>4 mélanges BioBise</strong> et le <strong>Levain J-1</strong> au gramme près.</span></div>`;
         }
       }
     }
+
+    window.quickPrintPatisserieDay = function() {
+      const sel = document.getElementById('printSectionSelect');
+      if (sel) sel.value = 'patisserie';
+      window.switchMainView('print');
+    };
 
     let _filterForecastTimer = null;
     window.debouncedFilterForecast = function() {
@@ -3542,13 +3660,17 @@
               if (refObj > 0) dayScale = Math.max(0.4, Math.min(2.2, Number(tbbDay.objectifCA) / refObj));
             }
 
+            // 1. Cumul des ingrédients des 14 pétries
             const { petrieResults } = computePetriesForDay(stId, resolved.weekKey, resolved.dayIdx);
             Object.values(petrieResults).forEach(res => {
               (res.scaledIngredients || []).forEach(ing => {
                 if (ing.isSubDough) return;
-                if (ing.weightG > 0) addMpWeight(ing.name, ing.weightG * dayScale, null, Boolean(ing.isFlour), `Pétrie ${res.petrie.name}`);
+                if (ing.weightG > 0) {
+                  addMpWeight(ing.name, ing.weightG * dayScale, null, Boolean(ing.isFlour), `Pétrie ${res.petrie.name}`);
+                }
               });
 
+              // 2. Cumul des incorporations (avec décomposition FT Mélange sportif en Muesli, Raisin sec et Cannelle moulue pour les commandes MP)
               res.lines.forEach(line => {
                 if (line.incorpoG > 0) {
                   const scaledIncG = line.incorpoG * dayScale;
@@ -3568,17 +3690,46 @@
               });
             });
 
+            // 3. Viennoiseries fabriquées sur place : Récapitulatif par défaut, ou liaison évolutive Pâtons / Recette calculée !
             ensureStoreForecastExists(stId, resolved.weekKey);
             appState.products.forEach(prod => {
               if (prod.active === false || prod.petrieId) return;
-              if (prod.category !== 'viennoiserie' && prod.category !== 'patisserie') return;
+              if (prod.category !== 'viennoiserie') return;
               const rawVal = appState.forecasts[stId][resolved.weekKey][prod.id]?.[resolved.dayIdx] ?? 0;
               const units = Math.round(parseQtyInput(rawVal, prod.perPlaque || 12) * dayScale);
               if (units > 0) {
+                const mode = prod.viennMpMode || 'recap';
+                const pPerPaton = Math.max(0.1, Number(prod.piecesPerPaton) || 1);
+                const rawUnitG = Math.max(1, Number(prod.viennRawG) || 80);
+                const recId = prod.viennRecipeId || 'plf_tourage';
+
                 if (!viennoiserieMap[prod.id]) {
-                  viennoiserieMap[prod.id] = { id: prod.id, name: prod.name, category: prod.category, perPlaque: prod.perPlaque || 0, netUnits: 0, withMarginUnits: 0 };
+                  viennoiserieMap[prod.id] = {
+                    id: prod.id,
+                    name: prod.name,
+                    perPlaque: prod.perPlaque || 12,
+                    mode,
+                    piecesPerPaton: pPerPaton,
+                    viennRecipeId: recId,
+                    viennRawG: rawUnitG,
+                    netUnits: 0,
+                    withMarginUnits: 0
+                  };
                 }
                 viennoiserieMap[prod.id].netUnits += units;
+
+                // Si l'utilisateur lie cette viennoiserie à une recette calculée, injecte automatiquement les ingrédients dans les MP !
+                if (mode === 'recette') {
+                  const vRec = appState.viennRecipes?.[recId];
+                  if (vRec && Array.isArray(vRec.ingredients) && vRec.ingredients.length > 0) {
+                    const totalRecRefG = vRec.ingredients.reduce((s, i) => s + (Number(i.refG) || 0), 0) || 1;
+                    const neededDoughG = units * rawUnitG;
+                    vRec.ingredients.forEach(ing => {
+                      const partG = neededDoughG * ((Number(ing.refG) || 0) / totalRecRefG);
+                      addMpWeight(ing.name, partG, null, Boolean(ing.isFlour), `Viennoiserie (${prod.name})`);
+                    });
+                  }
+                }
               }
             });
           }
@@ -3611,10 +3762,17 @@
 
       const viennoiseries = Object.values(viennoiserieMap).map(v => {
         const withMarginUnits = Math.ceil(v.netUnits * factor);
-        const cartonSize = v.name.toLowerCase().includes('mini') || v.name.toLowerCase().includes('chouquette') ? 150 : 60;
-        const cartonsEst = v.category === 'viennoiserie' ? Math.ceil(withMarginUnits / cartonSize) : null;
-        return { ...v, withMarginUnits, cartonSize, cartonsEst };
+        const plaques = v.perPlaque > 0 ? Number((withMarginUnits / v.perPlaque).toFixed(1)) : null;
+        const patonsCount = v.mode === 'patons' ? Math.ceil(withMarginUnits / (v.piecesPerPaton || 1)) : null;
+        const totalDoughKg = v.mode === 'recette' ? Number(((withMarginUnits * v.viennRawG) / 1000).toFixed(2)) : null;
+        const recName = v.mode === 'recette' ? (appState.viennRecipes?.[v.viennRecipeId]?.name || 'Recette PLF') : null;
+        return { ...v, withMarginUnits, plaques, patonsCount, totalDoughKg, recName };
       }).sort((a, b) => b.withMarginUnits - a.withMarginUnits);
+
+      const totalFlourKg = farines.reduce((s, f) => s + f.withMarginKg, 0);
+      const totalSacs25 = farines.reduce((s, f) => s + (f.orderUnits || 0), 0);
+      const totalCremerieKg = cremerie.reduce((s, c) => s + c.withMarginKg, 0);
+      const totalIncorposKg = incorpos.reduce((s, inc) => s + inc.withMarginKg, 0);
 
       return {
         scopeStoreId,
@@ -3627,10 +3785,10 @@
         marginPct: Number(marginPct) || 0,
         includeLevainFlour,
         totalLevainFlourAddedKg: totalLevainFlourAddedG / 1000,
-        totalFlourKg: farines.reduce((s, f) => s + f.withMarginKg, 0),
-        totalSacs25: farines.reduce((s, f) => s + (f.orderUnits || 0), 0),
-        totalCremerieKg: cremerie.reduce((s, c) => s + c.withMarginKg, 0),
-        totalIncorposKg: incorpos.reduce((s, inc) => s + inc.withMarginKg, 0),
+        totalFlourKg,
+        totalSacs25,
+        totalCremerieKg,
+        totalIncorposKg,
         farines,
         cremerie,
         incorpos,
@@ -3658,20 +3816,25 @@
       const currIdx = weekKeys.indexOf(session.activeWeek);
       if (preset === 'activeWeek') {
         const d = WEEKS_CALENDAR[session.activeWeek].dates;
-        session.mpRange.startDate = d[0]; session.mpRange.endDate = d[6];
+        session.mpRange.startDate = d[0];
+        session.mpRange.endDate = d[6];
       } else if (preset === 'nextWeek') {
         const nextWk = weekKeys[Math.min(weekKeys.length - 1, currIdx + 1)];
         const d = WEEKS_CALENDAR[nextWk].dates;
-        session.mpRange.startDate = d[0]; session.mpRange.endDate = d[6];
+        session.mpRange.startDate = d[0];
+        session.mpRange.endDate = d[6];
       } else if (preset === 'next14d') {
         const start = WEEKS_CALENDAR[session.activeWeek].dates[0];
         const dt = new Date(start + 'T12:00:00');
         dt.setDate(dt.getDate() + 13);
-        session.mpRange.startDate = start; session.mpRange.endDate = dt.toISOString().slice(0, 10);
+        session.mpRange.startDate = start;
+        session.mpRange.endDate = dt.toISOString().slice(0, 10);
       } else if (preset === 'fullDec2026') {
-        session.mpRange.startDate = '2026-12-01'; session.mpRange.endDate = '2026-12-31';
+        session.mpRange.startDate = '2026-12-01';
+        session.mpRange.endDate = '2026-12-31';
       } else if (preset === 'xmasWeek') {
-        session.mpRange.startDate = '2026-12-20'; session.mpRange.endDate = '2026-12-31';
+        session.mpRange.startDate = '2026-12-20';
+        session.mpRange.endDate = '2026-12-31';
       }
       renderMatieresView();
     };
@@ -3679,55 +3842,99 @@
     window.renderMatieresView = function() {
       const scopeSel = document.getElementById('mpScopeSelect');
       if (!scopeSel) return;
+
       const effectiveScope = session.role === 'admin'
         ? (session.mpRange.scope === 'current' ? session.activeStore : session.mpRange.scope)
         : session.activeStore;
 
-      scopeSel.disabled = session.role !== 'admin';
-      scopeSel.innerHTML = session.role === 'admin'
-        ? `<option value="ALL" ${effectiveScope === 'ALL' ? 'selected' : ''}>🏢 Toutes les 9 Boutiques (Centrale)</option>` +
-          Object.values(appState.stores).map(s => `<option value="${s.id}" ${effectiveScope === s.id ? 'selected' : ''}>Boutique ${s.name}</option>`).join('')
-        : `<option value="${session.activeStore}">Boutique ${appState.stores[session.activeStore]?.name}</option>`;
+      if (session.role === 'admin') {
+        scopeSel.disabled = false;
+        scopeSel.innerHTML = `
+          <option value="ALL" ${effectiveScope === 'ALL' ? 'selected' : ''}>🏢 Toutes les 9 Boutiques (Centrale)</option>
+          ${Object.values(appState.stores).map(s => `<option value="${s.id}" ${effectiveScope === s.id ? 'selected' : ''}>Boutique ${s.name}</option>`).join('')}
+        `;
+      } else {
+        scopeSel.disabled = true;
+        scopeSel.innerHTML = `<option value="${session.activeStore}">Boutique ${appState.stores[session.activeStore]?.name}</option>`;
+      }
 
       document.getElementById('mpStartDate').value = session.mpRange.startDate;
       document.getElementById('mpEndDate').value = session.mpRange.endDate;
       document.getElementById('mpMarginPct').value = session.mpRange.marginPct;
       document.getElementById('mpIncludeLevainFlour').checked = session.mpRange.includeLevainFlour;
 
-      const report = computeRawMaterialsRange(effectiveScope, session.mpRange.startDate, session.mpRange.endDate, session.mpRange.marginPct, session.mpRange.includeLevainFlour);
+      const report = computeRawMaterialsRange(
+        effectiveScope,
+        session.mpRange.startDate,
+        session.mpRange.endDate,
+        session.mpRange.marginPct,
+        session.mpRange.includeLevainFlour
+      );
 
       document.getElementById('mpDaysCountBadge').innerHTML =
-        `<i class="ph-bold ph-calendar-check mr-1"></i> ${report.daysCount} jour(s) : du ${formatShortDate(report.startIso)} au ${formatShortDate(report.endIso)}`;
+        `<i class="ph-bold ph-calendar-check mr-1"></i> ${report.daysCount} jour(s) analysé(s) : du ${formatShortDate(report.startIso)} au ${formatShortDate(report.endIso)}` +
+        (report.projectedDaysCount > 0 ? ` <span class="text-[10px] opacity-80">(${report.projectedDaysCount}j projetés)</span>` : '');
 
       document.getElementById('mpSummaryKpis').innerHTML = [
-        { label: 'Total Farines & Mix', val: `${report.totalFlourKg.toFixed(1)} kg`, sub: `~${report.totalSacs25} sacs à commander`, icon: 'ph-grains', color: 'bg-wheat-50 border-wheat-200 text-wheat-900' },
-        { label: 'Dont Farine BioBise Levain J-1', val: `${report.totalLevainFlourAddedKg.toFixed(1)} kg`, sub: report.includeLevainFlour ? 'Incluse dans Farine BIOBISE' : 'Non incluse', icon: 'ph-jar', color: 'bg-amber-50 border-amber-200 text-amber-900' },
+        { label: 'Total Farines & Mix (avec marge)', val: `${report.totalFlourKg.toFixed(1)} kg`, sub: `Soit ~${report.totalSacs25} sacs à commander`, icon: 'ph-grains', color: 'bg-wheat-50 border-wheat-200 text-wheat-900' },
+        { label: 'Dont Farine BioBise Levain J-1', val: `${report.totalLevainFlourAddedKg.toFixed(1)} kg`, sub: report.includeLevainFlour ? 'Incluse dans Farine BIOBISE' : 'Non incluse (décoché)', icon: 'ph-jar', color: 'bg-amber-50 border-amber-200 text-amber-900' },
         { label: 'Crèmerie, Œufs, Levure & Sel', val: `${report.totalCremerieKg.toFixed(1)} kg / L`, sub: `${report.cremerie.length} références actives`, icon: 'ph-egg', color: 'bg-sky-50 border-sky-200 text-sky-900' },
-        { label: 'Graines, Fruits Secs & Incorpos', val: `${report.totalIncorposKg.toFixed(1)} kg`, sub: `${report.incorpos.length} ingrédients spéciaux`, icon: 'ph-nut', color: 'bg-emerald-50 border-emerald-200 text-emerald-900' }
+        { label: 'Graines, Fruits Secs & Incorpos', val: `${report.totalIncorposKg.toFixed(1)} kg`, sub: `${report.incorpos.length} ingrédients spéciaux/salés`, icon: 'ph-nut', color: 'bg-emerald-50 border-emerald-200 text-emerald-900' }
       ].map(k => `
         <div class="p-4 rounded-2xl border ${k.color} shadow-sm flex items-center gap-3">
-          <div class="w-11 h-11 rounded-2xl bg-white/80 flex items-center justify-center shrink-0"><i class="ph-fill ${k.icon} text-xl"></i></div>
-          <div><div class="text-[10px] font-bold uppercase opacity-75">${k.label}</div><div class="text-lg font-extrabold leading-tight">${k.val}</div><div class="text-[11px] font-medium opacity-80">${k.sub}</div></div>
+          <div class="w-11 h-11 rounded-2xl bg-white/80 flex items-center justify-center shrink-0">
+            <i class="ph-fill ${k.icon} text-xl"></i>
+          </div>
+          <div>
+            <div class="text-[10px] font-bold uppercase opacity-75">${k.label}</div>
+            <div class="text-lg font-extrabold leading-tight">${k.val}</div>
+            <div class="text-[11px] font-medium opacity-80">${k.sub}</div>
+          </div>
         </div>
       `).join('');
 
       const renderGroupCard = (title, subtitle, icon, rows) => `
         <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
           <div class="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-            <div><h3 class="font-display font-bold text-sm text-slate-900 flex items-center gap-2"><i class="ph-fill ${icon} text-wheat-600 text-base"></i> ${title}</h3><p class="text-[11px] text-slate-500">${subtitle}</p></div>
+            <div>
+              <h3 class="font-display font-bold text-sm text-slate-900 flex items-center gap-2">
+                <i class="ph-fill ${icon} text-wheat-600 text-base"></i> ${title}
+              </h3>
+              <p class="text-[11px] text-slate-500">${subtitle}</p>
+            </div>
             <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-wheat-100 text-wheat-900">Marge +${report.marginPct}%</span>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
-              <thead><tr class="border-b border-slate-100 text-[10px] uppercase text-slate-400 font-bold"><th class="py-2.5 px-4">Matière Première</th><th class="py-2.5 px-2 text-right">Besoin Net</th><th class="py-2.5 px-2 text-right">Avec Marge</th><th class="py-2.5 px-2 text-center">Condit.</th><th class="py-2.5 px-4 text-right">Qté Commande</th></tr></thead>
+              <thead>
+                <tr class="border-b border-slate-100 text-[10px] uppercase text-slate-400 font-bold">
+                  <th class="py-2.5 px-4">Matière Première</th>
+                  <th class="py-2.5 px-2 text-right">Besoin Net</th>
+                  <th class="py-2.5 px-2 text-right">Avec Marge</th>
+                  <th class="py-2.5 px-2 text-center">Condit. (kg/L)</th>
+                  <th class="py-2.5 px-4 text-right">Qté Commande</th>
+                </tr>
+              </thead>
               <tbody class="divide-y divide-slate-100">
                 ${rows.length === 0 ? `<tr><td colspan="5" class="py-6 text-center text-slate-400 italic">Aucun besoin sur cette période.</td></tr>` : rows.map(r => `
                   <tr class="hover:bg-wheat-50/40">
-                    <td class="py-2.5 px-4"><div class="font-bold text-slate-900">${r.name}</div><div class="text-[10px] text-slate-400 truncate max-w-[210px]" title="${r.sources}">${r.sources}</div></td>
+                    <td class="py-2.5 px-4">
+                      <div class="font-bold text-slate-900">${r.name}</div>
+                      <div class="text-[10px] text-slate-400 truncate max-w-[210px]" title="${r.sources}">${r.sources}</div>
+                    </td>
                     <td class="py-2.5 px-2 text-right text-slate-600">${r.netKg >= 1 ? `${r.netKg.toFixed(2)} kg` : `${r.netG} g`}</td>
                     <td class="py-2.5 px-2 text-right font-extrabold text-slate-900">${r.withMarginKg >= 1 ? `${r.withMarginKg.toFixed(2)} kg` : `${r.withMarginG} g`}</td>
-                    <td class="py-2.5 px-2 text-center"><input type="number" step="0.5" min="0.1" value="${r.pkgUnitKg || ''}" placeholder="—" onchange="updateMpPackagingUnit('${r.name.replace(/'/g, "\\'")}', this.value)" class="w-16 text-center px-1.5 py-1 rounded-lg border border-slate-200 text-[11px] font-semibold bg-slate-50" /></td>
-                    <td class="py-2.5 px-4 text-right">${r.orderUnits ? `<span class="inline-block px-2.5 py-1 rounded-xl bg-wheat-100 text-wheat-900 font-extrabold text-xs">${r.orderUnits} × ${r.pkgLabel}</span>` : `<span class="font-bold text-slate-700">${r.withMarginKg.toFixed(2)} kg</span>`}</td>
+                    <td class="py-2.5 px-2 text-center">
+                      <input type="number" step="0.5" min="0.1" value="${r.pkgUnitKg || ''}" placeholder="—"
+                        onchange="updateMpPackagingUnit('${r.name.replace(/'/g, "\\'")}', this.value)"
+                        class="w-16 text-center px-1.5 py-1 rounded-lg border border-slate-200 text-[11px] font-semibold bg-slate-50" />
+                    </td>
+                    <td class="py-2.5 px-4 text-right">
+                      ${r.orderUnits
+                        ? `<span class="inline-block px-2.5 py-1 rounded-xl bg-wheat-100 text-wheat-900 font-extrabold text-xs">${r.orderUnits} × ${r.pkgLabel}</span>`
+                        : `<span class="font-bold text-slate-700">${r.withMarginKg.toFixed(2)} kg</span>`
+                      }
+                    </td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -3736,15 +3943,71 @@
         </div>
       `;
 
+      const hasPatonsMode = report.viennoiseries.some(v => v.mode === 'patons');
+      const hasRecetteMode = report.viennoiseries.some(v => v.mode === 'recette');
+      const totalViennPieces = report.viennoiseries.reduce((s, v) => s + v.withMarginUnits, 0);
+      const totalViennPatons = report.viennoiseries.reduce((s, v) => s + (v.patonsCount || 0), 0);
+
       const viennCardHtml = `
         <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-          <div class="p-4 bg-slate-50 border-b border-slate-200"><h3 class="font-display font-bold text-sm text-slate-900 flex items-center gap-2"><i class="ph-fill ph-croissant text-wheat-600 text-base"></i> 4. Viennoiseries Crues & Pâtisseries</h3><p class="text-[11px] text-slate-500">Cumul hors pétries sur la période</p></div>
+          <div class="p-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-display font-bold text-sm text-slate-900 flex items-center gap-2">
+                <i class="ph-fill ph-croissant text-wheat-600 text-base"></i> 4. Récapitulatif Viennoiserie — Fabrication sur Place
+              </h3>
+              <p class="text-[11px] text-slate-500">
+                ${hasRecetteMode
+                  ? 'Ingrédients des réf. en mode « Recette » intégrés ci-dessus dans Meunerie & Crèmerie'
+                  : (hasPatonsMode ? `Cumul avec conversion en pâtons (${totalViennPatons} pâtons au total)` : 'Récapitulatif seul en pièces & plaques (sans ajout MP pour l\'instant)')}
+              </p>
+            </div>
+            <button type="button" onclick="openViennoiserieMpModal()" class="px-3 py-1.5 rounded-xl bg-wheat-100 hover:bg-wheat-200 text-wheat-900 border border-wheat-300 text-[11px] font-extrabold flex items-center gap-1.5 transition">
+              <i class="ph-bold ph-sliders-horizontal"></i> Lier Recette ou Pâtons
+            </button>
+          </div>
           <div class="overflow-x-auto max-h-96">
             <table class="w-full text-left text-xs">
-              <thead><tr class="border-b border-slate-100 text-[10px] uppercase text-slate-400 font-bold"><th class="py-2.5 px-4">Produit</th><th class="py-2.5 px-2 text-right">Pièces Net</th><th class="py-2.5 px-2 text-right">Avec Marge</th><th class="py-2.5 px-4 text-right">Cartons Estimés</th></tr></thead>
+              <thead>
+                <tr class="border-b border-slate-100 text-[10px] uppercase text-slate-400 font-bold">
+                  <th class="py-2.5 px-4">Viennoiserie</th>
+                  <th class="py-2.5 px-2 text-right">Pièces Net</th>
+                  <th class="py-2.5 px-2 text-right">Avec Marge (+${report.marginPct}%)</th>
+                  <th class="py-2.5 px-2 text-right">Équiv. Plaques</th>
+                  <th class="py-2.5 px-4 text-right">Mode / Pâtons / Recette</th>
+                </tr>
+              </thead>
               <tbody class="divide-y divide-slate-100">
-                ${report.viennoiseries.map(v => `<tr class="hover:bg-wheat-50/40"><td class="py-2 px-4 font-bold text-slate-800">${v.name}</td><td class="py-2 px-2 text-right text-slate-600">${v.netUnits} pces</td><td class="py-2 px-2 text-right font-extrabold text-slate-900">${v.withMarginUnits} pces</td><td class="py-2 px-4 text-right">${v.cartonsEst ? `<span class="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-900 font-bold">~${v.cartonsEst} cartons (${v.cartonSize}/c)</span>` : `${v.withMarginUnits} pces`}</td></tr>`).join('')}
+                ${report.viennoiseries.length === 0
+                  ? `<tr><td colspan="5" class="py-6 text-center text-slate-400 italic">Aucune viennoiserie sur cette période.</td></tr>`
+                  : report.viennoiseries.map(v => `
+                    <tr class="hover:bg-wheat-50/40">
+                      <td class="py-2 px-4 font-bold text-slate-800">${v.name}</td>
+                      <td class="py-2 px-2 text-right text-slate-600">${v.netUnits.toLocaleString('fr-FR')} pces</td>
+                      <td class="py-2 px-2 text-right font-extrabold text-slate-900">${v.withMarginUnits.toLocaleString('fr-FR')} pces</td>
+                      <td class="py-2 px-2 text-right text-slate-600 font-semibold">${v.plaques ? `${v.plaques} pl.` : '—'}</td>
+                      <td class="py-2 px-4 text-right">
+                        ${v.mode === 'patons'
+                          ? `<span class="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-950 font-extrabold">${v.patonsCount} pâtons (${v.piecesPerPaton} pce/pâton)</span>`
+                          : (v.mode === 'recette'
+                              ? `<span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-900 font-bold">${v.totalDoughKg} kg pâte → MP incluses</span>`
+                              : `<span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 font-semibold">Récap seul</span>`
+                            )
+                        }
+                      </td>
+                    </tr>
+                  `).join('')}
               </tbody>
+              ${report.viennoiseries.length > 0 ? `
+                <tfoot class="bg-slate-50 border-t border-slate-200 font-extrabold text-xs">
+                  <tr>
+                    <td class="py-2 px-4 text-slate-800">TOTAL VIENNOISERIE SUR PLACE</td>
+                    <td class="py-2 px-2 text-right text-slate-600">${report.viennoiseries.reduce((s, v) => s + v.netUnits, 0).toLocaleString('fr-FR')} pces</td>
+                    <td class="py-2 px-2 text-right text-slate-900">${totalViennPieces.toLocaleString('fr-FR')} pces</td>
+                    <td class="py-2 px-2 text-right text-slate-600">—</td>
+                    <td class="py-2 px-4 text-right text-wheat-900">${hasPatonsMode ? `${totalViennPatons} pâtons` : 'Fabrication sur place'}</td>
+                  </tr>
+                </tfoot>
+              ` : ''}
             </table>
           </div>
         </div>
@@ -3755,6 +4018,151 @@
         renderGroupCard('2. Crèmerie, Œufs, Levure & Épicerie Fournil', 'Beurre, lait, œufs, levure fraîche, sel, sucre & huile d\'olive', 'ph-egg', report.cremerie) +
         renderGroupCard('3. Graines, Fruits Secs & Incorporations', 'Olives, noix, figues, muesli/raisin/cannelle (Sportif), chocolat, pralines...', 'ph-nut', report.incorpos) +
         viennCardHtml;
+    };
+
+    // Configurateur évolutif Viennoiserie (Récap seul / Pâtons / Recette PLF calculée)
+    window.openViennoiserieMpModal = function() {
+      renderViennMpConfigRows();
+      populateViennRecipeSelect();
+      renderViennRecipeEditor();
+      const m = document.getElementById('viennoiserieMpConfigModal');
+      m?.classList.remove('hidden');
+      m?.classList.add('flex');
+    };
+
+    window.closeViennoiserieMpModal = function() {
+      const m = document.getElementById('viennoiserieMpConfigModal');
+      m?.classList.add('hidden');
+      m?.classList.remove('flex');
+      if (session.activeView === 'matieres') renderMatieresView();
+    };
+
+    function renderViennMpConfigRows() {
+      const tbody = document.getElementById('viennConfigTableBody');
+      if (!tbody) return;
+      const viennProds = appState.products.filter(p => p.category === 'viennoiserie' && !p.petrieId && p.active !== false);
+      const recipesList = Object.values(appState.viennRecipes || {});
+      tbody.innerHTML = viennProds.map(p => {
+        const mode = p.viennMpMode || 'recap';
+        return `
+          <tr class="hover:bg-wheat-50/40">
+            <td class="py-2 px-3 font-bold text-slate-900">${p.name}</td>
+            <td class="py-2 px-2">
+              <select onchange="updateViennProdMpSetting('${p.id}', 'viennMpMode', this.value)" class="w-full px-2.5 py-1.5 rounded-xl border ${mode === 'recap' ? 'border-slate-200 bg-slate-50 text-slate-700' : (mode === 'patons' ? 'border-amber-300 bg-amber-50 text-amber-950' : 'border-emerald-300 bg-emerald-50 text-emerald-900')} font-bold">
+                <option value="recap" ${mode === 'recap' ? 'selected' : ''}>📋 Récapitulatif seul</option>
+                <option value="patons" ${mode === 'patons' ? 'selected' : ''}>🥐 Nombre de pâtons</option>
+                <option value="recette" ${mode === 'recette' ? 'selected' : ''}>⚖️ Recette calculée (MP)</option>
+              </select>
+            </td>
+            <td class="py-2 px-2 text-center">
+              <input type="number" step="1" min="1" value="${p.piecesPerPaton || 1}" onchange="updateViennProdMpSetting('${p.id}', 'piecesPerPaton', Number(this.value))"
+                ${mode !== 'patons' ? 'disabled' : ''} class="w-20 text-center px-2 py-1 rounded-lg border border-slate-200 font-bold ${mode !== 'patons' ? 'opacity-40 bg-slate-100' : 'bg-white'}" />
+            </td>
+            <td class="py-2 px-2">
+              <select onchange="updateViennProdMpSetting('${p.id}', 'viennRecipeId', this.value)" ${mode !== 'recette' ? 'disabled' : ''} class="w-full px-2 py-1 rounded-lg border border-slate-200 font-semibold ${mode !== 'recette' ? 'opacity-40 bg-slate-100' : 'bg-white'}">
+                ${recipesList.map(r => `<option value="${r.id}" ${(p.viennRecipeId || 'plf_tourage') === r.id ? 'selected' : ''}>${r.name}</option>`).join('')}
+              </select>
+            </td>
+            <td class="py-2 px-3 text-right">
+              <input type="number" step="5" min="5" value="${p.viennRawG || 80}" onchange="updateViennProdMpSetting('${p.id}', 'viennRawG', Number(this.value))"
+                ${mode !== 'recette' ? 'disabled' : ''} class="w-20 text-right px-2 py-1 rounded-lg border border-slate-200 font-bold ${mode !== 'recette' ? 'opacity-40 bg-slate-100' : 'bg-white'}" />
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    window.updateViennProdMpSetting = function(prodId, field, val) {
+      const p = appState.products.find(x => x.id === prodId);
+      if (!p) return;
+      p[field] = val;
+      persistState(`Config MP Viennoiserie (${p.name} → ${field}=${val})`);
+      renderViennMpConfigRows();
+      if (session.activeView === 'matieres') renderMatieresView();
+    };
+
+    window.setAllViennoiseriesMpMode = function(targetMode) {
+      pushJulvisUndoSnapshot();
+      appState.products.forEach(p => {
+        if (p.category === 'viennoiserie' && !p.petrieId) p.viennMpMode = targetMode;
+      });
+      persistState(`Mode MP de toutes les viennoiseries passé en "${targetMode}"`);
+      renderViennMpConfigRows();
+      if (session.activeView === 'matieres') renderMatieresView();
+      showToast(`Viennoiseries passées en mode "${targetMode === 'recap' ? 'Récapitulatif seul' : (targetMode === 'patons' ? 'Nombre de pâtons' : 'Recette calculée MP')}" !`);
+    };
+
+    function populateViennRecipeSelect() {
+      const sel = document.getElementById('viennRecipeEditSelect');
+      if (!sel) return;
+      const cur = sel.value || 'plf_tourage';
+      sel.innerHTML = Object.values(appState.viennRecipes || {}).map(r =>
+        `<option value="${r.id}" ${r.id === cur ? 'selected' : ''}>${r.name}</option>`
+      ).join('');
+    }
+
+    window.renderViennRecipeEditor = function() {
+      const recId = document.getElementById('viennRecipeEditSelect')?.value || 'plf_tourage';
+      const rec = appState.viennRecipes?.[recId];
+      const box = document.getElementById('viennRecipeIngList');
+      if (!rec || !box) return;
+      box.innerHTML = (rec.ingredients || []).map((ing, idx) => `
+        <div class="flex items-center gap-1.5 bg-white p-2 rounded-xl border border-slate-200">
+          <input type="text" value="${ing.name}" onchange="updateViennRecipeIng('${recId}', ${idx}, 'name', this.value)" class="flex-1 min-w-0 px-2 py-1 rounded border border-slate-200 font-bold text-slate-800" />
+          <input type="number" step="5" min="0" value="${ing.refG}" onchange="updateViennRecipeIng('${recId}', ${idx}, 'refG', Number(this.value))" class="w-20 text-right px-2 py-1 rounded border border-wheat-300 bg-wheat-50/50 font-extrabold text-wheat-900" />
+          <span class="text-[11px] font-bold text-slate-400">g</span>
+          <button type="button" onclick="removeViennRecipeIng('${recId}', ${idx})" class="text-slate-400 hover:text-red-600 px-1 font-bold">×</button>
+        </div>
+      `).join('');
+    };
+
+    window.updateViennRecipeIng = function(recId, idx, field, val) {
+      const rec = appState.viennRecipes?.[recId];
+      if (!rec || !rec.ingredients[idx]) return;
+      rec.ingredients[idx][field] = val;
+      if (field === 'name') rec.ingredients[idx].isFlour = /farine/i.test(String(val));
+      persistState(`Recette Viennoiserie "${rec.name}" mise à jour`);
+      if (session.activeView === 'matieres') renderMatieresView();
+    };
+
+    window.addIngredientToActiveViennRecipe = function() {
+      const recId = document.getElementById('viennRecipeEditSelect')?.value || 'plf_tourage';
+      const rec = appState.viennRecipes?.[recId];
+      if (!rec) return;
+      rec.ingredients.push({ name: 'Œuf', refG: 50, isFlour: false });
+      persistState(`Ajout ingrédient dans ${rec.name}`);
+      renderViennRecipeEditor();
+    };
+
+    window.removeViennRecipeIng = function(recId, idx) {
+      const rec = appState.viennRecipes?.[recId];
+      if (!rec) return;
+      rec.ingredients.splice(idx, 1);
+      persistState(`Suppression ingrédient dans ${rec.name}`);
+      renderViennRecipeEditor();
+      if (session.activeView === 'matieres') renderMatieresView();
+    };
+
+    window.addNewViennRecipe = function() {
+      const id = 'vrec_' + Date.now().toString().slice(-4);
+      appState.viennRecipes[id] = {
+        id,
+        name: 'Nouvelle Recette Viennoiserie #' + Object.keys(appState.viennRecipes).length,
+        ingredients: [
+          { name: 'Farine T55 de force', refG: 1000, isFlour: true },
+          { name: 'Eau', refG: 260 },
+          { name: 'Lait', refG: 260 },
+          { name: 'Beurre', refG: 550 },
+          { name: 'Sucre', refG: 110 },
+          { name: 'Levure', refG: 40 },
+          { name: 'Sel', refG: 20 }
+        ]
+      };
+      persistState('Création nouvelle recette Viennoiserie');
+      populateViennRecipeSelect();
+      document.getElementById('viennRecipeEditSelect').value = id;
+      renderViennRecipeEditor();
+      renderViennMpConfigRows();
     };
 
     window.exportRawMaterialsExcel = function() {
@@ -3768,6 +4176,12 @@
       ];
       [...report.farines, ...report.cremerie, ...report.incorpos].forEach(it => {
         rows.push([it.group.toUpperCase(), it.name, Number(it.netKg.toFixed(3)), Number(it.withMarginKg.toFixed(3)), it.pkgLabel, it.orderUnits || Number(it.withMarginKg.toFixed(2)), it.sources]);
+      });
+      rows.push([]);
+      rows.push(['RÉCAPITULATIF VIENNOISERIES (FABRICATION SUR PLACE)', 'PIÈCES NET', `AVEC MARGE +${report.marginPct}%`, 'ÉQUIV. PLAQUES', 'MODE / PÂTONS / RECETTE']);
+      report.viennoiseries.forEach(v => {
+        const modeInfo = v.mode === 'patons' ? `${v.patonsCount} pâtons` : (v.mode === 'recette' ? `${v.totalDoughKg} kg pâte (MP incluses)` : 'Récap seul');
+        rows.push([v.name, v.netUnits, v.withMarginUnits, v.plaques ? `${v.plaques} pl.` : '—', modeInfo]);
       });
       const ws = window.XLSX.utils.aoa_to_sheet(rows);
       const wb = window.XLSX.utils.book_new();
@@ -3784,7 +4198,11 @@
         <div style="margin-bottom:10px;"><div style="font-weight:900;border-bottom:1.5px solid #000;margin-bottom:4px;">${title}</div>
         <table><thead><tr><th style="text-align:left;">Matière Première</th><th style="text-align:right;">Net (kg)</th><th style="text-align:right;">Avec +${report.marginPct}%</th><th style="text-align:right;">À commander</th><th>Stock actuel</th></tr></thead>
         <tbody>${arr.map(r => `<tr><td><strong>${r.name}</strong></td><td style="text-align:right;">${r.netKg.toFixed(2)}</td><td style="text-align:right;font-weight:700;">${r.withMarginKg.toFixed(2)}</td><td style="text-align:right;font-weight:800;">${r.orderUnits ? `${r.orderUnits} × ${r.pkgLabel}` : `${r.withMarginKg.toFixed(2)} kg`}</td><td></td></tr>`).join('')}</tbody></table></div>`;
-      fastPrintHtml(`<div><h2 style="font-weight:900;margin:0 0 6px 0;">COMMANDE MATIÈRES PREMIÈRES — ${report.scopeLabel} (Du ${formatShortDate(report.startIso)} au ${formatShortDate(report.endIso)})</h2>${buildSimpleTable('1. Meunerie', report.farines)}${buildSimpleTable('2. Crèmerie & Fournil', report.cremerie)}${buildSimpleTable('3. Graines & Incorporations', report.incorpos)}</div>`, 'Commande_MP');
+      const viennTable = `
+        <div style="margin-bottom:10px;"><div style="font-weight:900;border-bottom:1.5px solid #000;margin-bottom:4px;">4. Récapitulatif Viennoiserie (Fabrication sur place)</div>
+        <table><thead><tr><th style="text-align:left;">Viennoiserie</th><th style="text-align:right;">Pièces Net</th><th style="text-align:right;">Avec +${report.marginPct}%</th><th style="text-align:right;">Plaques</th><th style="text-align:right;">Mode / Pâtons</th></tr></thead>
+        <tbody>${report.viennoiseries.map(v => `<tr><td><strong>${v.name}</strong></td><td style="text-align:right;">${v.netUnits}</td><td style="text-align:right;font-weight:800;">${v.withMarginUnits}</td><td style="text-align:right;">${v.plaques ? v.plaques + ' pl.' : '—'}</td><td style="text-align:right;">${v.mode === 'patons' ? v.patonsCount + ' pâtons' : (v.mode === 'recette' ? v.totalDoughKg + ' kg pâte (MP)' : 'Récap seul')}</td></tr>`).join('')}</tbody></table></div>`;
+      fastPrintHtml(`<div><h2 style="font-weight:900;margin:0 0 6px 0;">COMMANDE MATIÈRES PREMIÈRES — ${report.scopeLabel} (Du ${formatShortDate(report.startIso)} au ${formatShortDate(report.endIso)})</h2>${buildSimpleTable('1. Meunerie', report.farines)}${buildSimpleTable('2. Crèmerie & Fournil', report.cremerie)}${buildSimpleTable('3. Graines & Incorporations', report.incorpos)}${viennTable}</div>`, 'Commande_MP');
     };
 
     window.downloadRawMaterialsPdfDirect = function() {
@@ -3809,6 +4227,15 @@
         });
         curY = docPdf.lastAutoTable.finalY + 5;
       });
+      if (report.viennoiseries.length > 0) {
+        docPdf.autoTable({
+          startY: curY, margin: { left: 12, right: 12 },
+          head: [['4. RECAPITULATIF VIENNOISERIE (SUR PLACE)', 'Pieces Net', `Avec +${report.marginPct}%`, 'Plaques', 'Mode / Patons']],
+          body: report.viennoiseries.map(v => [v.name, String(v.netUnits), String(v.withMarginUnits), v.plaques ? `${v.plaques} pl.` : '-', v.mode === 'patons' ? `${v.patonsCount} patons` : (v.mode === 'recette' ? `${v.totalDoughKg} kg pate (MP)` : 'Recap seul')]),
+          theme: 'grid', styles: { fontSize: 8.3, cellPadding: 1.5, textColor: [0, 0, 0] },
+          headStyles: { fillColor: [254, 243, 199], textColor: [0, 0, 0], fontStyle: 'bold' }
+        });
+      }
       docPdf.save(`Commandes_MP_${report.startIso}_au_${report.endIso}.pdf`);
       showToast('PDF Commande MP téléchargé !');
     };
@@ -4128,24 +4555,118 @@
       return outHtml;
     }
 
+    // Classification des sous-familles Pâtisserie pour une feuille de production claire au laboratoire / mise en place
+    function classifyPatisserieSubGroup(prodName) {
+      const n = normStr(prodName);
+      if (/(6 pers|4\/6 pers|a partager|buche|galette|entremets |tarte praline|tarte aux pommes|tarte citron mering|tarte fruits|tropezienne a partager|cake )/.test(n)) {
+        return 'partage';
+      }
+      if (/(cookie|brownie|brookie|muffin|cannele|financier|moelleux|fondant|beignet|macaron|rocher|congolais|fromage blanc|salade de fruit|mousse|tiramisu|part de tarte)/.test(n)) {
+        return 'snacking_sucre';
+      }
+      return 'individuelle';
+    }
+
+    function buildPatisseriePrintHtml(storeId, weekKey, dayIdx, hideZero, groupDays) {
+      const storeName = appState.stores[storeId]?.name || storeId;
+      const dayTitle = getGroupedDayLabel(storeId, weekKey, dayIdx, groupDays);
+      const patProds = appState.products.filter(p => p.active !== false && p.category === 'patisserie');
+
+      const items = patProds.map(p => {
+        const raw = appState.forecasts[storeId]?.[weekKey]?.[p.id]?.[dayIdx] ?? 0;
+        const qty = parseQtyInput(raw, p.perPlaque || 12);
+        return { p, qty, subGroup: classifyPatisserieSubGroup(p.name) };
+      }).filter(x => !hideZero || x.qty > 0);
+
+      const indiv = items.filter(x => x.subGroup === 'individuelle');
+      const snack = items.filter(x => x.subGroup === 'snacking_sucre');
+      const partage = items.filter(x => x.subGroup === 'partage');
+      const totalPieces = items.reduce((s, x) => s + x.qty, 0);
+
+      const renderSubTable = (title, arr) => {
+        if (arr.length === 0) return '';
+        const subTot = arr.reduce((s, x) => s + x.qty, 0);
+        return `
+          <div style="margin-bottom:10px;border:1.4px solid #000;border-radius:4px;overflow:hidden;background:#fff;">
+            <div style="background:#E5E7EB;border-bottom:1.2px solid #000;padding:4px 8px;display:flex;justify-content:space-between;font-weight:900;font-size:11.5px;">
+              <span>${title}</span>
+              <span>Sous-total : ${subTot} pces</span>
+            </div>
+            <table style="width:100%;border-collapse:collapse;">
+              <thead>
+                <tr>
+                  <th style="text-align:left;width:54%;">Référence Pâtisserie</th>
+                  <th style="text-align:right;width:14%;">Qté Prévue</th>
+                  <th style="text-align:center;width:12%;">Fait / Vitrine</th>
+                  <th style="text-align:left;width:20%;">Observations</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${arr.map(({ p, qty }) => `
+                  <tr>
+                    <td style="font-weight:700;">${p.name}</td>
+                    <td style="text-align:right;font-weight:900;font-size:12px;">${qty}</td>
+                    <td style="text-align:center;">☐</td>
+                    <td></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      };
+
+      return `
+        <div style="background:#fff;color:#000;padding:10px 14px;border-radius:8px;">
+          <div style="border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <div style="font-weight:900;font-size:15px;">FEUILLE DE PRODUCTION &amp; MISE EN PLACE PÂTISSERIE — ${storeName.toUpperCase()}</div>
+              <div style="font-weight:700;font-size:11.5px;">Journée : ${dayTitle} • ${WEEKS_CALENDAR[weekKey]?.label || weekKey}</div>
+            </div>
+            <div style="border:1.6px solid #000;padding:4px 10px;border-radius:5px;text-align:right;">
+              <div style="font-size:9.5px;font-weight:800;text-transform:uppercase;">Total Pâtisserie Jour</div>
+              <div style="font-size:14px;font-weight:900;">${totalPieces} pièces (${items.length} réf.)</div>
+            </div>
+          </div>
+          ${items.length === 0
+            ? `<div style="padding:20px;text-align:center;border:1px dashed #666;font-weight:700;">Aucune pâtisserie prévue sur cette journée.</div>`
+            : `<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start;">
+                <div>${renderSubTable('1. PÂTISSERIES INDIVIDUELLES, CHOUX & TARTELETTES', indiv)}</div>
+                <div>
+                  ${renderSubTable('2. SNACKING SUCRÉ, VOYAGE & VERRINES', snack)}
+                  ${renderSubTable('3. TARTES, ENTREMETS & BÛCHES À PARTAGER', partage)}
+                </div>
+              </div>`
+          }
+        </div>
+      `;
+    }
+
     function buildOtherSectionHtml(section, storeId, weekKey, dayIdx, hideZero, groupDays) {
       const storeName = appState.stores[storeId]?.name || storeId;
       const dayTitle = getGroupedDayLabel(storeId, weekKey, dayIdx, groupDays);
+      if (section === 'patisserie') {
+        return buildPatisseriePrintHtml(storeId, weekKey, dayIdx, hideZero, groupDays);
+      }
       if (section === 'viennoiserie') {
-        return `<div class="space-y-4 text-black"><div style="border-bottom:2px solid #000;padding-bottom:6px;display:flex;justify-content:space-between;font-weight:900;font-size:15px;"><span>FEUILLE VIENNOISERIES & BRIOCHES — ${storeName.toUpperCase()}</span><span>${dayTitle}</span></div>${buildViennoiserieCompactBox(storeId, weekKey, dayIdx, hideZero)}${buildSinglePetriePrintBox(computePetriesForDay(storeId, weekKey, dayIdx).petrieResults.brioche, hideZero)}</div>`;
+        return `<div class="space-y-4 text-black" style="background:#fff;padding:10px 14px;border-radius:8px;"><div style="border-bottom:2px solid #000;padding-bottom:6px;display:flex;justify-content:space-between;font-weight:900;font-size:15px;"><span>FEUILLE VIENNOISERIES & BRIOCHES — ${storeName.toUpperCase()}</span><span>${dayTitle}</span></div>${buildViennoiserieCompactBox(storeId, weekKey, dayIdx, hideZero)}${buildSinglePetriePrintBox(computePetriesForDay(storeId, weekKey, dayIdx).petrieResults.brioche, hideZero)}</div>`;
       }
       if (section === 'traiteur') {
         const traiteurProds = appState.products.filter(p => p.active !== false && p.category === 'traiteur');
         const { needs } = computeSandwichBreadNeeds(storeId, weekKey, dayIdx);
         return `
-          <div class="space-y-4 text-black">
+          <div class="space-y-4 text-black" style="background:#fff;padding:10px 14px;border-radius:8px;">
             <div style="border-bottom:2px solid #000;padding-bottom:6px;display:flex;justify-content:space-between;font-weight:900;font-size:15px;"><span>FEUILLE TRAITEUR / SANDWICHS & RAMIFICATIONS PAINS — ${storeName.toUpperCase()}</span><span>${dayTitle}</span></div>
             <table><thead><tr><th style="text-align:left;">Produit Traiteur</th><th style="text-align:right;">Qté</th><th style="text-align:left;">Pain Fournil</th><th style="text-align:left;">Mini-Recette</th></tr></thead>
             <tbody>${traiteurProds.map(p => ({ p, qty: parseQtyInput(appState.forecasts[storeId]?.[weekKey]?.[p.id]?.[dayIdx] ?? 0, p.perPlaque || 12) })).filter(x => !hideZero || x.qty > 0).map(({ p, qty }) => `<tr><td style="font-weight:800;">${p.name}</td><td style="text-align:right;font-weight:900;font-size:13px;">${qty}</td><td>${p.breadLink ? p.breadLink.label : 'Sans pain fournil'}</td><td style="font-size:10px;">${p.miniRecipe || '—'}</td></tr>`).join('')}</tbody></table>
             <div style="border:1.5px solid #000;padding:8px;border-radius:4px;"><div style="font-weight:900;margin-bottom:4px;">PAINS AJOUTÉS AUTOMATIQUEMENT AUX PÉTRIES DU FOURNIL :</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">${Object.entries(needs).map(([pid, q]) => `<div style="border:1px solid #555;padding:4px 6px;"><strong>${appState.products.find(x => x.id === pid)?.name || pid}</strong> : +${q} pces</div>`).join('') || '<div>Aucun pain lié.</div>'}</div></div>
           </div>`;
       }
-      return buildPetries3LandscapeHtml(storeId, weekKey, dayIdx, hideZero, groupDays) + `<div style="page-break-after:always;break-after:page;"></div>` + buildOtherSectionHtml('traiteur', storeId, weekKey, dayIdx, hideZero, groupDays);
+      return buildPetries3LandscapeHtml(storeId, weekKey, dayIdx, hideZero, groupDays) +
+        `<div style="page-break-after:always;break-after:page;"></div>` +
+        buildOtherSectionHtml('traiteur', storeId, weekKey, dayIdx, hideZero, groupDays) +
+        `<div style="page-break-after:always;break-after:page;"></div>` +
+        buildPatisseriePrintHtml(storeId, weekKey, dayIdx, hideZero, groupDays);
     }
 
     window.renderPrintSelectors = function() {
@@ -4181,6 +4702,13 @@
 
       wrapper.style.setProperty('--print-preview-gap', `${Math.round(colGapMm * 2.4)}px`);
 
+      const hintBadge = document.getElementById('printFormatHintBadge');
+      if (hintBadge) {
+        hintBadge.innerHTML = section === 'petries'
+          ? `<i class="ph-fill ph-check-circle"></i> Format 3 × A4 Paysage (BioBise Sportif/Noix/Figue/Olive garantis Page 1 Col 3)`
+          : `<i class="ph-fill ph-check-circle"></i> Format A4 Éco-encre • Téléchargement PDF Direct & Impression Express prêts`;
+      }
+
       let inner = document.getElementById('printPreviewInner');
       if (!inner) {
         wrapper.innerHTML = '<div id="printPreviewInner"></div>';
@@ -4201,20 +4729,18 @@
 
       const pageW = 297, marginX = 5.5, topY = 14.0, bottomLimitY = 203.5;
       const availColH = bottomLimitY - topY;
-      const colGap = Math.max(5.5, Math.min(10, Number(appState.uiTheme?.printGapMm) || 7.0));
+      const colGap = Math.max(5, Math.min(11, Number(appState.uiTheme?.printGapMm) || 6.5));
       const colW = (pageW - marginX * 2 - colGap * 2) / 3;
 
-      // Nettoyage WinAnsi pour jsPDF Helvetica (évite tout caractère cassé sur Œuf, tirets longs ou espaces insécables)
-      const pdfSafeTxt = (str, maxLen = 80) => {
-        const clean = String(str || '')
-          .replace(/Œ/g, 'Oe')
-          .replace(/œ/g, 'oe')
-          .replace(/[\u202f\u00a0]/g, ' ')
-          .replace(/[—–]/g, '-')
-          .replace(/•/g, '|')
-          .replace(/↳/g, '->');
-        return clean.length > maxLen ? clean.slice(0, maxLen - 1) + '.' : clean;
-      };
+      const pdfSafeTxt = (val, maxLen = 64) => String(val ?? '')
+        .replace(/Œ/g, 'Oe')
+        .replace(/œ/g, 'oe')
+        .replace(/[\u202f\u00a0]/g, ' ')
+        .replace(/[—–]/g, '-')
+        .replace(/•/g, '|')
+        .replace(/[⚠️↳]/g, '')
+        .trim()
+        .slice(0, maxLen);
 
       const makePetrieCardSpec = (res) => {
         if (!res) return null;
@@ -4223,28 +4749,47 @@
         const ings = res.scaledIngredients || [];
         const ingPairs = [];
         for (let i = 0; i < ings.length; i += 2) {
-          ingPairs.push([`${ings[i].name}: ${ings[i].weightG}g`, ings[i + 1] ? `${ings[i + 1].name}: ${ings[i + 1].weightG}g` : '']);
+          ingPairs.push([
+            `${ings[i].name}: ${ings[i].weightG}g`,
+            ings[i + 1] ? `${ings[i + 1].name}: ${ings[i + 1].weightG}g` : ''
+          ]);
         }
 
         const prodRows = [];
-        if (res.ciabattaInjectedG) prodRows.push(['Base Ciabatta (auto)', '-', `${res.ciabattaInjectedG}g`, '-']);
+        if (res.ciabattaInjectedG) {
+          prodRows.push(['Base Ciabatta (auto)', '-', `${res.ciabattaInjectedG}g`, '-']);
+        }
         if (isBiobise) {
-          prodRows.push(['Sous-total Bases Speciaux', '-', `${Math.round(res.baseSpeciauxDoughG || 0)}g`, `+${Math.round(res.incorpoTotalG || 0)}g`]);
+          prodRows.push([
+            'Sous-total Bases speciaux',
+            '-',
+            `${Math.round(res.baseSpeciauxDoughG || 0)}g`,
+            `+${Math.round(res.incorpoTotalG || 0)}g`
+          ]);
         }
         (res.lines || []).filter(l => !hideZero || l.totalUnits > 0).forEach(l => {
-          prodRows.push([`${l.product.name}${l.qtyTraiteur > 0 ? ` (${l.qtyBoutique}+${l.qtyTraiteur}s)` : ''}`, String(l.totalUnits), `${l.doughG}g`, l.incorpoG > 0 ? `+${l.incorpoG}g` : '']);
+          prodRows.push([
+            `${l.product.name}${l.qtyTraiteur > 0 ? ` (${l.qtyBoutique}+${l.qtyTraiteur}s)` : ''}`,
+            String(l.totalUnits),
+            `${l.doughG}g`,
+            l.incorpoG > 0 ? `+${l.incorpoG}g` : ''
+          ]);
         });
         if (prodRows.length === 0) prodRows.push(['Aucune piece (0)', '0', '0g', '']);
 
         const mixEntries = getGuaranteedBiobiseMixes(res, hideZero);
         const mixRows = mixEntries.map(([k, v]) => {
-          const pG = Math.round(v.doughG || 0), iG = Math.round(v.incorpoG || 0);
-          return [`${k}${isBiobise && v.kneading ? ` (${v.kneading})` : ''}`, `Pate ${pG}g + Inc. ${iG}g = ${pG + iG}g`];
+          const pG = Math.round(v.doughG || 0);
+          const iG = Math.round(v.incorpoG || 0);
+          return [
+            `${k}${isBiobise && v.kneading ? ` (${v.kneading})` : ''}`,
+            `Pate ${pG}g + Inc. ${iG}g = ${pG + iG}g`
+          ];
         });
 
         return {
           title: `${pet.name.toUpperCase()} - ${(res.doughTotalG / 1000).toFixed(2)} kg (${res.doughTotalG}g)`,
-          sub: `${pet.v1 || ''}${pet.v2 && pet.v2 !== '—' ? ' | 2e: ' + pet.v2 : ''}${pet.tempBase ? ' | T° ' + pet.tempBase : ''}`,
+          sub: `${pet.v1 || ''}${pet.v2 && pet.v2 !== '—' ? ' | 2e: ' + pet.v2 : ''}${pet.tempBase ? ' | T ' + pet.tempBase : ''}`,
           ingPairs,
           cols4: true,
           head: ['Produit', 'Qte', 'Pate', 'Inc.'],
@@ -4256,34 +4801,45 @@
 
       const levPairs = [];
       for (let i = 0; i < levain.fullBreakdown.length; i += 2) {
-        const a = levain.fullBreakdown[i], b = levain.fullBreakdown[i + 1];
+        const a = levain.fullBreakdown[i];
+        const b = levain.fullBreakdown[i + 1];
         levPairs.push([`${a.petrieName}: ${a.weightG}g`, b ? `${b.petrieName}: ${b.weightG}g` : '']);
       }
       const levCardSpec = {
         title: `LEVAIN BIOBISE (POUR ${levain.tomorrowDayName.toUpperCase()}) - ${(levain.totalToProduceG / 1000).toFixed(2)} kg`,
         sub: `A petrir ce ${levain.todayDayName} (${levain.kneadingSpec})`,
-        ingPairs: [[`Farine BIOBISE: ${levain.farineBioBiseG}g`, `Eau: ${levain.eauG}g`], [`Levain chef: ${levain.levainChefG}g`, `Besoin net J+1: ${levain.totalNeededNetG}g`]],
+        ingPairs: [
+          [`Farine BIOBISE: ${levain.farineBioBiseG}g`, `Eau: ${levain.eauG}g`],
+          [`Levain chef: ${levain.levainChefG}g`, `Besoin net J+1: ${levain.totalNeededNetG}g`]
+        ],
         cols4: false,
-        head: ['Petrie J+1 (1)', 'Petrie J+1 (2)'],
+        head: ['Besoin Petries J+1', 'Besoin Petries J+1'],
         body: levPairs,
+        mixTitle: '',
         mixRows: []
       };
 
       const viennRows = appState.products
         .filter(p => p.active !== false && p.category === 'viennoiserie' && !p.petrieId)
-        .map(p => { const raw = appState.forecasts[storeId]?.[weekKey]?.[p.id]?.[dayIdx] ?? 0; return { name: p.name, raw: String(raw), u: parseQtyInput(raw, p.perPlaque || 12) }; })
+        .map(p => {
+          const raw = appState.forecasts[storeId]?.[weekKey]?.[p.id]?.[dayIdx] ?? 0;
+          const u = parseQtyInput(raw, p.perPlaque || 12);
+          return { name: p.name, raw: String(raw), u };
+        })
         .filter(r => !hideZero || r.u > 0)
         .map(r => [r.name, r.raw, String(r.u), '']);
 
       const viennCardSpec = {
-        title: 'VIENNOISERIES DU JOUR', sub: 'Plaques & Unites a cuire', ingPairs: [],
+        title: 'VIENNOISERIES DU JOUR (SUR PLACE)',
+        sub: 'Plaques & Unites a cuire',
+        ingPairs: [],
         cols4: true,
-        head: ['Viennoiserie', 'Pl.', 'Pces', ''],
+        head: ['Viennoiserie', 'Pl./Saisie', 'Unites', ''],
         body: viennRows.length ? viennRows : [['Aucune viennoiserie', '0', '0', '']],
+        mixTitle: '',
         mixRows: []
       };
 
-      // Exactement la même répartition équilibrée sur 3 pages A4 Paysage
       const pages = [
         [
           [makePetrieCardSpec(petrieResults.gaspard), makePetrieCardSpec(petrieResults.complet), makePetrieCardSpec(petrieResults.sarrasin)],
@@ -4307,138 +4863,233 @@
         if (!standardIds.has(pid)) pages[2][1].push(makePetrieCardSpec(petrieResults[pid]));
       });
 
-      // Exactement 3 pages par journée (zéro débordement possible)
       pages.forEach((cols, pIdx) => {
         if (pIdx > 0 || addInitialNewPage) docPdf.addPage('a4', 'landscape');
-        docPdf.setDrawColor(0, 0, 0);
-        docPdf.setTextColor(0, 0, 0);
         docPdf.setFont('helvetica', 'bold');
-        docPdf.setFontSize(9.8);
-        docPdf.text(pdfSafeTxt(`BOULANGERIE CHEZ JULES - ${storeName.toUpperCase()} | ${dayTitle.toUpperCase()}`, 95), marginX, 8.6);
+        docPdf.setFontSize(10);
+        docPdf.text(pdfSafeTxt(`BOULANGERIE CHEZ JULES - ${storeName.toUpperCase()} | ${dayTitle.toUpperCase()}`, 95), marginX, 8.8);
         docPdf.setFontSize(9);
-        docPdf.text(`PAGE ${pIdx + 1} / 3`, pageW - marginX, 8.6, { align: 'right' });
+        docPdf.text(`PAGE ${pIdx + 1} / 3`, pageW - marginX, 8.8, { align: 'right' });
         docPdf.setLineWidth(0.4);
-        docPdf.line(marginX, 11.0, pageW - marginX, 11.0);
+        docPdf.line(marginX, 10.8, pageW - marginX, 10.8);
 
         cols.forEach((cards, cIdx) => {
           const validCards = cards.filter(Boolean);
           if (!validCards.length) return;
           const colX = marginX + cIdx * (colW + colGap);
-          const cardGap = validCards.length > 1 ? 2.8 : 0;
-
-          const fixedOverhead = validCards.reduce((s, c) => s + 5.8 + (c.sub ? 3.1 : 0) + 2.8 + (c.mixRows.length > 0 ? 2.2 : 0), 0) + cardGap * (validCards.length - 1);
+          const cardGap = validCards.length > 1 ? 2.6 : 0;
+          const fixedOverhead = validCards.reduce((s, c) => s + 5.6 + (c.sub ? 3.0 : 0) + 2.4 + (c.mixRows.length > 0 ? 1.8 : 0), 0) + cardGap * (validCards.length - 1);
           const totalLineCount = validCards.reduce((s, c) => s + c.ingPairs.length + 1 + c.body.length + (c.mixRows.length > 0 ? 1 + c.mixRows.length : 0), 0) || 1;
-          const rowH = Math.min(4.8, Math.max(2.9, (availColH - fixedOverhead) / totalLineCount));
-          const fontSize = Math.min(8.0, Math.max(6.4, rowH * 1.72));
+          const rowH = Math.min(4.4, Math.max(2.65, (availColH - fixedOverhead) / totalLineCount));
+          const fontSize = Math.min(7.8, Math.max(5.9, rowH * 1.95));
 
           let curY = topY;
           validCards.forEach((card) => {
             const boxStartY = curY;
-            const innerX = colX + 1;
-            const innerW = colW - 2;
-
-            docPdf.setFillColor(226, 232, 240);
+            docPdf.setFillColor(229, 231, 235);
+            docPdf.setDrawColor(0, 0, 0);
             docPdf.setLineWidth(0.3);
-            docPdf.rect(colX, curY, colW, 5.5, 'FD');
+            docPdf.rect(colX, curY, colW, 5.2, 'FD');
             docPdf.setFont('helvetica', 'bold');
-            docPdf.setFontSize(Math.min(8.2, fontSize + 0.4));
-            docPdf.text(pdfSafeTxt(card.title, 58), colX + 1.5, curY + 3.8);
-            curY += 5.8;
+            docPdf.setFontSize(Math.min(8.2, fontSize + 0.6));
+            docPdf.text(pdfSafeTxt(card.title, 58), colX + 1.5, curY + 3.6);
+            curY += 5.5;
 
             if (card.sub) {
-              docPdf.setFont('helvetica', 'italic');
-              docPdf.setFontSize(Math.max(6.1, fontSize - 0.7));
-              docPdf.text(pdfSafeTxt(card.sub, 74), innerX + 0.5, curY + 2.3);
-              curY += 3.1;
+              docPdf.setFont('helvetica', 'bold');
+              docPdf.setFontSize(Math.max(5.6, fontSize - 0.5));
+              docPdf.text(pdfSafeTxt(card.sub, 72), colX + 1.5, curY + 2.2);
+              curY += 2.9;
             }
+
+            const innerX = colX + 1.0;
+            const innerW = colW - 2.0;
 
             if (card.ingPairs.length > 0) {
+              const ingStartY = curY;
               const halfW = innerW / 2;
-              docPdf.setLineWidth(0.15);
+              docPdf.setFillColor(250, 250, 250);
+              docPdf.rect(innerX, ingStartY, innerW, card.ingPairs.length * rowH, 'F');
               docPdf.setFont('helvetica', 'bold');
-              docPdf.setFontSize(fontSize * 0.95);
-              card.ingPairs.forEach(pair => {
-                docPdf.setFillColor(250, 250, 250);
-                docPdf.rect(innerX, curY, innerW, rowH, 'FD');
-                docPdf.line(innerX + halfW, curY, innerX + halfW, curY + rowH);
-                docPdf.text(pdfSafeTxt(pair[0], 30), innerX + 1.1, curY + rowH * 0.72);
-                if (pair[1]) docPdf.text(pdfSafeTxt(pair[1], 30), innerX + halfW + 1.1, curY + rowH * 0.72);
-                curY += rowH;
+              docPdf.setFontSize(Math.max(5.7, fontSize - 0.2));
+              card.ingPairs.forEach((pair, rIdx) => {
+                const ry = ingStartY + rIdx * rowH;
+                docPdf.setDrawColor(160, 160, 160);
+                docPdf.setLineWidth(0.12);
+                docPdf.rect(innerX, ry, halfW, rowH);
+                docPdf.rect(innerX + halfW, ry, halfW, rowH);
+                if (pair[0]) docPdf.text(pdfSafeTxt(pair[0], 32), innerX + 1.0, ry + rowH * 0.72);
+                if (pair[1]) docPdf.text(pdfSafeTxt(pair[1], 32), innerX + halfW + 1.0, ry + rowH * 0.72);
               });
-              curY += 0.9;
+              curY += card.ingPairs.length * rowH + 1.0;
             }
 
-            docPdf.setFillColor(238, 240, 244);
-            docPdf.setLineWidth(0.18);
+            docPdf.setDrawColor(40, 40, 40);
+            docPdf.setLineWidth(0.16);
+            docPdf.setFillColor(239, 239, 239);
             docPdf.rect(innerX, curY, innerW, rowH, 'FD');
             docPdf.setFont('helvetica', 'bold');
-            docPdf.setFontSize(fontSize * 0.92);
+            docPdf.setFontSize(Math.max(5.6, fontSize - 0.3));
+
             if (card.cols4) {
-              const wProd = innerW * 0.56, wQty = innerW * 0.12, wDough = innerW * 0.17;
-              docPdf.text(pdfSafeTxt(card.head[0], 28), innerX + 1.1, curY + rowH * 0.72);
-              docPdf.text(card.head[1], innerX + wProd + wQty - 1, curY + rowH * 0.72, { align: 'right' });
-              docPdf.text(card.head[2], innerX + wProd + wQty + wDough - 1, curY + rowH * 0.72, { align: 'right' });
-              docPdf.text(card.head[3], innerX + innerW - 1, curY + rowH * 0.72, { align: 'right' });
+              const w0 = innerW * 0.54, w1 = innerW * 0.13, w2 = innerW * 0.17;
+              docPdf.text(pdfSafeTxt(card.head[0], 30), innerX + 1.0, curY + rowH * 0.72);
+              docPdf.text(pdfSafeTxt(card.head[1], 8), innerX + w0 + w1 - 1.0, curY + rowH * 0.72, { align: 'right' });
+              docPdf.text(pdfSafeTxt(card.head[2], 10), innerX + w0 + w1 + w2 - 1.0, curY + rowH * 0.72, { align: 'right' });
+              if (card.head[3]) docPdf.text(pdfSafeTxt(card.head[3], 10), innerX + innerW - 1.0, curY + rowH * 0.72, { align: 'right' });
+              curY += rowH;
+
+              card.body.forEach((r) => {
+                docPdf.setDrawColor(70, 70, 70);
+                docPdf.rect(innerX, curY, innerW, rowH);
+                docPdf.line(innerX + w0, curY, innerX + w0, curY + rowH);
+                docPdf.line(innerX + w0 + w1, curY, innerX + w0 + w1, curY + rowH);
+                docPdf.line(innerX + w0 + w1 + w2, curY, innerX + w0 + w1 + w2, curY + rowH);
+                docPdf.setFont('helvetica', r[0].startsWith('Sous-total') || r[0].startsWith('Base ') ? 'bold' : 'normal');
+                docPdf.setFontSize(fontSize);
+                docPdf.text(pdfSafeTxt(r[0], 34), innerX + 1.0, curY + rowH * 0.73);
+                docPdf.setFont('helvetica', 'bold');
+                docPdf.text(pdfSafeTxt(r[1], 8), innerX + w0 + w1 - 1.0, curY + rowH * 0.73, { align: 'right' });
+                docPdf.setFont('helvetica', 'normal');
+                docPdf.text(pdfSafeTxt(r[2], 10), innerX + w0 + w1 + w2 - 1.0, curY + rowH * 0.73, { align: 'right' });
+                if (r[3]) {
+                  docPdf.setFont('helvetica', 'bold');
+                  docPdf.text(pdfSafeTxt(r[3], 10), innerX + innerW - 1.0, curY + rowH * 0.73, { align: 'right' });
+                }
+                curY += rowH;
+              });
             } else {
-              docPdf.text(pdfSafeTxt(card.head[0], 26), innerX + 1.1, curY + rowH * 0.72);
-              docPdf.text(pdfSafeTxt(card.head[1], 26), innerX + innerW / 2 + 1.1, curY + rowH * 0.72);
-            }
-            curY += rowH;
-
-            docPdf.setFontSize(fontSize);
-            card.body.forEach(r => {
-              docPdf.setLineWidth(0.14);
-              docPdf.rect(innerX, curY, innerW, rowH, 'S');
-              if (card.cols4) {
-                const wProd = innerW * 0.56, wQty = innerW * 0.12, wDough = innerW * 0.17;
-                docPdf.setFont('helvetica', 'normal');
-                docPdf.text(pdfSafeTxt(r[0], 35), innerX + 1.1, curY + rowH * 0.72);
-                docPdf.setFont('helvetica', 'bold');
-                docPdf.text(pdfSafeTxt(r[1], 8), innerX + wProd + wQty - 1, curY + rowH * 0.72, { align: 'right' });
-                docPdf.setFont('helvetica', 'normal');
-                docPdf.text(pdfSafeTxt(r[2], 10), innerX + wProd + wQty + wDough - 1, curY + rowH * 0.72, { align: 'right' });
-                docPdf.setFont('helvetica', 'bold');
-                docPdf.text(pdfSafeTxt(r[3], 10), innerX + innerW - 1, curY + rowH * 0.72, { align: 'right' });
-              } else {
-                const halfW = innerW / 2;
-                docPdf.line(innerX + halfW, curY, innerX + halfW, curY + rowH);
-                docPdf.setFont('helvetica', 'normal');
-                docPdf.text(pdfSafeTxt(r[0], 30), innerX + 1.1, curY + rowH * 0.72);
-                if (r[1]) docPdf.text(pdfSafeTxt(r[1], 30), innerX + halfW + 1.1, curY + rowH * 0.72);
-              }
+              const halfW = innerW / 2;
+              docPdf.text(pdfSafeTxt(card.head[0], 28), innerX + 1.0, curY + rowH * 0.72);
+              docPdf.text(pdfSafeTxt(card.head[1], 28), innerX + halfW + 1.0, curY + rowH * 0.72);
               curY += rowH;
-            });
-
-            if (card.mixRows && card.mixRows.length > 0) {
-              curY += 0.9;
-              docPdf.setFillColor(254, 243, 199);
-              docPdf.setLineWidth(0.2);
-              docPdf.rect(innerX, curY, innerW, rowH, 'FD');
-              docPdf.setFont('helvetica', 'bold');
-              docPdf.setFontSize(fontSize * 0.88);
-              docPdf.text(pdfSafeTxt(card.mixTitle, 56), innerX + 1.1, curY + rowH * 0.72);
-              curY += rowH;
-
-              docPdf.setFontSize(fontSize * 0.92);
-              card.mixRows.forEach(mr => {
-                docPdf.setLineWidth(0.15);
-                docPdf.rect(innerX, curY, innerW, rowH, 'S');
-                docPdf.setFont('helvetica', 'bold');
-                docPdf.text(pdfSafeTxt(mr[0], 34), innerX + 1.1, curY + rowH * 0.72);
-                docPdf.text(pdfSafeTxt(mr[1], 32), innerX + innerW - 1.1, curY + rowH * 0.72, { align: 'right' });
+              docPdf.setFont('helvetica', 'normal');
+              docPdf.setFontSize(fontSize);
+              card.body.forEach((r) => {
+                docPdf.rect(innerX, curY, halfW, rowH);
+                docPdf.rect(innerX + halfW, curY, halfW, rowH);
+                if (r[0]) docPdf.text(pdfSafeTxt(r[0], 32), innerX + 1.0, curY + rowH * 0.73);
+                if (r[1]) docPdf.text(pdfSafeTxt(r[1], 32), innerX + halfW + 1.0, curY + rowH * 0.73);
                 curY += rowH;
               });
             }
 
-            curY += 1.2;
-            const safeEnd = Math.min(curY, bottomLimitY);
+            if (card.mixRows && card.mixRows.length > 0) {
+              curY += 1.0;
+              docPdf.setFillColor(254, 243, 199);
+              docPdf.setDrawColor(0, 0, 0);
+              docPdf.setLineWidth(0.22);
+              docPdf.rect(innerX, curY, innerW, rowH, 'FD');
+              docPdf.setFont('helvetica', 'bold');
+              docPdf.setFontSize(Math.max(5.5, fontSize - 0.35));
+              docPdf.text(pdfSafeTxt(card.mixTitle, 64), innerX + 1.0, curY + rowH * 0.72);
+              curY += rowH;
+
+              card.mixRows.forEach((mr) => {
+                docPdf.setFillColor(255, 253, 245);
+                docPdf.rect(innerX, curY, innerW, rowH, 'FD');
+                docPdf.setFont('helvetica', 'bold');
+                docPdf.setFontSize(Math.max(5.6, fontSize - 0.25));
+                docPdf.text(pdfSafeTxt(mr[0], 38), innerX + 1.0, curY + rowH * 0.73);
+                docPdf.text(pdfSafeTxt(mr[1], 32), innerX + innerW - 1.0, curY + rowH * 0.73, { align: 'right' });
+                curY += rowH;
+              });
+            }
+
+            curY += 1.0;
             docPdf.setDrawColor(0, 0, 0);
-            docPdf.setLineWidth(0.38);
-            docPdf.rect(colX, boxStartY, colW, safeEnd - boxStartY, 'S');
-            curY = safeEnd + cardGap;
+            docPdf.setLineWidth(0.4);
+            docPdf.rect(colX, boxStartY, colW, curY - boxStartY);
+            curY += cardGap;
           });
         });
       });
+    }
+
+    // Générateur PDF Vectoriel Direct pour Pâtisserie, Viennoiserie et Traiteur (1 clic ou Semaine 7j)
+    function generateSectionPortraitVectorPdf(docPdf, section, storeId, weekKey, dayIdx, hideZero, groupDays, addInitialNewPage = false) {
+      if (addInitialNewPage) docPdf.addPage('a4', 'portrait');
+      const storeName = appState.stores[storeId]?.name || storeId;
+      const dayTitle = getGroupedDayLabel(storeId, weekKey, dayIdx, groupDays);
+      const safe = (s) => String(s || '').replace(/Œ/g, 'Oe').replace(/œ/g, 'oe').replace(/[\u202f\u00a0]/g, ' ').replace(/[—–]/g, '-');
+
+      if (section === 'patisserie') {
+        const patProds = appState.products.filter(p => p.active !== false && p.category === 'patisserie');
+        const items = patProds.map(p => ({
+          p,
+          qty: parseQtyInput(appState.forecasts[storeId]?.[weekKey]?.[p.id]?.[dayIdx] ?? 0, p.perPlaque || 12),
+          grp: classifyPatisserieSubGroup(p.name)
+        })).filter(x => !hideZero || x.qty > 0);
+
+        const totalPieces = items.reduce((s, x) => s + x.qty, 0);
+        docPdf.setFont('helvetica', 'bold'); docPdf.setFontSize(12);
+        docPdf.text(safe(`FEUILLE PATISSERIE - ${storeName.toUpperCase()} | ${dayTitle.toUpperCase()}`), 10, 12);
+        docPdf.setFontSize(9.5); docPdf.setFont('helvetica', 'normal');
+        docPdf.text(safe(`Total : ${totalPieces} pieces (${items.length} references) | ${WEEKS_CALENDAR[weekKey]?.label || weekKey}`), 10, 17);
+        docPdf.setLineWidth(0.4); docPdf.line(10, 19.5, 200, 19.5);
+
+        let curY = 23;
+        const groups = [
+          ['1. PATISSERIES INDIVIDUELLES, CHOUX & TARTELETTES', items.filter(x => x.grp === 'individuelle')],
+          ['2. SNACKING SUCRE, VOYAGE & VERRINES', items.filter(x => x.grp === 'snacking_sucre')],
+          ['3. TARTES, ENTREMETS & BUCHES A PARTAGER', items.filter(x => x.grp === 'partage')]
+        ];
+
+        groups.forEach(([title, arr]) => {
+          if (!arr.length) return;
+          const subTot = arr.reduce((s, x) => s + x.qty, 0);
+          docPdf.autoTable({
+            startY: curY,
+            margin: { left: 10, right: 10 },
+            head: [[`${title} (${subTot} pces)`, 'Qte Prevue', 'Fait / Vitrine', 'Observations']],
+            body: arr.map(({ p, qty }) => [safe(p.name), String(qty), '[   ]', '']),
+            theme: 'grid',
+            styles: { fontSize: 8.4, cellPadding: 1.5, textColor: [0, 0, 0], lineColor: [40, 40, 40], lineWidth: 0.2 },
+            headStyles: { fillColor: [232, 232, 232], textColor: [0, 0, 0], fontStyle: 'bold' },
+            columnStyles: { 1: { halign: 'right', fontStyle: 'bold', cellWidth: 24 }, 2: { halign: 'center', cellWidth: 24 }, 3: { cellWidth: 42 } }
+          });
+          curY = docPdf.lastAutoTable.finalY + 4;
+        });
+        return;
+      }
+
+      if (section === 'viennoiserie') {
+        const viennProds = appState.products.filter(p => p.active !== false && p.category === 'viennoiserie' && !p.petrieId);
+        const rows = viennProds.map(p => {
+          const raw = appState.forecasts[storeId]?.[weekKey]?.[p.id]?.[dayIdx] ?? 0;
+          return { name: p.name, raw: String(raw), u: parseQtyInput(raw, p.perPlaque || 12) };
+        }).filter(r => !hideZero || r.u > 0);
+
+        docPdf.setFont('helvetica', 'bold'); docPdf.setFontSize(12);
+        docPdf.text(safe(`FEUILLE VIENNOISERIES & BRIOCHES - ${storeName.toUpperCase()} | ${dayTitle.toUpperCase()}`), 10, 12);
+        docPdf.autoTable({
+          startY: 17, margin: { left: 10, right: 10 },
+          head: [['Viennoiserie (Fabrication sur place)', 'Plaques / Saisie', 'Unites', 'Controle']],
+          body: rows.map(r => [safe(r.name), safe(r.raw), String(r.u), '[   ]']),
+          theme: 'grid', styles: { fontSize: 8.8, cellPadding: 1.8, textColor: [0, 0, 0] },
+          headStyles: { fillColor: [232, 232, 232], textColor: [0, 0, 0], fontStyle: 'bold' },
+          columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right', fontStyle: 'bold' }, 3: { halign: 'center', cellWidth: 24 } }
+        });
+        return;
+      }
+
+      if (section === 'traiteur') {
+        const traiteurProds = appState.products.filter(p => p.active !== false && p.category === 'traiteur');
+        const rows = traiteurProds.map(p => ({
+          p,
+          qty: parseQtyInput(appState.forecasts[storeId]?.[weekKey]?.[p.id]?.[dayIdx] ?? 0, p.perPlaque || 12)
+        })).filter(x => !hideZero || x.qty > 0);
+        docPdf.setFont('helvetica', 'bold'); docPdf.setFontSize(12);
+        docPdf.text(safe(`FEUILLE TRAITEUR & SANDWICHS - ${storeName.toUpperCase()} | ${dayTitle.toUpperCase()}`), 10, 12);
+        docPdf.autoTable({
+          startY: 17, margin: { left: 10, right: 10 },
+          head: [['Produit Traiteur / Sandwich', 'Qte', 'Pain Fournil Lie', 'Mini-Recette Montage']],
+          body: rows.map(({ p, qty }) => [safe(p.name), String(qty), safe(p.breadLink ? p.breadLink.label : 'Sans pain'), safe(p.miniRecipe || '-')]),
+          theme: 'grid', styles: { fontSize: 8.2, cellPadding: 1.5, textColor: [0, 0, 0] },
+          headStyles: { fillColor: [232, 232, 232], textColor: [0, 0, 0], fontStyle: 'bold' },
+          columnStyles: { 1: { halign: 'right', fontStyle: 'bold', cellWidth: 16 }, 2: { cellWidth: 44 } }
+        });
+      }
     }
 
     window.triggerPrintSheet = function(mode = 'pdf') {
@@ -4448,20 +5099,47 @@
       const groupDays = document.getElementById('printGroupIdenticalToggle')?.checked ?? true;
       const storeName = appState.stores[session.activeStore]?.name || session.activeStore;
 
-      if ((mode === 'pdf' || mode === 'pdf_week') && section === 'petries' && window.jspdf?.jsPDF) {
+      if ((mode === 'pdf' || mode === 'pdf_week') && window.jspdf?.jsPDF) {
         const { jsPDF } = window.jspdf;
-        const docPdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true });
-        if (mode === 'pdf_week') {
-          for (let d = 0; d < 7; d++) generatePetriesLandscapeVectorPdf(docPdf, session.activeStore, session.activeWeek, d, hideZero, false, d > 0);
-          docPdf.save(`ChezJules_${storeName}_Petries_Semaine_${session.activeWeek}_3xA4_Paysage.pdf`);
-          setTimeout(() => persistState(`Téléchargement PDF Semaine 7j Pétries (${storeName} - ${session.activeWeek})`), 300);
-          showToast('Pack PDF Semaine (7j × 3 A4 Paysage) téléchargé !');
-          return;
-        } else {
+        if (section === 'petries') {
+          const docPdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true });
+          if (mode === 'pdf_week') {
+            for (let d = 0; d < 7; d++) generatePetriesLandscapeVectorPdf(docPdf, session.activeStore, session.activeWeek, d, hideZero, false, d > 0);
+            docPdf.save(`ChezJules_${storeName}_Petries_Semaine_${session.activeWeek}_3xA4_Paysage.pdf`);
+            setTimeout(() => persistState(`Téléchargement PDF Semaine 7j Pétries (${storeName} - ${session.activeWeek})`), 300);
+            showToast('Pack PDF Semaine (7j × 3 A4 Paysage) téléchargé !');
+            return;
+          } else {
+            generatePetriesLandscapeVectorPdf(docPdf, session.activeStore, session.activeWeek, dayIdx, hideZero, groupDays, false);
+            docPdf.save(`ChezJules_${storeName}_Petries_${DAYS_LABELS[dayIdx]}_${session.activeWeek}_3xA4_Paysage.pdf`);
+            setTimeout(() => persistState(`Téléchargement PDF Direct 3×A4 Paysage (${storeName} - ${DAYS_LABELS[dayIdx]})`), 300);
+            showToast('PDF 3×A4 Paysage téléchargé en < 10 ms !');
+            return;
+          }
+        } else if (section === 'patisserie' || section === 'viennoiserie' || section === 'traiteur') {
+          const docPdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+          const secLabel = section.charAt(0).toUpperCase() + section.slice(1);
+          if (mode === 'pdf_week') {
+            for (let d = 0; d < 7; d++) generateSectionPortraitVectorPdf(docPdf, section, session.activeStore, session.activeWeek, d, hideZero, false, d > 0);
+            docPdf.save(`ChezJules_${storeName}_${secLabel}_Semaine_${session.activeWeek}.pdf`);
+            setTimeout(() => persistState(`Téléchargement PDF Semaine 7j ${secLabel} (${storeName})`), 300);
+            showToast(`Pack PDF Semaine ${secLabel} (7j) téléchargé !`);
+            return;
+          } else {
+            generateSectionPortraitVectorPdf(docPdf, section, session.activeStore, session.activeWeek, dayIdx, hideZero, groupDays, false);
+            docPdf.save(`ChezJules_${storeName}_${secLabel}_${DAYS_LABELS[dayIdx]}_${session.activeWeek}.pdf`);
+            setTimeout(() => persistState(`Téléchargement PDF Direct ${secLabel} (${storeName} - ${DAYS_LABELS[dayIdx]})`), 300);
+            showToast(`PDF ${secLabel} téléchargé instantanément !`);
+            return;
+          }
+        } else if (section === 'complet') {
+          const docPdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true });
           generatePetriesLandscapeVectorPdf(docPdf, session.activeStore, session.activeWeek, dayIdx, hideZero, groupDays, false);
-          docPdf.save(`ChezJules_${storeName}_Petries_${DAYS_LABELS[dayIdx]}_${session.activeWeek}_3xA4_Paysage.pdf`);
-          setTimeout(() => persistState(`Téléchargement PDF Direct 3×A4 Paysage (${storeName} - ${DAYS_LABELS[dayIdx]})`), 300);
-          showToast('PDF 3×A4 Paysage téléchargé en < 10 ms !');
+          generateSectionPortraitVectorPdf(docPdf, 'traiteur', session.activeStore, session.activeWeek, dayIdx, hideZero, groupDays, true);
+          generateSectionPortraitVectorPdf(docPdf, 'patisserie', session.activeStore, session.activeWeek, dayIdx, hideZero, groupDays, true);
+          docPdf.save(`ChezJules_${storeName}_Dossier_Complet_${DAYS_LABELS[dayIdx]}_${session.activeWeek}.pdf`);
+          setTimeout(() => persistState(`Téléchargement PDF Dossier Complet (${storeName} - ${DAYS_LABELS[dayIdx]})`), 300);
+          showToast('PDF Dossier Complet (Pétries + Traiteur + Pâtisserie) téléchargé !');
           return;
         }
       }
@@ -4921,7 +5599,7 @@
     };
     window.downloadStandaloneHtml = function() {
       const clone = document.documentElement.cloneNode(true);
-      ['dailyKpiStrip','forecastTableBody','levainVeilleContainer','dailyWeighingSummary','petriesCardsGrid','tbbComparisonTableBody','mpSummaryKpis','mpTablesContainer','printPreviewWrapper','adminSubContent','julvisChatFeed','qaImportPreviewBody','priceManagerTableBody'].forEach(id => {
+      ['dailyKpiStrip','forecastTableBody','levainVeilleContainer','dailyWeighingSummary','petriesCardsGrid','tbbComparisonTableBody','mpSummaryKpis','mpTablesContainer','printPreviewWrapper','adminSubContent','julvisChatFeed','qaImportPreviewBody','priceManagerTableBody','viennConfigTableBody','viennRecipeIngList'].forEach(id => {
         const el = clone.querySelector('#' + id);
         if (el) el.innerHTML = '';
       });
@@ -6518,19 +7196,27 @@ Réponds UNIQUEMENT en JSON strict:
       if (lower.includes('eau de coulage') || lower.includes('t° eau') || lower.includes('température d\'eau') || lower.includes('temperature d\'eau')) {
         const nums = (msg.match(/\d+/g) || []).map(Number);
         const tBase = nums[0] || 56, tFournil = nums[1] || 22, tFarine = nums[2] || 20;
-        appendJulvisBubble('assistant', `🌡️ **Calcul Température d'Eau de Coulage :**\nPour T° de base **${tBase}°C**, Fournil **${tFournil}°C** et Farine **${tFarine}°C** :\n👉 **Eau à couler à ${tBase - (tFournil + tFarine)}°C** *(le levain BioBise n'entre pas dans le calcul)*.`);
+        const tEau = tBase - (tFournil + tFarine);
+        appendJulvisBubble('assistant', `🌡️ **Calcul Température d'Eau de Coulage :**\nPour T° de base **${tBase}°C**, Fournil **${tFournil}°C** et Farine **${tFarine}°C** :\n👉 **Eau à couler à ${tEau}°C**.`);
         return;
       }
 
-      // 3. Téléchargement PDF rapide (supporte le ciblage d'une autre boutique en Admin !)
-      if ((lower.includes('télécharge') || lower.includes('telecharge')) && lower.includes('pdf')) {
+      // 3. Téléchargement PDF rapide (supporte Pétries, Pâtisserie, Viennoiserie, Traiteur et le ciblage d'une boutique en Admin !)
+      if ((lower.includes('télécharge') || lower.includes('telecharge') || lower.includes('imprime')) && (lower.includes('pdf') || lower.includes('feuille'))) {
         const sc = resolveTargetStoresFromPrompt(msg);
         if (session.role === 'admin' && sc.explicitStore && sc.stores.length === 1) {
           session.activeStore = sc.stores[0];
           refreshAllViews();
         }
-        window.quickPetrieExport('pdf');
-        appendJulvisBubble('assistant', `⚡ Feuille de pétries **3 × A4 Paysage** de **${appState.stores[session.activeStore]?.name}** téléchargée !`);
+        if (lower.includes('pâtisserie') || lower.includes('patisserie')) {
+          const sel = document.getElementById('printSectionSelect');
+          if (sel) sel.value = 'patisserie';
+          window.triggerPrintSheet(lower.includes('imprime') && !lower.includes('pdf') ? 'print' : 'pdf');
+          appendJulvisBubble('assistant', `🍰 Feuille **Pâtisserie** de **${appState.stores[session.activeStore]?.name}** générée !`);
+          return;
+        }
+        window.quickPetrieExport(lower.includes('imprime') && !lower.includes('pdf') ? 'print' : 'pdf');
+        appendJulvisBubble('assistant', `⚡ Feuille de pétries **3 × A4 Paysage** de **${appState.stores[session.activeStore]?.name}** générée !`);
         return;
       }
 
@@ -6559,20 +7245,22 @@ Réponds UNIQUEMENT en JSON strict:
       appendJulvisBubble('assistant', localResult.reply, localResult.actionHtml || '');
     };
 
-    // =========================================================================
-    // 15. BOOTSTRAP APPLICATION ON LOAD
-    // =========================================================================
-    // Sécurité Ctrl+P : si l'utilisateur lance l'impression navigateur directe, injecte les 3 pages A4 Paysage
+    // Sécurité Ctrl+P : si l'utilisateur lance l'impression navigateur directe, injecte la section active
     window.addEventListener('beforeprint', () => {
       const printRoot = document.getElementById('printOnlyRoot');
       if (printRoot && session.loggedIn) {
+        const section = session.activeView === 'print'
+          ? (document.getElementById('printSectionSelect')?.value || 'petries')
+          : 'petries';
         const dayIdx = session.activeView === 'print'
           ? Number(document.getElementById('printDaySelect')?.value ?? session.activePetrieDay)
           : session.activePetrieDay;
         const hideZero = session.activeView === 'print'
           ? (document.getElementById('printHideZeroToggle')?.checked ?? true)
           : !(document.getElementById('petrieShowZeroToggle')?.checked ?? true);
-        printRoot.innerHTML = buildPetries3LandscapeHtml(session.activeStore, session.activeWeek, dayIdx, hideZero, true);
+        printRoot.innerHTML = section === 'petries'
+          ? buildPetries3LandscapeHtml(session.activeStore, session.activeWeek, dayIdx, hideZero, true)
+          : buildOtherSectionHtml(section, session.activeStore, session.activeWeek, dayIdx, hideZero, true);
       }
     });
 
