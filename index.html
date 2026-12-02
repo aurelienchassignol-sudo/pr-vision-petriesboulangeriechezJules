@@ -201,7 +201,7 @@
   <!-- ================= LOGIQUE APPLICATIVE COMPLÈTE ================= -->
   <script>
     /* 1. RÉFÉRENTIELS MÉTIER & LES 39 FICHES TECHNIQUES OFFICIELLES */
-    const STORAGE_KEY = 'chez_jules_full_v8_db';
+    const STORAGE_KEY = 'chez_jules_full_v9_beynost_db';
     const DAYS = [
       { k:'lun', l:'Lundi', s:'Lun' }, { k:'mar', l:'Mardi', s:'Mar' }, { k:'mer', l:'Mercredi', s:'Mer' },
       { k:'jeu', l:'Jeudi', s:'Jeu' }, { k:'ven', l:'Vendredi', s:'Ven' }, { k:'sam', l:'Samedi', s:'Sam' }, { k:'dim', l:'Dimanche', s:'Dim' }
@@ -238,19 +238,93 @@
       ['beynost','Beynost',2650], ['caluire','Caluire-et-Cuire',3500], ['saintpaul','Saint-Paul',2900]
     ].map(([id,name,baseCa]) => ({ id, name, pin:'2026', baseCa }));
 
+    /* Pétries exactes issues de la Feuille prévision Beynost Nov26 (multi-farines, bassinage, céréales, lien Ciabatta -> Tradition) */
     const DEFAULT_PETRIES = [
-      ['tradition','Pétrie Tradition T65 CRC','Farine Tradition T65 CRC',680,18,4,120,0,0,0,0,0,'4 min','6 min + bassinage','56-58°C','1h30 (1 rabat) + froid 4°C'],
-      ['biobise','Pétrie BioBise 100% Levain','Farine BioBise T80 Meule',740,18,0,250,0,0,0,0,0,'6 min','3 min doux','62°C','2h30 bac + froid 4°C'],
-      ['complet','Pétrie Base Complet','Farine Complète T110/T150',700,18,4,180,0,0,0,0,0,'5 min','4 min','60°C','1h45 en bac'],
-      ['sarrasin','Pétrie Sarrasin (70% T80 / 30% Sarr.)','70% T80 BioBise + 30% Sarrasin',720,18,0,220,0,0,0,0,0,'5 min','5 min','60°C','2h00 en bac (100% levain)'],
-      ['seigle','Pétrie Seigle Auvergnat','70% Seigle T130 + 30% T65',760,19,5,220,0,0,0,0,0,'7 min','Sans V2 (0 min)','68°C tiède','1h15 en masse'],
-      ['ciabatta','Pétrie Ciabatta & Focaccia','Farine Gruau / T65 Forte',780,20,8,100,0,0,0,0,50,'5 min','8 min + huile filet','58°C','2h00 (2 rabats)'],
-      ['viennois','Pétrie Viennois & Bagnat','Farine T45 Gruau',300,18,22,0,120,80,100,280,0,'5 min','8 min + beurre','52°C','45 min + froid'],
-      ['paindemie','Pétrie Pain de Mie Pur Beurre','Farine T65 / T45 Gruau',320,18,20,50,90,45,0,260,0,'4 min','7 min','54°C','1h00'],
-      ['brioche','Pétrie Base Brioche Pur Beurre','Farine T45 Gruau Sup.',0,18,25,0,450,120,550,50,0,'6 min','12 min beurre froid','Froid 4°C','1h amb. + 12h à 3°C']
-    ].map(([id,name,flourName,hydr,salt,yeast,levain,butter,sugar,eggs,milk,oil,v1,v2,temp,pointage]) => ({
-      id,name,flourName,hydr,salt,yeast,levain,butter,sugar,eggs,milk,oil,v1,v2,temp,pointage
-    }));
+      {
+        id:'tradition', name:'Tradition', flourName:'Farine Louis XIV',
+        flourMix:[{ name:'Farine Louis XIV', pct:100 }],
+        hydr:700, bassinage:25, salt:16, yeast:4.6, levain:0, butter:0, sugar:0, eggs:0, milk:0, oil:0, cereales:0, cerealesLabel:'',
+        v1:'4 min', v2:'6 min + bassinage', temp:'56-58°C', pointage:'1h30 (1 rabat) + froid 4°C'
+      },
+      {
+        id:'ciabatta', name:'Ciabatta', flourName:'Pâte base tradition',
+        flourMix:[], fromTradition:true, oilOnTradPct:5,
+        hydr:0, bassinage:0, salt:0, yeast:0, levain:0, butter:0, sugar:0, eggs:0, milk:0, oil:50, cereales:0, cerealesLabel:'',
+        v1:'5 min', v2:'8 min + huile filet', temp:'58°C', pointage:'Pâte base tradition + 5% huile d’olive'
+      },
+      {
+        id:'gaspard', name:'Gaspard', flourName:'Farine Gaspard',
+        flourMix:[{ name:'Farine Gaspard', pct:100 }],
+        hydr:740, bassinage:100, salt:16, yeast:3.1, levain:150, butter:0, sugar:0, eggs:0, milk:0, oil:0, cereales:0, cerealesLabel:'',
+        v1:'6 min', v2:'3 min + bassinage', temp:'60°C', pointage:'Pointage bac + froid 4°C'
+      },
+      {
+        id:'leonie', name:'Léonie', flourName:'20% Farine T65 + 80% Petit Épeautre',
+        flourMix:[{ name:'Farine T65', pct:20 }, { name:'Petit Épeautre', pct:80 }],
+        hydr:750, bassinage:0, salt:17.5, yeast:7.5, levain:200, butter:0, sugar:0, eggs:0, milk:0, oil:0, cereales:200, cerealesLabel:'Graines torréfiées',
+        v1:'6 min', v2:'2 min doux', temp:'60°C', pointage:'2h00 en bac + graines torréfiées'
+      },
+      {
+        id:'biobise', name:'BIOBISE LEVAIN', flourName:'Farine BIOBISE',
+        flourMix:[{ name:'Farine BIOBISE', pct:100 }],
+        hydr:740, bassinage:100, salt:25, yeast:2, levain:300, butter:0, sugar:0, eggs:0, milk:0, oil:0, cereales:0, cerealesLabel:'',
+        v1:'6 min', v2:'3 min + bassinage', temp:'62°C', pointage:'2h30 bac + froid 4°C'
+      },
+      {
+        id:'campagne', name:'Campagne', flourName:'82,5% Farine Louis XIV + 17,5% Seigle',
+        flourMix:[{ name:'Farine Louis XIV', pct:82.5 }, { name:'Farine de seigle', pct:17.5 }],
+        hydr:825, bassinage:0, salt:19.1, yeast:3.1, levain:165, butter:0, sugar:0, eggs:0, milk:0, oil:0, cereales:0, cerealesLabel:'',
+        v1:'5 min', v2:'4 min', temp:'60°C', pointage:'2h00 bac + rabat'
+      },
+      {
+        id:'complet', name:'Complet', flourName:'Farine Super Pétrus',
+        flourMix:[{ name:'Farine Super Pétrus', pct:100 }],
+        hydr:830, bassinage:0, salt:16, yeast:4.1, levain:200, butter:0, sugar:0, eggs:0, milk:0, oil:0, cereales:0, cerealesLabel:'',
+        v1:'5 min', v2:'4 min', temp:'60°C', pointage:'1h45 en bac'
+      },
+      {
+        id:'5graines', name:'5 Graines', flourName:'Farine Louis XIV',
+        flourMix:[{ name:'Farine Louis XIV', pct:100 }],
+        hydr:880, bassinage:0, salt:20, yeast:2.9, levain:260, butter:0, sugar:0, eggs:0, milk:0, oil:0, cereales:190, cerealesLabel:'Céréales',
+        v1:'5 min', v2:'4 min', temp:'60°C', pointage:'Incorporation céréales fin V1'
+      },
+      {
+        id:'mais', name:'Maïs', flourName:'Farine Mix maïs',
+        flourMix:[{ name:'Farine Mix maïs', pct:100 }],
+        hydr:620, bassinage:0, salt:9.2, yeast:18.4, levain:160, butter:0, sugar:0, eggs:0, milk:0, oil:0, cereales:0, cerealesLabel:'',
+        v1:'5 min', v2:'5 min', temp:'56°C', pointage:'1h30 en bac'
+      },
+      {
+        id:'saxon', name:'Saxon', flourName:'65% Farine Louis XIV + 35% Saxon',
+        flourMix:[{ name:'Farine Louis XIV', pct:65 }, { name:'Farine Saxon', pct:35 }],
+        hydr:750, bassinage:0, salt:17.8, yeast:4.7, levain:200, butter:0, sugar:0, eggs:0, milk:0, oil:0, cereales:0, cerealesLabel:'',
+        v1:'6 min', v2:'3 min', temp:'60°C', pointage:'1h30 en bac'
+      },
+      {
+        id:'seigle', name:'Tourte de seigle', flourName:'Farine de seigle T170',
+        flourMix:[{ name:'Farine de seigle T170', pct:100 }],
+        hydr:780, bassinage:0, salt:18, yeast:4, levain:180, butter:0, sugar:0, eggs:0, milk:0, oil:0, cereales:0, cerealesLabel:'',
+        v1:'7 min', v2:'Sans V2 (0 min)', temp:'68°C tiède', pointage:'1h15 en masse'
+      },
+      {
+        id:'sarrasin', name:'Sarrasin', flourName:'70% Farine BioBise + 30% Sarrasin',
+        flourMix:[{ name:'Farine BIOBISE', pct:70 }, { name:'Farine Sarrasin', pct:30 }],
+        hydr:760, bassinage:0, salt:18, yeast:3.5, levain:220, butter:0, sugar:0, eggs:0, milk:0, oil:0, cereales:0, cerealesLabel:'',
+        v1:'5 min', v2:'5 min', temp:'60°C', pointage:'2h00 en bac'
+      },
+      {
+        id:'viennois', name:'Viennois', flourName:'Farine Louis XIV',
+        flourMix:[{ name:'Farine Louis XIV', pct:100 }],
+        hydr:0, bassinage:0, salt:20, yeast:15.7, levain:0, butter:52, sugar:32, eggs:0, milk:700, oil:0, cereales:0, cerealesLabel:'',
+        v1:'5 min', v2:'8 min + beurre', temp:'52°C', pointage:'45 min + détente froid'
+      },
+      {
+        id:'brioche', name:'Brioche', flourName:'33,4% T55 + 66,6% T55 de force',
+        flourMix:[{ name:'Farine T55', pct:33.4 }, { name:'Farine T55 de force', pct:66.6 }],
+        hydr:0, bassinage:0, salt:20, yeast:30, levain:0, butter:500, sugar:125, eggs:580, milk:95, oil:0, cereales:0, cerealesLabel:'',
+        v1:'6 min', v2:'12 min beurre froid', temp:'Froid 4°C', pointage:'1h amb. + 12h à 3°C'
+      }
+    ];
 
     /* Intégralité des 39 Fiches Techniques des 2 archives ZIP (36 FT Réseau + 3 FT Fêtes 2026) */
     const SEED_39_FT = [
@@ -296,51 +370,128 @@
     ];
 
     const SEED_PRODUCTS = [
-      ['bag_trad','Baguette Tradition T65','boulangerie',1.35,330,0,'tradition','','',0,0,240,320,'ft_01'],
-      ['ficelle_trad','Ficelle / Demi-Baguette','boulangerie',0.90,170,0,'tradition','','',0,0,35,45,'ft_02'],
-      ['pave_biobise','Pavé BioBise 100% Levain','boulangerie',3.40,600,0,'biobise','','',0,0,36,52,'ft_04'],
-      ['biobise_sportif','Pain du Sportif BioBise','boulangerie',4.20,350,110,'biobise','sportif','',0,0,22,34,'ft_07'],
-      ['biobise_noix','Pain aux Noix Torréfiées BioBise','boulangerie',3.95,400,90,'biobise','noix','',0,0,18,28,'ft_06'],
-      ['biobise_figue','Pain aux Figues BioBise','boulangerie',4.10,350,95,'biobise','figue','',0,0,14,24,'ft_06'],
-      ['biobise_olive','Pain aux Olives BioBise','boulangerie',3.90,350,80,'biobise','olive','',0,0,14,22,'ft_06'],
-      ['pain_5graines','Pain 5 Graines Torréfiées','boulangerie',3.70,450,80,'biobise','','',0,0,18,26,'ft_11'],
-      ['pain_campagne','Pain de Campagne au Levain','boulangerie',3.60,600,0,'biobise','','',0,0,15,24,'ft_12'],
-      ['pain_complet','Pain Complet T110/T150','boulangerie',3.40,500,0,'complet','','',0,0,16,22,'ft_13'],
-      ['pain_celestine','Pain Célestine Signature','boulangerie',3.85,420,0,'biobise','','',0,0,14,20,'ft_14'],
-      ['pain_gaspard','Pain Gaspard Signature','boulangerie',4.10,550,0,'biobise','','',0,0,12,18,'ft_15'],
-      ['pain_leonie','Pain Léonie Signature','boulangerie',3.75,400,0,'biobise','','',0,0,12,18,'ft_16'],
-      ['pain_saxon','Pain Saxon Malté Graines','boulangerie',3.95,500,90,'complet','','',0,0,12,18,'ft_17'],
-      ['pain_sarrasin','Pain Sarrasin by Jules (70/30)','boulangerie',4.20,480,0,'sarrasin','','',0,0,14,22,'ft_18'],
-      ['tourte_seigle','Tourte de Seigle Auvergnate','boulangerie',3.80,620,0,'seigle','','',0,0,10,18,'ft_19'],
-      ['pain_mais','Pain au Maïs','boulangerie',3.60,400,0,'tradition','','',0,0,12,18,'ft_20'],
-      ['pain_mais_epinards','Spécial Maïs Épinards','boulangerie',4.10,400,90,'tradition','','',0,0,8,14,'ft_21'],
-      ['miche_aromatique','Miche Aromatique by Jules','boulangerie',4.50,550,110,'biobise','','',0,0,8,14,'ft_22'],
-      ['miche_emmental','Miche Aromatique Emmental','boulangerie',4.60,550,120,'biobise','','',0,0,10,16,'ft_23'],
-      ['pain_ciabatta','Ciabatta Huile d\'Olive','boulangerie',1.90,220,0,'ciabatta','','',0,0,16,22,'ft_25'],
-      ['pain_panini','Pain Panini Blanc (Base)','boulangerie',1.40,140,0,'ciabatta','','',0,0,6,6,'ft_26'],
-      ['pain_bagnat','Fendu / Oriental / Pan Bagnat','boulangerie',1.55,160,0,'viennois','','',0,0,8,10,'ft_27'],
-      ['pain_de_mie','Pain de Mie Carré Pur Beurre','boulangerie',3.60,550,0,'paindemie','','',0,0,10,14,'ft_29'],
-      ['croissant','Croissant Pur Beurre AOP','viennoiserie',1.35,75,0,'','','',0,15,135,210,''],
-      ['pain_choco','Chocolatine / Pain au Chocolat','viennoiserie',1.45,80,12,'','','',0,15,150,225,'ft_35'],
-      ['crookie','Crookie Gourmand Chez Jules','viennoiserie',3.60,135,55,'','','',0,12,24,36,'ft_36'],
-      ['bag_viennoise','Pain Viennois Nature / Pépites','viennoiserie',1.95,260,0,'viennois','','',0,10,24,32,'ft_28'],
-      ['brioche_sucre','Brioche Nature & Sucre Perlé','viennoiserie',1.65,85,15,'brioche','','',0,15,45,60,'ft_31'],
-      ['brioche_choco','Brioche Pépites Chocolat','viennoiserie',5.90,350,90,'brioche','','',0,6,10,18,'ft_32'],
-      ['brioche_praline','Brioche aux Pralines Lyonnaise','viennoiserie',6.90,350,120,'brioche','','',0,6,16,32,'ft_33'],
-      ['tarte_bressane','Tarte Bressane Crème Épaisse','viennoiserie',3.20,160,90,'brioche','','',0,8,16,24,'ft_34'],
-      ['flan_vanille','Flan Pâtissier Vanille Bourbon','patisserie',3.50,0,0,'','','',0,0,30,45,''],
-      ['eclair_choco','Éclair Chocolat Noir 70%','patisserie',3.70,0,0,'','','',0,0,26,38,''],
-      ['tarte_citron','Tartelette Citron Meringuée','patisserie',4.20,0,0,'','','',0,0,22,36,''],
-      ['tarte_praline','Tartelette Praline Rouge Lyon','patisserie',3.95,0,0,'','','',0,0,22,34,''],
-      ['sand_jambon','Sandwich Jambon Beurre Tradition','traiteur',4.90,0,0,'','','bag_trad',0.5,0,48,26,'ft_03'],
-      ['sand_poulet','Sandwich Poulet Crudités Tradition','traiteur',5.40,0,0,'','','bag_trad',0.5,0,44,24,'ft_03'],
-      ['sand_bagnat_thon','Pan Bagnat Thon / Oriental','traiteur',5.60,0,0,'','','pain_bagnat',1.0,0,26,16,'ft_27'],
-      ['sand_ciabatta','Ciabatta Italienne Mozza Pesto','traiteur',5.90,0,0,'','','pain_ciabatta',1.0,0,28,18,'ft_25'],
-      ['sand_panini','Panini Chaud Mozza Jambon','traiteur',5.50,0,0,'','','pain_panini',1.0,0,22,16,'ft_26'],
-      ['tart_a_pain','Tart\'à Pain Garnie Traiteur','traiteur',4.30,180,80,'ciabatta','','',0,0,28,24,'ft_24'],
-      ['fetes_bonhomme_brioche','Bonhomme Brioche (85g • 5 pépites)','fetes2026',2.40,85,5,'brioche','','',0,12,36,60,'ft_37'],
-      ['fetes_pain_epices','Petit Bonhomme Pain d\'Épices','fetes2026',2.90,45,10,'','','',0,20,25,45,'ft_38'],
-      ['fetes_galette','Galette des Rois Frangipane 6p','fetes2026',24.90,550,0,'','','',0,0,8,22,'ft_39']
+      // TRADITION (Page 2 Beynost)
+      ['bag_trad','Tradition','boulangerie',1.35,300,0,'tradition','','',0,0,220,290,'ft_01',''],
+      ['big_jules','Big Jules','boulangerie',2.50,600,0,'tradition','','',0,0,14,22,'ft_01',''],
+      ['ficelle_trad','Ficelle','boulangerie',0.90,175,0,'tradition','','',0,0,21,30,'ft_02',''],
+      ['base_miches_aro','Base miches aromatiques (Chorizo, Olive, Emmental, Lardon)','boulangerie',4.50,700,0,'tradition','','',0,0,7,12,'ft_22',''],
+      ['pain_sand_nat','Pain sandwich nature','boulangerie',1.10,175,0,'tradition','','',0,0,80,45,'ft_03',''],
+      ['pain_sand_ses','Pain sandwich sésame','boulangerie',1.15,175,0,'tradition','','',0,0,20,12,'ft_03',''],
+      ['pain_sand_gr','Pain sandwich graine','boulangerie',1.15,175,0,'tradition','','',0,0,15,10,'ft_03',''],
+      ['ficelle_apero','Ficelle apéro (Saucisson Cantal, Fourme Noix, Tomate Mozza)','boulangerie',2.20,100,0,'tradition','','',0,0,24,36,'ft_02',''],
+      ['pizza_trad','Pizza (Base Tradition)','traiteur',4.50,700,0,'tradition','','',0,0,2,4,'ft_24',''],
+      ['pain_salade','Pain salade','boulangerie',0.70,70,0,'tradition','','',0,0,0,0,'ft_01',''],
+
+      // CIABATTA (Page 2 Beynost — alimente automatiquement Pâte base tradition)
+      ['pain_ciabatta','Ciabatta','boulangerie',2.90,600,0,'ciabatta','','',0,0,8,12,'ft_25',''],
+      ['pain_panini','Panini','boulangerie',1.40,150,0,'ciabatta','','',0,0,0,0,'ft_26',''],
+      ['focaccia','Focaccia','boulangerie',6.50,1300,0,'ciabatta','','',0,0,0,2,'ft_25',''],
+      ['ciabatta_rond','Ciabatta sandwich rond','boulangerie',1.60,180,0,'ciabatta','','',0,0,0,0,'ft_25',''],
+      ['tart_a_pain','Tarte à pain','traiteur',2.80,70,0,'ciabatta','','',0,0,0,0,'ft_24',''],
+      ['petit_burger','Petit burger','boulangerie',0.95,70,0,'ciabatta','','',0,0,0,0,'ft_27',''],
+      ['burger_sesame','Burger sésame','boulangerie',1.35,120,0,'ciabatta','','',0,0,0,0,'ft_27',''],
+      ['burger_nature','Burger nature','boulangerie',1.30,120,0,'ciabatta','','',0,0,0,0,'ft_27',''],
+
+      // GASPARD (Page 1 Beynost)
+      ['pain_gaspard','Gaspard','boulangerie',4.10,700,0,'gaspard','','',0,0,10,16,'ft_15',''],
+      ['bag_gaspard','Baguette Gaspard','boulangerie',1.65,350,0,'gaspard','','',0,0,12,18,'ft_15',''],
+      ['sand_gaspard','Sandwich par 2 Gaspard','boulangerie',1.80,300,0,'gaspard','','',0,0,4,6,'ft_15',''],
+
+      // LÉONIE (Page 1 Beynost)
+      ['leonie_coupe','Léonie à la coupe','boulangerie',14.50,2600,0,'leonie','','',0,0,1,2,'ft_16',''],
+      ['pain_leonie','Petit Léonie','boulangerie',3.40,300,0,'leonie','','',0,0,8,14,'ft_16',''],
+
+      // BIOBISE LEVAIN & SPÉCIAUX BIOBISE (Page 1 Beynost — 87.5% pâte / 12.5% incorpo pour Olive/Noix/Figue ; 81% / 19% pour Sportif)
+      ['t110_kg','T110 au kg','boulangerie',15.90,3200,0,'biobise','','',0,0,1,2,'ft_04',''],
+      ['couronne_bio','Couronne BioBise','boulangerie',5.90,1000,0,'biobise','','',0,0,0,2,'ft_04',''],
+      ['biobise_olive','Pain olive (400g cru)','boulangerie',3.90,350,50,'biobise','olive','',0,0,3,6,'ft_06','Olives égouttées'],
+      ['biobise_noix','Pain noix (400g cru)','boulangerie',3.95,350,50,'biobise','noix','',0,0,3,6,'ft_06','Noix Torréfiées'],
+      ['ficelle_noix','Ficelle noix (200g cru)','boulangerie',2.20,175,25,'biobise','noix','',0,0,0,4,'ft_06','Noix Torréfiées'],
+      ['biobise_figue','Pain figue (400g cru)','boulangerie',4.10,350,50,'biobise','figue','',0,0,2,5,'ft_06','Figues séchées'],
+      ['ficelle_figue','Ficelle figue (200g cru)','boulangerie',2.30,175,25,'biobise','figue','',0,0,3,5,'ft_06','Figues séchées'],
+      ['sand_sportif','Sandwich sportif (160g cru)','boulangerie',1.95,129.6,30.4,'biobise','sportif','',0,0,0,4,'ft_07','Mélange Sportif (Fruits secs)'],
+      ['sportif_kg','Sportif au kg (2100g cru)','boulangerie',16.50,1701,399,'biobise','sportif','',0,0,0,1,'ft_07','Mélange Sportif (Fruits secs)'],
+      ['biobise_sportif','Sportif pavé (300g cru)','boulangerie',3.95,243,57,'biobise','sportif','',0,0,4,8,'ft_07','Mélange Sportif (Fruits secs)'],
+      ['sportif_petit','Sportif petit pain (100g cru)','boulangerie',1.50,81,19,'biobise','sportif','',0,0,4,6,'ft_07','Mélange Sportif (Fruits secs)'],
+
+      // CAMPAGNE (Page 1 Beynost)
+      ['seigle_raisin','Seigle Raisin','boulangerie',3.40,290,45,'campagne','','',0,0,0,4,'ft_12','Raisins secs'],
+      ['seigle_camp','Seigle (Campagne)','boulangerie',2.90,330,0,'campagne','','',0,0,4,8,'ft_12',''],
+      ['pain_campagne','Campagne au poids','boulangerie',14.50,3200,0,'campagne','','',0,0,1,2,'ft_12',''],
+
+      // COMPLET (Page 1 Beynost)
+      ['pain_complet','Complet','boulangerie',2.95,350,0,'complet','','',0,0,10,16,'ft_13',''],
+      ['pain_celestine','Célestine','boulangerie',3.95,600,0,'complet','','',0,0,10,16,'ft_14',''],
+
+      // 5 GRAINES (Page 2 Beynost)
+      ['pain_5graines','Baguette 5 graines','boulangerie',1.65,350,0,'5graines','','',0,0,20,30,'ft_11',''],
+      ['pain_resto_5g','Pain restaurant (5 graines)','boulangerie',4.90,1000,0,'5graines','','',0,0,5,8,'ft_11',''],
+      ['p5graines_poids','5 graines au poids','boulangerie',15.50,3200,0,'5graines','','',0,0,1,2,'ft_11',''],
+
+      // MAÏS (Page 2 Beynost)
+      ['pain_mais','Maïs','boulangerie',3.40,330,0,'mais','','',0,0,4,8,'ft_20',''],
+      ['pain_mais_epinards','Maïs épinard (160g cru : 140g pâte + 20g épinard)','boulangerie',2.40,140,20,'mais','mais_epinard','',0,0,6,10,'ft_21','Épinards pressés'],
+
+      // SAXON, TOURTE DE SEIGLE, SARRASIN (Page 3 Beynost)
+      ['pain_saxon','Saxon','boulangerie',3.60,350,0,'saxon','','',0,0,6,12,'ft_17',''],
+      ['tourte_seigle','Tourte de seigle','boulangerie',4.60,800,0,'seigle','','',0,0,0,6,'ft_19',''],
+      ['sarrasin_coupe','Sarrasin à la coupe','boulangerie',15.90,3200,0,'sarrasin','','',0,0,0,1,'ft_18',''],
+      ['bag_sarrasin','Baguette SARRASIN','boulangerie',1.80,350,0,'sarrasin','','',0,0,0,8,'ft_18',''],
+      ['pain_sarrasin','Boule SARRASIN','boulangerie',5.50,1000,0,'sarrasin','','',0,0,0,4,'ft_18',''],
+
+      // VIENNOIS (Page 1 Beynost)
+      ['grand_viennois','Grand viennois','viennoiserie',2.40,300,0,'viennois','','',0,10,0,4,'ft_28',''],
+      ['bag_viennoise','Viennois nature','viennoiserie',1.60,150,0,'viennois','','',0,12,6,10,'ft_28',''],
+      ['viennois_choco','Viennois chocolat (150g avec 10g incorpo)','viennoiserie',1.75,140,10,'viennois','','',0,12,10,16,'ft_28','Pépites Chocolat'],
+      ['hot_dog','Hot dog','boulangerie',1.10,100,0,'viennois','','',0,12,0,0,'ft_28',''],
+      ['burger_resto','Burger (Resto)','boulangerie',1.35,130,0,'viennois','','',0,12,0,0,'ft_27',''],
+      ['pain_de_mie','Pain de mie','boulangerie',3.60,300,0,'viennois','','',0,0,2,4,'ft_29',''],
+
+      // BRIOCHE (Page 3 Beynost)
+      ['brioche_nant_nat','Brioche nanterre nature','viennoiserie',5.50,300,0,'brioche','','',0,6,1,3,'ft_31',''],
+      ['brioche_nant_suc','Brioche nanterre sucre grain','viennoiserie',5.80,300,0,'brioche','','',0,6,1,3,'ft_31',''],
+      ['brioche_choco','Brioche nanterre chocolat (340g)','viennoiserie',6.40,300,40,'brioche','brioche_choco','',0,6,1,3,'ft_32','Pépites Chocolat'],
+      ['brioche_praline','Brioche nanterre praline (340g)','viennoiserie',6.90,300,40,'brioche','brioche_praline','',0,6,1,4,'ft_33','Pralines Roses'],
+      ['fetes_bonhomme_brioche','Brioche Bonhomme (85g • 5 pépites)','fetes2026',2.40,85,5,'brioche','','',0,12,0,20,'ft_37','Pépites Chocolat'],
+      ['bressane_gm_suc','Bressane GM sucre','viennoiserie',6.90,350,0,'brioche','','',0,4,1,3,'ft_34',''],
+      ['tarte_bressane','Bressane PM sucre','viennoiserie',2.60,70,0,'brioche','','',0,12,4,8,'ft_34',''],
+      ['bressane_gm_pral','Bressane GM praline','viennoiserie',7.50,350,0,'brioche','','',0,4,0,2,'ft_34',''],
+      ['bressane_pm_pral','Bressane PM praline','viennoiserie',2.90,70,0,'brioche','','',0,12,4,8,'ft_34',''],
+      ['brioche_sucre','Briochette sucre','viennoiserie',1.65,75,0,'brioche','','',0,15,4,10,'ft_31',''],
+      ['briochette_nat','Briochette nature','viennoiserie',1.55,75,0,'brioche','','',0,15,4,8,'ft_31',''],
+      ['briochette_choco','Briochette chocolat (85g)','viennoiserie',1.80,75,10,'brioche','brioche_choco','',0,15,6,12,'ft_32','Pépites Chocolat'],
+      ['briochette_pral','Briochette praline (85g)','viennoiserie',1.90,75,10,'brioche','brioche_praline','',0,15,6,12,'ft_33','Pralines Roses'],
+      ['mini_brioche_suc','Mini brioche sucre','viennoiserie',0.85,25,0,'brioche','','',0,24,8,16,'ft_31',''],
+      ['mini_brioche_pral','Mini brioche praline (28g)','viennoiserie',0.95,25,3,'brioche','brioche_praline','',0,24,8,16,'ft_33','Pralines Roses'],
+      ['mini_brioche_choco','Mini brioche chocolat (28g)','viennoiserie',0.95,25,3,'brioche','brioche_choco','',0,24,8,16,'ft_32','Pépites Chocolat'],
+      ['mini_sauc_brioche','Mini saucisson brioché','traiteur',2.90,60,0,'brioche','','',0,16,6,10,'ft_30',''],
+      ['brioche_rois_nat','Brioche des rois nature','fetes2026',14.90,450,0,'brioche','','',0,4,0,4,'ft_31',''],
+      ['brioche_rois_suc','Brioche des rois sucre','fetes2026',15.50,450,0,'brioche','','',0,4,0,6,'ft_31',''],
+
+      // VIENNOISERIES FEUILLETAGE / CUISSON (Page 3 Beynost)
+      ['croissant','Croissants','viennoiserie',1.35,75,0,'','','',0,15,75,130,'',''],
+      ['pain_choco','Pains Choc','viennoiserie',1.45,80,12,'','','',0,15,90,150,'ft_35','Barres Chocolat'],
+      ['pain_raisin','Pains aux raisins','viennoiserie',1.85,110,0,'','','',0,12,8,16,'',''],
+      ['bicolore','Bicolore','viennoiserie',1.95,85,0,'','','',0,12,8,16,'',''],
+      ['chausson_pommes','Chaussons aux pommes','viennoiserie',1.95,95,0,'','','',0,12,8,16,'',''],
+      ['croiss_amandes','Croissants/Pain Choc Amandes','viennoiserie',2.30,110,0,'','','',0,12,12,20,'',''],
+      ['mini_croissant','Mini Croissant','viennoiserie',0.75,30,0,'','','',0,24,40,60,'',''],
+      ['mini_pchoc','Mini P.choc','viennoiserie',0.80,32,0,'','','',0,24,40,60,'',''],
+      ['croissant_cafe','Croissant café','viennoiserie',1.95,85,0,'','','',0,12,6,12,'',''],
+      ['chouquettes','Chouquettes (sachet)','viennoiserie',3.50,0,0,'','','',0,0,1,4,'',''],
+      ['suisse','Suisse','viennoiserie',2.10,110,0,'','','',0,12,10,16,'',''],
+      ['kouign_amann','KOUIGN-AMANN','viennoiserie',2.60,100,0,'','','',0,12,6,12,'',''],
+      ['brioche_feuill_gm','Brioche feuilletée GM','viennoiserie',6.90,320,0,'','','',0,4,0,4,'',''],
+      ['brioche_feuill_pm','Brioche feuilletée PM','viennoiserie',2.60,90,0,'','','',0,12,0,8,'',''],
+      ['crookie','Crookie Gourmand Chez Jules','viennoiserie',3.60,135,55,'','','',0,12,12,22,'ft_36','Pâte à Cookie Crue'],
+
+      // PÂTISSERIE & FÊTES 2026
+      ['flan_vanille','Flan Pâtissier Vanille Bourbon','patisserie',3.50,0,0,'','','',0,0,24,38,'',''],
+      ['eclair_choco','Éclair Chocolat Noir 70%','patisserie',3.70,0,0,'','','',0,0,22,34,'',''],
+      ['tarte_citron','Tartelette Citron Meringuée','patisserie',4.20,0,0,'','','',0,0,18,32,'',''],
+      ['tarte_praline','Tartelette Praline Rouge Lyon','patisserie',3.95,0,0,'','','',0,0,18,30,'',''],
+      ['fetes_pain_epices','Petit Bonhomme Pain d\'Épices','fetes2026',2.90,45,10,'','','',0,20,16,32,'ft_38','Glace Royale & Sirop'],
+      ['fetes_galette','Galette des Rois Frangipane 6p','fetes2026',24.90,550,0,'','','',0,0,6,18,'ft_39','']
     ];
 
     /* 2. STOCKAGE INDEXEDDB POUR JOINDRE ET LIRE LES VRAIS FICHIERS PDF */
@@ -405,13 +556,13 @@
     /* 3. ÉTAT APPLICATIF & BASE DE DONNÉES */
     let db = null;
     let ui = {
-      role: 'store', loginStore: 'caluire', storeId: 'caluire', week: 'S49',
+      role: 'store', loginStore: 'beynost', storeId: 'beynost', week: 'S49',
       view: 'previsions',
       prevCat: 'boulangerie', prevSearch: '', prevShowOff: false,
-      petrieDay: 'mer', petrieZero: true,
+      petrieDay: 'lun', petrieZero: true,
       ftTab: 'cards', ftFolder: 'all', ftFam: 'all', ftStatus: 'all', ftSearch: '',
-      mpScope: 'caluire', mpFrom: 'S49', mpTo: 'S50', mpMargin: 5,
-      printSec: 'petries', printDay: 'mer', printHideZero: true,
+      mpScope: 'beynost', mpFrom: 'S49', mpTo: 'S50', mpMargin: 5, mpIncludeLevain: true,
+      printSec: 'petries', printDay: 'lun', printHideZero: true,
       embedUrl: 'https://fr.m.wikipedia.org/wiki/Levain_panaire', embedTitle: 'Mémo Levain Panaire',
       adminTab: 'gamme', adminKind: 'all', adminSearch: ''
     };
@@ -421,8 +572,8 @@
         id, title, pdf, folder, family, petrieId, weightG, kneading, baking,
         ing: ing.split(' | '), steps: steps.split(' | '), note, prodId, active: true
       }));
-      const products = SEED_PRODUCTS.map(([id,name,cat,price,doughG,incorpoG,petrieId,mix,breadId,ratio,plaque,defW,defWe,ftId]) => ({
-        id, name, cat, price, doughG, incorpoG, petrieId, mix, breadId, ratio, plaque, defW, defWe, ftId, active: true
+      const products = SEED_PRODUCTS.map(([id,name,cat,price,doughG,incorpoG,petrieId,mix,breadId,ratio,plaque,defW,defWe,ftId,incorpoLabel]) => ({
+        id, name, cat, price, doughG, incorpoG, petrieId, mix, breadId, ratio, plaque, defW, defWe, ftId, incorpoLabel: incorpoLabel || '', active: true
       }));
       const forecasts = {}, objectives = {};
       DEFAULT_STORES.forEach(s => {
@@ -443,7 +594,10 @@
           products.forEach(p => {
             forecasts[s.id][wk][p.id] = {};
             DAYS.forEach((d, i) => {
-              forecasts[s.id][wk][p.id][d.k] = Math.max(0, Math.round((i >= 5 ? p.defWe : p.defW) * sc * wm));
+              const isBeynostMon = (s.id === 'beynost' && wk === 'S49' && i === 0);
+              forecasts[s.id][wk][p.id][d.k] = isBeynostMon
+                ? p.defW
+                : Math.max(0, Math.round((i >= 5 ? p.defWe : p.defW) * sc * wm));
             });
           });
         });
@@ -463,22 +617,33 @@
         ],
         settings: {
           compRatio: 18,
-          banner: '🎄 Décembre 2026 : Les 39 Fiches Techniques (36 FT Réseau + 3 FT Fêtes 2026) sont intégrées et pilotables En Gamme / Hors Gamme côté Admin.'
-        }
+          petrieMarginPct: 0,
+          banner: '🎄 Décembre 2026 : Pétries exactes Beynost intégrées (multi-farines, bassinage, Base Ciabatta → Tradition, Spéciaux BioBise, Brioche, Levain J-1) + 39 Fiches Techniques.'
+        },
+        mpStocks: {}
       };
     }
 
-    function saveDb() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch(e){} }
-    const esc = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-    const isAdmin = () => ui.role === 'admin';
-    const getStoreName = id => (db.stores.find(s => s.id === id) || {}).name || id;
-
-    function notify(msg, kind = 'ok') {
-      const d = document.createElement('div');
-      d.className = `${kind==='err'?'bg-red-600':kind==='info'?'bg-sky-600':'bg-slate-900'} text-white px-4 py-2.5 rounded-2xl shadow-xl text-xs font-semibold flex items-center gap-2`;
-      d.innerHTML = `<i class="ph-fill ph-check-circle text-amber-300 text-base"></i><span>${esc(msg)}</span>`;
-      document.getElementById('toastArea').appendChild(d);
-      setTimeout(() => d.remove(), 3200);
+    function saveDb() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
+    }
+    function isAdmin() { return ui.role === 'admin'; }
+    function getStoreName(id) {
+      const s = (db && db.stores || []).find(x => x.id === id);
+      return s ? s.name : id;
+    }
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+    }
+    function notify(msg, type = 'ok') {
+      const area = document.getElementById('toastArea');
+      if (!area) return;
+      const el = document.createElement('div');
+      const cls = type === 'err' ? 'bg-red-600 text-white' : type === 'info' ? 'bg-slate-900 text-sky-300' : 'bg-emerald-600 text-white';
+      el.className = `px-4 py-2.5 rounded-2xl shadow-xl text-xs font-bold ${cls} transition`;
+      el.textContent = msg;
+      area.appendChild(el);
+      setTimeout(() => el.remove(), 3400);
     }
 
     /* 4. CONNEXION & BASCULE BOUTIQUE / ADMIN */
@@ -534,7 +699,7 @@
     function changeWeek(wk) { ui.week = wk; renderApp(); }
     function switchView(v) {
       if (v === 'admin' && !isAdmin()) {
-        notify('Accès réservé à l’Admin RR Production (cliquez sur Passer Admin en haut).', 'err');
+        notify('Accès réservé à l’Administrateur RR Production.', 'err');
         return;
       }
       ui.view = v;
@@ -542,12 +707,12 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    /* 5. MOTEUR DE CALCUL MÉTIER (CA, CASCADE SANDWICHS, PÉTRIES, LEVAIN J-1, MP) */
+    /* 5. MOTEUR DE CALCUL (PRÉVISIONS, CASCADE SANDWICHS, CA & PÉTRIES) */
     function getQty(sId, wk, pId, dk) {
-      return (((db.forecasts[sId] || {})[wk] || {})[pId] || {})[dk] || 0;
+      return Number((((db.forecasts[sId] || {})[wk] || {})[pId] || {})[dk]) || 0;
     }
     function setQty(pId, dk, val) {
-      const n = Math.max(0, parseInt(val, 10) || 0);
+      const n = Math.max(0, Math.round(Number(val) || 0));
       db.forecasts[ui.storeId] = db.forecasts[ui.storeId] || {};
       db.forecasts[ui.storeId][ui.week] = db.forecasts[ui.storeId][ui.week] || {};
       db.forecasts[ui.storeId][ui.week][pId] = db.forecasts[ui.storeId][ui.week][pId] || {};
@@ -566,28 +731,53 @@
       return Math.ceil(extra);
     }
     function calcDayCa(sId, wk, dk) {
-      let raw = 0;
+      let sum = 0;
       db.products.forEach(p => {
-        if (p.active) raw += getQty(sId, wk, p.id, dk) * (Number(p.price) || 0);
+        if (!p.active) return;
+        sum += getQty(sId, wk, p.id, dk) * (Number(p.price) || 0);
       });
-      return Math.round(raw * (1 + (db.settings.compRatio || 18) / 100));
+      const compMult = 1 + ((Number((db.settings && db.settings.compRatio) || 0)) / 100);
+      return Math.round(sum * compMult);
     }
     function calcWeekCa(sId, wk) {
       let prev = 0, obj = 0, real = 0, pertes = 0;
       DAYS.forEach(d => {
         prev += calcDayCa(sId, wk, d.k);
-        const o = ((db.objectives[sId] || {})[wk] || {})[d.k] || { obj: 0, real: null, pertes: 0 };
+        const o = (((db.objectives[sId] || {})[wk] || {})[d.k]) || {};
         obj += Number(o.obj) || 0;
-        if (o.real !== null && o.real !== '') real += Number(o.real) || 0;
+        if (o.real !== null && o.real !== undefined) real += Number(o.real) || 0;
         pertes += Number(o.pertes) || 0;
       });
       return { prev, obj, real, pertes };
     }
+
     function calcPetriesForDay(sId, wk, dk) {
+      const marginMult = 1 + (Number((db.settings && db.settings.petrieMarginPct) || 0) / 100);
+
+      // 1) Calcul préalable de la Pétrie Ciabatta pour obtenir sa "Pâte base tradition" (95,238% de Ciabatta, +5% huile d'olive)
+      let ciabattaTotalG = 0;
+      db.products.forEach(p => {
+        if (!p.active || p.petrieId !== 'ciabatta') return;
+        const tot = getQty(sId, wk, p.id, dk) + getLinkedBreadExtra(sId, wk, p.id, dk);
+        ciabattaTotalG += tot * (p.doughG || 0);
+      });
+      const ciabattaTradBaseG = (ciabattaTotalG * marginMult) / 1.05;
+
+      // 2) Calcul complet de chaque pétrie
       return db.petries.map(pet => {
         const items = [];
-        let totalDoughG = 0;
-        const mixes = { sportif: { d:0, inc:0, qty:0 }, noix: { d:0, inc:0, qty:0 }, figue: { d:0, inc:0, qty:0 }, olive: { d:0, inc:0, qty:0 } };
+        let netDoughG = 0;
+        const incorpMap = {};
+        const mixes = {
+          olive: { d:0, inc:0, qty:0 },
+          noix: { d:0, inc:0, qty:0 },
+          figue: { d:0, inc:0, qty:0 },
+          sportif: { d:0, inc:0, qty:0 },
+          mais_epinard: { d:0, inc:0, qty:0 },
+          brioche_praline: { d:0, inc:0, qty:0 },
+          brioche_choco: { d:0, inc:0, qty:0 }
+        };
+
         db.products.forEach(p => {
           if (!p.active || p.petrieId !== pet.id) return;
           const direct = getQty(sId, wk, p.id, dk);
@@ -595,25 +785,60 @@
           const tot = direct + linked;
           const massG = tot * (p.doughG || 0);
           const incG = tot * (p.incorpoG || 0);
-          totalDoughG += massG;
-          if (p.mix && mixes[p.mix]) { mixes[p.mix].d += massG; mixes[p.mix].inc += incG; mixes[p.mix].qty += tot; }
+          netDoughG += massG;
+          if (incG > 0) {
+            const lbl = p.incorpoLabel || p.name;
+            incorpMap[lbl] = (incorpMap[lbl] || 0) + incG;
+          }
+          if (p.mix && mixes[p.mix]) {
+            mixes[p.mix].d += massG;
+            mixes[p.mix].inc += incG;
+            mixes[p.mix].qty += tot;
+          }
           items.push({ prod: p, direct, linked, tot, massG, incG });
         });
-        const perKg = 1000 + pet.hydr + pet.salt + pet.yeast + pet.levain + pet.butter + pet.sugar + pet.eggs + pet.milk + pet.oil;
+
+        // Injection automatique de "Base ciabatta" (Pâte base tradition) dans la pétrie Tradition
+        let ciabattaExtraG = 0;
+        if (pet.id === 'tradition' && ciabattaTradBaseG > 0) {
+          ciabattaExtraG = ciabattaTradBaseG;
+        }
+
+        const totalDoughG = netDoughG * marginMult + ciabattaExtraG;
+
+        if (pet.fromTradition) {
+          const tradBaseKg = (totalDoughG / 1.05) / 1000;
+          const oilKg = tradBaseKg * 0.05;
+          return {
+            pet, items, netDoughG, totalDoughG, flourKg: 0, floursBreakdown: [],
+            ciabattaTradBaseKg: tradBaseKg, ciabattaExtraG: 0,
+            ing: { flour:0, water:0, bassinage:0, salt:0, yeast:0, levain:0, butter:0, sugar:0, eggs:0, milk:0, oil:oilKg, cereales:0 },
+            mixes, incorpMap
+          };
+        }
+
+        const perKg = 1000 + (pet.hydr || 0) + (pet.bassinage || 0) + (pet.salt || 0) + (pet.yeast || 0) +
+          (pet.levain || 0) + (pet.butter || 0) + (pet.sugar || 0) + (pet.eggs || 0) + (pet.milk || 0) +
+          (pet.oil || 0) + (pet.cereales || 0);
         const flourKg = totalDoughG > 0 ? (totalDoughG / perKg) : 0;
+        const mixDef = (pet.flourMix && pet.flourMix.length) ? pet.flourMix : [{ name: pet.flourName, pct: 100 }];
+        const floursBreakdown = mixDef.map(f => ({ name: f.name, kg: flourKg * (f.pct / 100) }));
+
         const ing = {
           flour: flourKg,
-          water: flourKg * pet.hydr / 1000,
-          salt: flourKg * pet.salt / 1000,
-          yeast: flourKg * pet.yeast / 1000,
-          levain: flourKg * pet.levain / 1000,
-          butter: flourKg * pet.butter / 1000,
-          sugar: flourKg * pet.sugar / 1000,
-          eggs: flourKg * pet.eggs / 1000,
-          milk: flourKg * pet.milk / 1000,
-          oil: flourKg * pet.oil / 1000
+          water: flourKg * (pet.hydr || 0) / 1000,
+          bassinage: flourKg * (pet.bassinage || 0) / 1000,
+          salt: flourKg * (pet.salt || 0) / 1000,
+          yeast: flourKg * (pet.yeast || 0) / 1000,
+          levain: flourKg * (pet.levain || 0) / 1000,
+          butter: flourKg * (pet.butter || 0) / 1000,
+          sugar: flourKg * (pet.sugar || 0) / 1000,
+          eggs: flourKg * (pet.eggs || 0) / 1000,
+          milk: flourKg * (pet.milk || 0) / 1000,
+          oil: flourKg * (pet.oil || 0) / 1000,
+          cereales: flourKg * (pet.cereales || 0) / 1000
         };
-        return { pet, items, totalDoughG, flourKg, ing, mixes };
+        return { pet, items, netDoughG, totalDoughG, flourKg, floursBreakdown, ciabattaTradBaseKg: 0, ciabattaExtraG, ing, mixes, incorpMap };
       });
     }
     function calcLevainVeille(sId, wk, dk) {
@@ -623,19 +848,20 @@
       let totalLevainKg = 0;
       const details = [];
       petriesNext.forEach(r => {
-        if (r.ing.levain > 0.01) {
+        if (r.pet.levain > 0) {
           totalLevainKg += r.ing.levain;
           details.push({ name: r.pet.name, kg: r.ing.levain });
         }
       });
-      const withMargin = totalLevainKg * 1.10;
+      // Formule exacte Beynost (Page 2) : Total à produire = Besoin * 1,32 -> Farine BioBise 52,63% / Eau 28,95% / Levain 18,42%
+      const toMakeKg = totalLevainKg * 1.32;
       return {
         nextDayLabel: nextDay.l,
         neededKg: totalLevainKg,
-        toMakeKg: withMargin,
-        chefKg: withMargin * 0.10,
-        flourT80Kg: withMargin * 0.45,
-        waterKg: withMargin * 0.45,
+        toMakeKg,
+        flourT80Kg: toMakeKg * 0.5263,
+        waterKg: toMakeKg * 0.2895,
+        chefKg: toMakeKg * 0.1842,
         details
       };
     }
@@ -816,256 +1042,350 @@
       const lev = calcLevainVeille(ui.storeId, ui.week, ui.petrieDay);
       const petList = calcPetriesForDay(ui.storeId, ui.week, ui.petrieDay);
       const dayLabel = (DAYS.find(d => d.k === ui.petrieDay) || DAYS[0]).l;
+      const marginPct = Number((db.settings && db.settings.petrieMarginPct) || 0);
+
+      const totDay = petList.reduce((acc, r) => {
+        acc.flour += r.ing.flour;
+        acc.water += r.ing.water + r.ing.bassinage;
+        acc.levain += r.ing.levain;
+        acc.butter += r.ing.butter;
+        if (!r.pet.fromTradition) acc.dough += r.totalDoughG / 1000;
+        return acc;
+      }, { flour:0, water:0, levain:0, butter:0, dough:0 });
+
+      const viennRecap = db.products.filter(p => p.active && p.cat === 'viennoiserie' && !p.petrieId);
+      const fmtG = kg => kg >= 10 ? kg.toFixed(2) + ' kg' : Math.round(kg * 1000) + ' g';
 
       document.getElementById('mainContent').innerHTML = `
-        <div class="bg-white rounded-3xl p-5 border border-wheat-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 class="font-display text-xl font-bold text-slate-900">Pétries du ${dayLabel} &amp; Levain J-1 — ${esc(getStoreName(ui.storeId))}</h2>
-            <p class="text-xs text-slate-500">Calcul en temps réel incluant la cascade Sandwichs → Pains liés et les 4 mélanges BioBise.</p>
+        <div class="bg-white rounded-3xl p-5 border border-wheat-200 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="font-display text-xl font-bold text-slate-900">Pétries Journalières (${dayLabel}) &amp; Levain J-1 — ${esc(getStoreName(ui.storeId))}</h2>
+              <p class="text-xs text-slate-500">Modèle exact <strong>Feuille Beynost</strong> : 14 pétries multi-farines, bassinage, Base Ciabatta → Tradition, Spéciaux BioBise, Maïs Épinard, Bases Brioche &amp; Récap Viennoiseries.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold cursor-pointer flex items-center gap-1.5">
+                <i class="ph-bold ph-file-xls text-sm"></i> Importer Excel (.xlsx)
+                <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="importExcelForecastFile(this.files[0]);this.value=''">
+              </label>
+              <button type="button" onclick="ui.printSec='petries';ui.printDay=ui.petrieDay;switchView('print')" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold"><i class="ph-bold ph-printer mr-1"></i>Aperçu PDF</button>
+            </div>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
             <div class="flex gap-1 bg-slate-100 p-1 rounded-xl">
               ${DAYS.map(d => `<button type="button" onclick="ui.petrieDay='${d.k}';renderPetries()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold ${ui.petrieDay===d.k?'bg-wheat-600 text-white shadow':'text-slate-600 hover:bg-white'}">${d.s}</button>`).join('')}
             </div>
-            <button type="button" onclick="ui.printSec='petries';ui.printDay=ui.petrieDay;switchView('print')" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold"><i class="ph-bold ph-printer mr-1"></i>Aperçu PDF</button>
+            <div class="flex flex-wrap items-center gap-3">
+              <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
+                <span>Marge pesée :</span>
+                <input type="number" min="0" max="20" step="1" value="${marginPct}" onchange="db.settings.petrieMarginPct=Math.max(0,Number(this.value)||0);saveDb();renderPetries();" class="w-14 px-2 py-1 rounded-lg border border-slate-300 text-right font-bold bg-amber-50">
+                <span>%</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
+                <input type="checkbox" ${ui.petrieZero?'checked':''} onchange="ui.petrieZero=this.checked;renderPetries()" class="rounded"> Voir toutes les réf. (même à 0)
+              </label>
+            </div>
           </div>
         </div>
 
+        <!-- Synthèse globale pesées du jour -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
+          <div class="p-3.5 rounded-2xl bg-white border border-wheat-200 shadow-sm"><div class="text-slate-500 font-bold">Total Farines Jour</div><div class="text-lg font-extrabold text-wheat-900">${totDay.flour.toFixed(2)} kg</div></div>
+          <div class="p-3.5 rounded-2xl bg-white border border-sky-200 shadow-sm"><div class="text-slate-500 font-bold">Eau + Bassinage</div><div class="text-lg font-extrabold text-sky-800">${totDay.water.toFixed(2)} L</div></div>
+          <div class="p-3.5 rounded-2xl bg-white border border-amber-200 shadow-sm"><div class="text-slate-500 font-bold">Levain consommé</div><div class="text-lg font-extrabold text-amber-800">${totDay.levain.toFixed(2)} kg</div></div>
+          <div class="p-3.5 rounded-2xl bg-white border border-yellow-200 shadow-sm"><div class="text-slate-500 font-bold">Beurre (Brioche/Vien.)</div><div class="text-lg font-extrabold text-yellow-800">${totDay.butter.toFixed(2)} kg</div></div>
+          <div class="p-3.5 rounded-2xl bg-slate-900 text-white shadow-sm"><div class="text-slate-300 font-bold">Masse Pâte Totale</div><div class="text-lg font-extrabold text-amber-300">${totDay.dough.toFixed(2)} kg</div></div>
+        </div>
+
+        <!-- Levain utilisation le lendemain (Page 2 Beynost) -->
         <div class="bg-gradient-to-r from-amber-900 via-wheat-800 to-amber-700 text-white rounded-3xl p-5 shadow-md">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
             <div>
-              <div class="text-[11px] uppercase font-bold text-amber-200">Protocole FT Levain • À rafraîchir aujourd'hui pour ${lev.nextDayLabel} (J+1)</div>
-              <h3 class="font-display text-lg font-extrabold">Levain Naturel BioBise à préparer : ${lev.toMakeKg.toFixed(2)} kg (dont +10% chef)</h3>
+              <div class="text-[11px] uppercase font-bold text-amber-200">ATTENTION : recette à pétrir la veille pour ${lev.nextDayLabel} (J+1)</div>
+              <h3 class="font-display text-lg font-extrabold">Levain utilisation le lendemain : ${Math.round(lev.toMakeKg * 1000)} g à produire (besoin ${Math.round(lev.neededKg * 1000)} g)</h3>
             </div>
             <button type="button" onclick="openFtModal('ft_05')" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold">Voir FT Levain</button>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-            <div class="p-3 rounded-2xl bg-white/10"><strong>Levain Chef (10%) :</strong> ${lev.chefKg.toFixed(2)} kg</div>
-            <div class="p-3 rounded-2xl bg-white/10"><strong>Farine BioBise T80 (45%) :</strong> ${lev.flourT80Kg.toFixed(2)} kg</div>
-            <div class="p-3 rounded-2xl bg-white/10"><strong>Eau tempérée 32°C (45%) :</strong> ${lev.waterKg.toFixed(2)} kg</div>
+            <div class="p-3 rounded-2xl bg-white/10"><strong>Farine BioBise (52,6%) :</strong> ${Math.round(lev.flourT80Kg * 1000)} g</div>
+            <div class="p-3 rounded-2xl bg-white/10"><strong>Eau (28,95%) :</strong> ${Math.round(lev.waterKg * 1000)} g</div>
+            <div class="p-3 rounded-2xl bg-white/10"><strong>Levain (18,42%) :</strong> ${Math.round(lev.chefKg * 1000)} g</div>
+          </div>
+          <div class="mt-2.5 flex flex-wrap gap-1.5 text-[11px] text-amber-100">
+            ${lev.details.map(x => `<span class="px-2 py-0.5 rounded-lg bg-black/20">${esc(x.name)} : ${Math.round(x.kg * 1000)} g</span>`).join('')}
           </div>
         </div>
 
+        <!-- Cartes des 14 Pétries -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           ${petList.map(r => {
             const p = r.pet;
             const visibleItems = r.items.filter(it => ui.petrieZero || it.tot > 0);
-            const ingRows = [
-              ['Farine (' + p.flourName + ')', r.ing.flour], ['Eau (' + p.temp + ')', r.ing.water],
-              ['Levain', r.ing.levain], ['Sel', r.ing.salt], ['Levure', r.ing.yeast],
-              ['Beurre', r.ing.butter], ['Sucre', r.ing.sugar], ['Œufs', r.ing.eggs], ['Lait', r.ing.milk], ['Huile olive', r.ing.oil]
-            ].filter(x => x[1] > 0.001);
+            const ingRows = [];
+            if (p.fromTradition) {
+              ingRows.push(['Pâte base tradition', r.ciabattaTradBaseKg]);
+              ingRows.push(["Huile d'olive (5%)", r.ing.oil]);
+            } else {
+              r.floursBreakdown.forEach(fl => ingRows.push([fl.name, fl.kg]));
+              if (p.hydr > 0) ingRows.push(['Eau', r.ing.water]);
+              if (p.bassinage > 0) ingRows.push(['Eau bassinage', r.ing.bassinage]);
+              if (p.milk > 0) ingRows.push(['Lait', r.ing.milk]);
+              if (p.sugar > 0) ingRows.push(['Sucre', r.ing.sugar]);
+              if (p.levain > 0) ingRows.push(['Levain', r.ing.levain]);
+              if (p.yeast > 0) ingRows.push(['Levure', r.ing.yeast]);
+              if (p.salt > 0) ingRows.push(['Sel', r.ing.salt]);
+              if (p.butter > 0) ingRows.push(['Beurre', r.ing.butter]);
+              if (p.eggs > 0) ingRows.push(['Œuf', r.ing.eggs]);
+              if (p.cereales > 0) ingRows.push([p.cerealesLabel || 'Céréales', r.ing.cereales]);
+            }
             const isBio = p.id === 'biobise';
+            const isMais = p.id === 'mais';
+            const isBrioche = p.id === 'brioche';
+            const bioSpecTotalG = r.mixes.olive.d + r.mixes.noix.d + r.mixes.figue.d + r.mixes.sportif.d;
+
             return `<div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-              <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between">
+              <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between gap-2">
                 <div>
                   <div class="font-display font-bold text-sm">${esc(p.name)}</div>
                   <div class="text-[11px] text-slate-300">V1 : ${p.v1} • V2 : ${p.v2} • ${p.pointage}</div>
                 </div>
-                <div class="text-right">
-                  <div class="text-sm font-extrabold text-amber-300">${(r.totalDoughG/1000).toFixed(2)} kg pâte</div>
-                  <div class="text-[10px] text-slate-300">Farine : ${r.flourKg.toFixed(2)} kg</div>
+                <div class="text-right shrink-0">
+                  <div class="text-sm font-extrabold text-amber-300">${Math.round(r.totalDoughG)} g</div>
+                  <div class="text-[10px] text-slate-300">${(r.totalDoughG/1000).toFixed(2)} kg pâte</div>
                 </div>
               </div>
               <div class="p-4 space-y-3 text-xs flex-1">
                 <div class="grid grid-cols-2 gap-1.5 p-2.5 rounded-2xl bg-wheat-50 border border-wheat-200">
-                  ${ingRows.map(([lbl, kg]) => `<div class="flex justify-between border-b border-wheat-200/70 pb-0.5"><span class="text-slate-700">${esc(lbl)}</span><strong class="text-slate-900">${kg >= 1 ? kg.toFixed(2)+' kg' : Math.round(kg*1000)+' g'}</strong></div>`).join('') || '<div class="col-span-2 text-slate-400">Aucune production prévue.</div>'}
+                  ${ingRows.map(([lbl, kg]) => `<div class="flex justify-between border-b border-wheat-200/70 pb-0.5"><span class="text-slate-700">${esc(lbl)}</span><strong class="text-slate-900">${fmtG(kg)}</strong></div>`).join('')}
                 </div>
-                ${isBio ? `<div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-300">
-                  <div class="font-bold text-amber-950 mb-1">4 Mélanges BioBise (Masse pâte + Incorporations) :</div>
+
+                ${isBio ? `<div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-300 space-y-1.5">
+                  <div class="font-bold text-amber-950 flex justify-between">
+                    <span>Base spéciaux BioBise (Pâte / Incorpo)</span>
+                    <span>Total pâte : ${Math.round(bioSpecTotalG)} g</span>
+                  </div>
                   <div class="grid grid-cols-2 gap-1.5 text-[11px]">
-                    <div><strong>Sportif :</strong> ${(r.mixes.sportif.d/1000).toFixed(2)}kg + ${Math.round(r.mixes.sportif.inc)}g fruits</div>
-                    <div><strong>Noix :</strong> ${(r.mixes.noix.d/1000).toFixed(2)}kg + ${Math.round(r.mixes.noix.inc)}g noix</div>
-                    <div><strong>Figue :</strong> ${(r.mixes.figue.d/1000).toFixed(2)}kg + ${Math.round(r.mixes.figue.inc)}g figues</div>
-                    <div><strong>Olive :</strong> ${(r.mixes.olive.d/1000).toFixed(2)}kg + ${Math.round(r.mixes.olive.inc)}g olives</div>
+                    <div class="bg-white/70 px-2 py-1 rounded-lg"><strong>Base olive :</strong> ${Math.round(r.mixes.olive.d)}g pâte + <strong>${Math.round(r.mixes.olive.inc)}g</strong></div>
+                    <div class="bg-white/70 px-2 py-1 rounded-lg"><strong>Base noix :</strong> ${Math.round(r.mixes.noix.d)}g pâte + <strong>${Math.round(r.mixes.noix.inc)}g</strong></div>
+                    <div class="bg-white/70 px-2 py-1 rounded-lg"><strong>Base figue :</strong> ${Math.round(r.mixes.figue.d)}g pâte + <strong>${Math.round(r.mixes.figue.inc)}g</strong></div>
+                    <div class="bg-white/70 px-2 py-1 rounded-lg"><strong>Base sportif :</strong> ${Math.round(r.mixes.sportif.d)}g pâte + <strong>${Math.round(r.mixes.sportif.inc)}g</strong></div>
                   </div>
                 </div>` : ''}
+
+                ${isMais ? `<div class="p-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-[11px] flex flex-wrap justify-between gap-2">
+                  <span><strong>Mélange Maïs épinard (160g cru) :</strong> Pâte base maïs <strong>${Math.round(r.mixes.mais_epinard.d)} g</strong></span>
+                  <span>Épinards à incorporer : <strong>${Math.round(r.mixes.mais_epinard.inc)} g</strong></span>
+                </div>` : ''}
+
+                ${isBrioche ? `<div class="p-2.5 rounded-2xl bg-rose-50 border border-rose-200 text-[11px] grid grid-cols-2 gap-2">
+                  <div><strong>Base brioche praliné :</strong> ${Math.round(r.mixes.brioche_praline.d)}g pâte + <strong>${(r.mixes.brioche_praline.d*0.13).toFixed(1)}g</strong> (13%)</div>
+                  <div><strong>Base brioche chocolat :</strong> ${Math.round(r.mixes.brioche_choco.d)}g pâte + <strong>${(r.mixes.brioche_choco.d*0.13).toFixed(1)}g</strong> (13%)</div>
+                </div>` : ''}
+
                 <table class="w-full text-left border-collapse text-[11px]">
-                  <thead><tr class="border-b border-slate-200 text-slate-500"><th class="py-1">Produit</th><th class="py-1 text-right">Direct</th><th class="py-1 text-right">Sand. liés</th><th class="py-1 text-right">Total</th><th class="py-1 text-right">Masse</th></tr></thead>
+                  <thead><tr class="border-b border-slate-200 text-slate-500"><th class="py-1">Demandé</th><th class="py-1 text-right">Poids g</th><th class="py-1 text-right">Qté</th><th class="py-1 text-right">Total g</th><th class="py-1 text-right">Incorpo g</th></tr></thead>
                   <tbody class="divide-y divide-slate-100">
-                    ${visibleItems.map(it => `<tr><td class="py-1 font-semibold">${esc(it.prod.name)}</td><td class="py-1 text-right">${it.direct}</td><td class="py-1 text-right text-sky-700 font-bold">${it.linked||'-'}</td><td class="py-1 text-right font-extrabold">${it.tot}</td><td class="py-1 text-right">${(it.massG/1000).toFixed(2)} kg</td></tr>`).join('') || '<tr><td colspan="5" class="py-2 text-center text-slate-400">0 pièce prévue</td></tr>'}
+                    ${r.ciabattaExtraG > 0 ? `<tr class="bg-sky-50/70"><td class="py-1 font-bold text-sky-900">Base ciabatta (auto-liée)</td><td class="py-1 text-right">—</td><td class="py-1 text-right">auto</td><td class="py-1 text-right font-extrabold text-sky-900">${Math.round(r.ciabattaExtraG)}</td><td class="py-1 text-right">—</td></tr>` : ''}
+                    ${visibleItems.map(it => `<tr>
+                      <td class="py-1 font-semibold">${esc(it.prod.name)}</td>
+                      <td class="py-1 text-right text-slate-500">${it.prod.doughG}</td>
+                      <td class="py-1 text-right font-extrabold">${it.tot}</td>
+                      <td class="py-1 text-right font-bold">${Math.round(it.massG)}</td>
+                      <td class="py-1 text-right text-amber-800 font-bold">${it.incG > 0 ? Math.round(it.incG) : '—'}</td>
+                    </tr>`).join('') || '<tr><td colspan="5" class="py-2 text-center text-slate-400">0 pièce prévue</td></tr>'}
                   </tbody>
                 </table>
               </div>
             </div>`;
           }).join('')}
+        </div>
+
+        <!-- Récapitulatif Viennoiseries du jour (Page 3 Beynost) -->
+        <div class="bg-white rounded-3xl p-5 border border-wheat-200 shadow-sm">
+          <h3 class="font-display font-bold text-base text-slate-900 mb-3"><i class="ph-fill ph-croissant text-wheat-600 mr-1.5"></i>Récapitulatif Viennoiseries du ${dayLabel}</h3>
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 text-xs">
+            ${viennRecap.map(p => {
+              const q = getQty(ui.storeId, ui.week, p.id, ui.petrieDay);
+              return `<div class="p-2.5 rounded-2xl border ${q>0?'bg-wheat-50/70 border-wheat-200':'bg-slate-50 border-slate-200 opacity-60'} flex justify-between items-center gap-2">
+                <span class="font-semibold text-slate-800 truncate">${esc(p.name)}</span>
+                <span class="font-extrabold text-sm text-wheat-900 shrink-0">${q}</span>
+              </div>`;
+            }).join('')}
+          </div>
         </div>`;
     }
 
-    /* 7C. VUE FICHES TECHNIQUES (39 FT OFFICIELLES + LECTEUR PDF + GUIDE PÉTRISSAGES + BASE 1KG) */
+    /* 7C. VUE BIBLIOTHÈQUE DES 39 FICHES TECHNIQUES, PÉTRISSAGES & BASE 1 KG */
     function renderFiches() {
-      const fams = ['all','Bases & Levain','Pains Spéciaux & BioBise','Brioches & Viennoiseries','Sandwichs & Snacking','Fêtes 2026'];
       const q = ui.ftSearch.toLowerCase().trim();
+      const families = ['all', ...Array.from(new Set(db.fts.map(f => f.family)))];
       const filtered = db.fts.filter(f => {
         if (!isAdmin() && !f.active) return false;
         if (ui.ftFolder !== 'all' && f.folder !== ui.ftFolder) return false;
         if (ui.ftFam !== 'all' && f.family !== ui.ftFam) return false;
-        if (isAdmin() && ui.ftStatus === 'on' && !f.active) return false;
-        if (isAdmin() && ui.ftStatus === 'off' && f.active) return false;
-        if (q && !(f.title + ' ' + f.pdf + ' ' + f.family + ' ' + f.ing.join(' ')).toLowerCase().includes(q)) return false;
+        if (ui.ftStatus === 'on' && !f.active) return false;
+        if (ui.ftStatus === 'off' && f.active) return false;
+        if (q && !(f.title + ' ' + f.family + ' ' + f.pdf + ' ' + f.kneading).toLowerCase().includes(q)) return false;
         return true;
       });
-      const fetesOn = db.fts.some(f => f.folder === 'FT Fêtes 2026' && f.active);
 
       let bodyHtml = '';
       if (ui.ftTab === 'cards') {
         bodyHtml = `
-          <div class="bg-white rounded-2xl p-3.5 border border-slate-200 space-y-3">
+          <div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-sm space-y-3 text-xs">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex flex-wrap gap-1.5">
-                ${[['all','Toutes ('+db.fts.length+')'],['FT Réseau','FT Réseau (36)'],['FT Fêtes 2026','🎄 FT Fêtes 2026 (3)']].map(([k,lbl]) =>
-                  `<button type="button" onclick="ui.ftFolder='${k}';renderFiches()" class="px-3 py-1.5 rounded-xl text-xs font-bold ${ui.ftFolder===k?'bg-wheat-600 text-white':'bg-slate-100 text-slate-700 hover:bg-slate-200'}">${lbl}</button>`
+                ${[['all','Toutes ('+db.fts.length+')'],['FT Réseau','FT Réseau (36)'],['FT Fêtes 2026','FT Fêtes 2026 (3)']].map(([k,l]) =>
+                  `<button type="button" onclick="ui.ftFolder='${k}';renderFiches()" class="px-3 py-1.5 rounded-xl font-bold ${ui.ftFolder===k?'bg-wheat-600 text-white shadow':'bg-slate-100 text-slate-700 hover:bg-slate-200'}">${l}</button>`
                 ).join('')}
                 ${isAdmin() ? `
-                  <select onchange="ui.ftStatus=this.value;renderFiches()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-bold bg-amber-50">
-                    <option value="all" ${ui.ftStatus==='all'?'selected':''}>Tous statuts</option>
-                    <option value="on" ${ui.ftStatus==='on'?'selected':''}>En Gamme uniquement</option>
-                    <option value="off" ${ui.ftStatus==='off'?'selected':''}>Hors Gamme uniquement</option>
+                  <select onchange="ui.ftStatus=this.value;renderFiches()" class="px-2.5 py-1.5 rounded-xl border border-slate-300 font-bold bg-white">
+                    <option value="all" ${ui.ftStatus==='all'?'selected':''}>Statut : Tous</option>
+                    <option value="on" ${ui.ftStatus==='on'?'selected':''}>En Gamme</option>
+                    <option value="off" ${ui.ftStatus==='off'?'selected':''}>Hors Gamme</option>
                   </select>` : ''}
               </div>
-              <input value="${esc(ui.ftSearch)}" oninput="ui.ftSearch=this.value;renderFiches()" placeholder="Rechercher parmi les 39 FT (Gaspard, Sarrasin, Galette...)..." class="px-3.5 py-1.5 rounded-xl border border-slate-300 text-xs w-full sm:w-72 outline-none focus:border-wheat-600">
+              <input value="${esc(ui.ftSearch)}" oninput="ui.ftSearch=this.value;renderFiches()" placeholder="Rechercher une FT, un pain, un PDF..." class="px-3.5 py-1.5 rounded-xl border border-slate-300 outline-none focus:border-wheat-600">
             </div>
-            <div class="flex flex-wrap gap-1.5">
-              ${fams.map(fm => `<button type="button" onclick="ui.ftFam='${fm}';renderFiches()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${ui.ftFam===fm?'bg-slate-900 text-white':'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${fm==='all'?'Toutes familles':fm}</button>`).join('')}
+            <div class="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100">
+              ${families.map(fm => `<button type="button" onclick="ui.ftFam='${esc(fm)}';renderFiches()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${ui.ftFam===fm?'bg-slate-900 text-amber-300':'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${fm==='all'?'Toutes familles':esc(fm)}</button>`).join('')}
             </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             ${filtered.map(f => {
               const hasPdf = pdfHasBlob.has(f.id);
-              return `<div class="bg-white rounded-3xl p-4 border ${f.active?'border-slate-200':'border-red-300 bg-red-50/30'} shadow-sm hover:shadow-md transition flex flex-col justify-between gap-3">
-                <div class="space-y-2">
-                  <div class="flex items-start justify-between gap-2">
-                    <div class="flex flex-wrap gap-1">
-                      <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${f.folder==='FT Fêtes 2026'?'bg-rose-100 text-rose-800':'bg-wheat-100 text-wheat-900'}">${esc(f.folder)}</span>
-                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">${esc(f.family)}</span>
-                    </div>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${f.active?'bg-emerald-100 text-emerald-800':'bg-red-100 text-red-700'}">${f.active?'En Gamme':'Hors Gamme'}</span>
+              return `<div class="bg-white rounded-3xl p-4 border ${f.active?'border-slate-200':'border-red-200 bg-red-50/30'} shadow-sm flex flex-col justify-between gap-3 text-xs">
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${f.folder==='FT Fêtes 2026'?'bg-rose-100 text-rose-800':'bg-wheat-100 text-wheat-900'}">${esc(f.folder)}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${hasPdf?'bg-emerald-100 text-emerald-800':'bg-slate-100 text-slate-500'}">${hasPdf?'PDF lié ✓':'Fiche texte'}</span>
                   </div>
-                  <h3 class="font-display font-bold text-base text-slate-900 leading-snug">${esc(f.title)}</h3>
-                  <div class="text-[11px] text-slate-600 space-y-1">
-                    <div><strong class="text-slate-800">Pétrissage / Calibrage :</strong> ${esc(f.kneading)}</div>
-                    <div><strong class="text-slate-800">Cuisson :</strong> ${esc(f.baking)} ${f.weightG ? `• <strong>${f.weightG}g cru</strong>` : ''}</div>
-                    <div class="text-[10px] text-slate-400 font-mono truncate"><i class="ph-fill ph-file-pdf text-red-500 mr-1"></i>${esc(f.pdf)} ${hasPdf?'<span class="text-emerald-600 font-sans font-bold">• PDF lié ✓</span>':''}</div>
-                  </div>
+                  <h3 class="font-display font-bold text-sm text-slate-900">${esc(f.title)}</h3>
+                  <div class="text-[11px] text-slate-600"><strong>Calibrage :</strong> ${esc(f.kneading)}</div>
+                  <div class="text-[11px] text-slate-600"><strong>Cuisson :</strong> ${esc(f.baking)}</div>
                 </div>
                 <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                  <button type="button" onclick="openFtModal('${f.id}')" class="flex-1 py-2 px-3 rounded-xl bg-wheat-600 hover:bg-wheat-700 text-white text-xs font-bold transition">Ouvrir la Fiche</button>
-                  ${isAdmin() ? `
-                    <button type="button" onclick="toggleFtGamme('${f.id}')" title="Ajouter ou retirer de la gamme" class="px-2.5 py-2 rounded-xl text-xs font-bold ${f.active?'bg-red-50 text-red-700 hover:bg-red-100':'bg-emerald-50 text-emerald-800 hover:bg-emerald-100'}">${f.active?'Retirer':'Activer'}</button>
-                    <button type="button" onclick="openFtEditModal('${f.id}')" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700"><i class="ph-bold ph-pencil-simple"></i></button>` : ''}
+                  <button type="button" onclick="openFtModal('${f.id}')" class="flex-1 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold">Ouvrir la Fiche</button>
+                  ${isAdmin() ? `<button type="button" onclick="toggleFtGamme('${f.id}')" class="px-2.5 py-1.5 rounded-xl font-bold ${f.active?'bg-emerald-100 text-emerald-800':'bg-red-100 text-red-700'}">${f.active?'En Gamme':'Hors Gamme'}</button>` : ''}
                 </div>
               </div>`;
-            }).join('') || '<div class="col-span-full py-12 text-center text-slate-400 bg-white rounded-3xl border border-slate-200">Aucune fiche technique ne correspond à ce filtre.</div>'}
+            }).join('') || '<div class="col-span-full py-10 text-center text-slate-400">Aucune fiche technique ne correspond à ce filtre.</div>'}
           </div>`;
       } else if (ui.ftTab === 'kneading') {
-        bodyHtml = `<div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-x-auto">
-          <table class="w-full text-left text-xs border-collapse">
-            <thead class="bg-slate-900 text-white text-[11px] uppercase">
-              <tr><th class="py-3 px-4">Pétrie / Base</th><th class="py-3 px-3">Farine</th><th class="py-3 px-3">Hydrat.</th><th class="py-3 px-3">Vitesse 1</th><th class="py-3 px-3">Vitesse 2</th><th class="py-3 px-3">T° Base</th><th class="py-3 px-4">Pointage &amp; Protocole</th></tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-              ${db.petries.map(p => `<tr class="hover:bg-wheat-50/60">
-                <td class="py-3 px-4 font-bold text-slate-900">${esc(p.name)}</td>
-                <td class="py-3 px-3">${esc(p.flourName)}</td>
-                <td class="py-3 px-3 font-bold text-sky-700">${(p.hydr/10).toFixed(0)}%</td>
-                <td class="py-3 px-3 font-bold">${esc(p.v1)}</td>
-                <td class="py-3 px-3 font-bold text-wheat-800">${esc(p.v2)}</td>
-                <td class="py-3 px-3">${esc(p.temp)}</td>
-                <td class="py-3 px-4 text-slate-600">${esc(p.pointage)}</td>
-              </tr>`).join('')}
-            </tbody>
-          </table>
-        </div>`;
+        bodyHtml = `
+          <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-x-auto text-xs">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-slate-50 border-b border-slate-200 text-[11px] uppercase text-slate-600 font-bold">
+                <tr><th class="py-3 px-4">Pétrie</th><th class="py-3 px-3">Farine(s)</th><th class="py-3 px-3">Vitesse 1</th><th class="py-3 px-3">Vitesse 2</th><th class="py-3 px-3">T° Base</th><th class="py-3 px-4">Pointage &amp; Conduite</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${db.petries.map(p => `<tr class="hover:bg-wheat-50/40">
+                  <td class="py-2.5 px-4 font-bold text-slate-900">${esc(p.name)}</td>
+                  <td class="py-2.5 px-3 text-slate-700">${esc(p.flourName)}</td>
+                  <td class="py-2.5 px-3 font-bold text-wheat-800">${esc(p.v1)}</td>
+                  <td class="py-2.5 px-3 font-bold text-sky-800">${esc(p.v2)}</td>
+                  <td class="py-2.5 px-3">${esc(p.temp)}</td>
+                  <td class="py-2.5 px-4 text-slate-600">${esc(p.pointage)}</td>
+                </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>`;
       } else {
-        bodyHtml = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          ${db.petries.map(p => `<div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-sm space-y-2 text-xs">
-            <div class="font-display font-bold text-sm text-wheat-900 border-b border-wheat-100 pb-2">${esc(p.name)} — Base 1 kg</div>
-            <div class="space-y-1">
-              <div class="flex justify-between"><span>${esc(p.flourName)}</span><strong>1000 g</strong></div>
-              ${p.hydr?`<div class="flex justify-between"><span>Eau (${p.temp})</span><strong>${p.hydr} g</strong></div>`:''}
-              ${p.levain?`<div class="flex justify-between"><span>Levain naturel</span><strong>${p.levain} g</strong></div>`:''}
-              <div class="flex justify-between"><span>Sel</span><strong>${p.salt} g</strong></div>
-              ${p.yeast?`<div class="flex justify-between"><span>Levure fraîche</span><strong>${p.yeast} g</strong></div>`:''}
-              ${p.butter?`<div class="flex justify-between"><span>Beurre</span><strong>${p.butter} g</strong></div>`:''}
-              ${p.sugar?`<div class="flex justify-between"><span>Sucre</span><strong>${p.sugar} g</strong></div>`:''}
-              ${p.eggs?`<div class="flex justify-between"><span>Œufs</span><strong>${p.eggs} g</strong></div>`:''}
-              ${p.milk?`<div class="flex justify-between"><span>Lait</span><strong>${p.milk} g</strong></div>`:''}
-              ${p.oil?`<div class="flex justify-between"><span>Huile d'olive</span><strong>${p.oil} g</strong></div>`:''}
-            </div>
-          </div>`).join('')}
-        </div>`;
+        bodyHtml = `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+            ${db.petries.filter(p => !p.fromTradition).map(p => `
+              <div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-sm space-y-2">
+                <div class="flex justify-between items-center border-b border-slate-100 pb-2">
+                  <h3 class="font-display font-bold text-sm text-slate-900">${esc(p.name)}</h3>
+                  <span class="px-2 py-0.5 rounded-full bg-wheat-100 text-wheat-900 text-[10px] font-bold">Base 1 kg farine</span>
+                </div>
+                <div class="text-[11px] text-slate-500">${esc(p.flourName)}</div>
+                <div class="grid grid-cols-2 gap-1.5 bg-slate-50 p-2.5 rounded-2xl">
+                  ${p.hydr ? `<div>Eau : <strong>${p.hydr} g</strong></div>` : ''}
+                  ${p.bassinage ? `<div>Bassinage : <strong>${p.bassinage} g</strong></div>` : ''}
+                  ${p.levain ? `<div>Levain : <strong>${p.levain} g</strong></div>` : ''}
+                  ${p.salt ? `<div>Sel : <strong>${p.salt} g</strong></div>` : ''}
+                  ${p.yeast ? `<div>Levure : <strong>${p.yeast} g</strong></div>` : ''}
+                  ${p.milk ? `<div>Lait : <strong>${p.milk} g</strong></div>` : ''}
+                  ${p.butter ? `<div>Beurre : <strong>${p.butter} g</strong></div>` : ''}
+                  ${p.sugar ? `<div>Sucre : <strong>${p.sugar} g</strong></div>` : ''}
+                  ${p.eggs ? `<div>Œufs : <strong>${p.eggs} g</strong></div>` : ''}
+                  ${p.cereales ? `<div>${esc(p.cerealesLabel||'Céréales')} : <strong>${p.cereales} g</strong></div>` : ''}
+                </div>
+              </div>`).join('')}
+          </div>`;
       }
 
       document.getElementById('mainContent').innerHTML = `
-        <div class="bg-white rounded-3xl p-5 border border-wheat-200 shadow-sm space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 class="font-display text-xl font-bold text-slate-900">Fiches Techniques Officielles Chez Jules (${db.fts.length})</h2>
-              <p class="text-xs text-slate-500">36 fiches <strong>FT Réseau</strong> + 3 fiches <strong>FT Fêtes 2026</strong> reliées aux produits, aux pétries et au lecteur PDF local.</p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <label class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold cursor-pointer flex items-center gap-1.5">
-                <i class="ph-bold ph-file-pdf"></i> Associer vos PDF (${pdfHasBlob.size}/${db.fts.length})
-                <input type="file" multiple accept=".pdf" class="hidden" onchange="handleBulkPdfMatch(this.files);this.value=''">
-              </label>
-              ${isAdmin() ? `
-                <button type="button" onclick="toggleFetesGamme()" class="px-3 py-2 rounded-xl ${fetesOn?'bg-rose-100 text-rose-900 border border-rose-300':'bg-emerald-600 text-white'} text-xs font-bold">
-                  🎄 ${fetesOn ? 'Retirer Gamme Fêtes 2026' : 'Activer Gamme Fêtes 2026'}
-                </button>
-                <button type="button" onclick="openFtEditModal(null)" class="px-3 py-2 rounded-xl bg-wheat-600 hover:bg-wheat-700 text-white text-xs font-bold">+ Nouvelle FT</button>` : ''}
-            </div>
+        <div class="bg-white rounded-3xl p-5 border border-wheat-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="font-display text-xl font-bold text-slate-900">Fiches Techniques Officielles Chez Jules (${db.fts.length} FT)</h2>
+            <p class="text-xs text-slate-500">36 fiches <strong>FT Réseau</strong> + 3 fiches <strong>FT Fêtes 2026</strong> reliées aux produits, pétries et au lecteur PDF persistant.</p>
           </div>
-          <div class="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100">
-            ${[['cards','1. Bibliothèque 39 FT'],['kneading','2. Guide des Pétrissages'],['base1kg','3. Recettes Base 1 kg']].map(([k,lbl]) =>
-              `<button type="button" onclick="ui.ftTab='${k}';renderFiches()" class="px-3.5 py-2 rounded-xl text-xs font-bold ${ui.ftTab===k?'bg-slate-900 text-white shadow':'bg-slate-100 text-slate-700 hover:bg-slate-200'}">${lbl}</button>`
-            ).join('')}
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold cursor-pointer">
+              <i class="ph-bold ph-file-pdf mr-1"></i>Associer vos PDF (${pdfHasBlob.size}/${db.fts.length})
+              <input type="file" accept=".pdf" multiple class="hidden" onchange="handleBulkPdfMatch(this.files);this.value=''">
+            </label>
+            ${isAdmin() ? `<button type="button" onclick="openFtEditModal(null)" class="px-3 py-1.5 rounded-xl bg-wheat-600 text-white text-xs font-bold">+ Nouvelle FT</button>` : ''}
+            <div class="flex bg-slate-100 p-1 rounded-xl gap-1 text-xs">
+              ${[['cards','1. Bibliothèque (39)'],['kneading','2. Guide Pétrissages'],['base1kg','3. Recettes 1 kg']].map(([k,l]) =>
+                `<button type="button" onclick="ui.ftTab='${k}';renderFiches()" class="px-2.5 py-1 rounded-lg font-bold ${ui.ftTab===k?'bg-wheat-600 text-white shadow':'text-slate-600'}">${l}</button>`
+              ).join('')}
+            </div>
           </div>
         </div>
         ${bodyHtml}`;
     }
 
     /* 7D. VUE OBJECTIFS TBB & CA RÉALISÉ */
-    function updateObjectiveField(dk, field, val) {
-      const o = db.objectives[ui.storeId][ui.week][dk];
-      o[field] = field === 'note' ? val : (val === '' ? (field === 'real' ? null : 0) : Number(val));
+    function updateObjCell(dk, field, val) {
+      const cell = db.objectives[ui.storeId][ui.week][dk];
+      if (field === 'note') cell.note = val;
+      else if (field === 'real') cell.real = val === '' ? null : Math.max(0, Number(val) || 0);
+      else cell[field] = Math.max(0, Number(val) || 0);
       saveDb();
       updateHeaderGauge();
       renderObjectifs();
     }
     function renderObjectifs() {
       const w = calcWeekCa(ui.storeId, ui.week);
+      const pctPrev = w.obj > 0 ? Math.round(((w.prev - w.obj) / w.obj) * 100) : 0;
       document.getElementById('mainContent').innerHTML = `
         <div class="bg-white rounded-3xl p-5 border border-wheat-200 shadow-sm space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 class="font-display text-xl font-bold text-slate-900">Objectifs TBB &amp; CA Réalisé — ${esc(getStoreName(ui.storeId))} (${ui.week})</h2>
-              <p class="text-xs text-slate-500">Modifiez vos objectifs journaliers, saisissez vos CA réalisés et vos pertes.</p>
+              <h2 class="font-display text-xl font-bold text-slate-900">Suivi TBB : Objectifs, CA Prévu &amp; CA Réalisé — ${esc(getStoreName(ui.storeId))}</h2>
+              <p class="text-xs text-slate-500">Modifiez vos objectifs hebdomadaires, saisissez votre CA réalisé et suivez vos pertes quotidiennes.</p>
             </div>
             <button type="button" onclick="openCaModal()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Saisie rapide CA Réalisé</button>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200"><div class="text-slate-500 font-bold">Objectif TBB</div><div class="text-lg font-extrabold">${w.obj.toLocaleString('fr-FR')} €</div></div>
-            <div class="p-3.5 rounded-2xl bg-wheat-50 border border-wheat-200"><div class="text-wheat-800 font-bold">CA Prévu</div><div class="text-lg font-extrabold text-wheat-900">${w.prev.toLocaleString('fr-FR')} €</div></div>
-            <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200"><div class="text-emerald-800 font-bold">CA Réalisé (cumulé)</div><div class="text-lg font-extrabold text-emerald-900">${w.real.toLocaleString('fr-FR')} €</div></div>
-            <div class="p-3.5 rounded-2xl bg-red-50 border border-red-200"><div class="text-red-700 font-bold">Pertes déclarées</div><div class="text-lg font-extrabold text-red-800">${w.pertes.toLocaleString('fr-FR')} €</div></div>
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200"><div class="text-slate-500 font-bold">Objectif Semaine</div><div class="text-lg font-extrabold text-slate-900">${w.obj.toLocaleString('fr-FR')} €</div></div>
+            <div class="p-3.5 rounded-2xl bg-wheat-50 border border-wheat-200"><div class="text-wheat-800 font-bold">CA Prévu (${pctPrev>=0?'+':''}${pctPrev}%)</div><div class="text-lg font-extrabold text-wheat-900">${w.prev.toLocaleString('fr-FR')} €</div></div>
+            <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200"><div class="text-emerald-800 font-bold">CA Réalisé cumulé</div><div class="text-lg font-extrabold text-emerald-900">${w.real.toLocaleString('fr-FR')} €</div></div>
+            <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200"><div class="text-rose-800 font-bold">Pertes cumulées</div><div class="text-lg font-extrabold text-rose-900">${w.pertes.toLocaleString('fr-FR')} €</div></div>
           </div>
           <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs border-collapse">
-              <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-bold">
-                <tr><th class="py-2.5 px-3">Jour</th><th class="py-2.5 px-2 text-right">Objectif TBB (€)</th><th class="py-2.5 px-2 text-right">CA Prévu (€)</th><th class="py-2.5 px-2 text-right">CA Réalisé (€)</th><th class="py-2.5 px-2 text-right">Pertes (€)</th><th class="py-2.5 px-3">Note / Météo</th></tr>
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-50 border-b border-slate-200 text-[11px] uppercase text-slate-500 font-bold">
+                <tr><th class="py-2.5 px-3">Jour</th><th class="py-2.5 px-2 text-right">Objectif TBB (€)</th><th class="py-2.5 px-2 text-right">CA Prévu (€)</th><th class="py-2.5 px-2 text-right">CA Réalisé (€)</th><th class="py-2.5 px-2 text-right">Écart Réal/Obj</th><th class="py-2.5 px-2 text-right">Pertes (€)</th><th class="py-2.5 px-3">Note / Événement</th></tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
-                ${DAYS.map((d,i) => {
+                ${DAYS.map((d, i) => {
                   const o = db.objectives[ui.storeId][ui.week][d.k];
                   const prev = calcDayCa(ui.storeId, ui.week, d.k);
+                  const diff = (o.real !== null && o.obj > 0) ? Math.round(((o.real - o.obj) / o.obj) * 100) : null;
                   return `<tr>
                     <td class="py-2 px-3 font-bold">${d.l} <span class="text-slate-400 font-normal">${WEEKS[ui.week].d[i]}</span></td>
-                    <td class="py-2 px-2 text-right"><input type="number" value="${o.obj}" onchange="updateObjectiveField('${d.k}','obj',this.value)" class="w-24 px-2 py-1 rounded-lg border border-slate-200 text-right font-bold"></td>
-                    <td class="py-2 px-2 text-right font-extrabold text-wheat-800">${prev.toLocaleString('fr-FR')} €</td>
-                    <td class="py-2 px-2 text-right"><input type="number" value="${o.real ?? ''}" placeholder="—" onchange="updateObjectiveField('${d.k}','real',this.value)" class="w-24 px-2 py-1 rounded-lg border border-emerald-300 bg-emerald-50/40 text-right font-bold"></td>
-                    <td class="py-2 px-2 text-right"><input type="number" value="${o.pertes || 0}" onchange="updateObjectiveField('${d.k}','pertes',this.value)" class="w-20 px-2 py-1 rounded-lg border border-slate-200 text-right"></td>
-                    <td class="py-2 px-3"><input type="text" value="${esc(o.note)}" placeholder="Événement, météo..." onchange="updateObjectiveField('${d.k}','note',this.value)" class="w-full px-2 py-1 rounded-lg border border-slate-200"></td>
+                    <td class="py-2 px-2 text-right"><input type="number" value="${o.obj}" onchange="updateObjCell('${d.k}','obj',this.value)" class="w-24 px-2 py-1 rounded-lg border border-slate-200 text-right font-bold"></td>
+                    <td class="py-2 px-2 text-right font-extrabold text-wheat-900">${prev.toLocaleString('fr-FR')} €</td>
+                    <td class="py-2 px-2 text-right"><input type="number" value="${o.real ?? ''}" placeholder="—" onchange="updateObjCell('${d.k}','real',this.value)" class="w-24 px-2 py-1 rounded-lg border border-emerald-300 bg-emerald-50/40 text-right font-bold"></td>
+                    <td class="py-2 px-2 text-right font-bold ${diff===null?'text-slate-400':diff>=0?'text-emerald-700':'text-red-600'}">${diff===null?'—':(diff>=0?'+':'')+diff+'%'}</td>
+                    <td class="py-2 px-2 text-right"><input type="number" value="${o.pertes || 0}" onchange="updateObjCell('${d.k}','pertes',this.value)" class="w-20 px-2 py-1 rounded-lg border border-slate-200 text-right"></td>
+                    <td class="py-2 px-3"><input value="${esc(o.note || '')}" onchange="updateObjCell('${d.k}','note',this.value)" placeholder="Météo, fête, commande..." class="w-full px-2 py-1 rounded-lg border border-slate-200"></td>
                   </tr>`;
                 }).join('')}
               </tbody>
@@ -1075,64 +1395,173 @@
     }
 
     /* 7E. VUE COMMANDES MATIÈRES PREMIÈRES (DU ... AU ...) */
+    function setMpStock(key, val) {
+      db.mpStocks = db.mpStocks || {};
+      db.mpStocks[key] = Math.max(0, Number(val) || 0);
+      saveDb();
+      renderMatieres();
+    }
+    function setMpPreset(preset) {
+      if (preset === 'week') { ui.mpFrom = ui.week; ui.mpTo = ui.week; }
+      else if (preset === '2w') {
+        const ks = Object.keys(WEEKS), i = ks.indexOf(ui.week);
+        ui.mpFrom = ks[i]; ui.mpTo = ks[Math.min(ks.length - 1, i + 1)];
+      } else if (preset === 'dec') { ui.mpFrom = 'S49'; ui.mpTo = 'S53'; }
+      else if (preset === 'fetes') { ui.mpFrom = 'S52'; ui.mpTo = 'S53'; }
+      renderMatieres();
+    }
     function computeMpPeriod() {
       const wkKeys = Object.keys(WEEKS);
       const i1 = wkKeys.indexOf(ui.mpFrom), i2 = wkKeys.indexOf(ui.mpTo);
       const selWeeks = wkKeys.slice(Math.min(i1,i2), Math.max(i1,i2) + 1);
       const stores = ui.mpScope === 'ALL' ? db.stores.map(s => s.id) : [ui.mpScope];
       const m = 1 + (Number(ui.mpMargin) || 0) / 100;
-      const flours = {}, extras = { 'Beurre (kg)':0, 'Œufs (kg)':0, 'Lait (L)':0, 'Sucre (kg)':0, 'Sel (kg)':0, 'Levure fraîche (kg)':0, 'Huile d’olive (L)':0 };
+      const flours = {};
+      const bof = { 'Beurre Sec / Tourage (kg)': 0, 'Œufs entiers (kg)': 0, 'Lait entier (L)': 0 };
+      const economat = { 'Sel fin (kg)': 0, 'Levure fraîche (kg)': 0, 'Sucre semoule (kg)': 0, 'Huile d’olive (L)': 0 };
       const incorps = {};
 
       stores.forEach(sId => selWeeks.forEach(wk => DAYS.forEach(d => {
         calcPetriesForDay(sId, wk, d.k).forEach(r => {
-          flours[r.pet.flourName] = (flours[r.pet.flourName] || 0) + r.ing.flour;
-          extras['Beurre (kg)'] += r.ing.butter;
-          extras['Œufs (kg)'] += r.ing.eggs;
-          extras['Lait (L)'] += r.ing.milk;
-          extras['Sucre (kg)'] += r.ing.sugar;
-          extras['Sel (kg)'] += r.ing.salt;
-          extras['Levure fraîche (kg)'] += r.ing.yeast;
-          extras['Huile d’olive (L)'] += r.ing.oil;
+          (r.floursBreakdown || []).forEach(fl => {
+            if (fl.kg > 0) flours[fl.name] = (flours[fl.name] || 0) + fl.kg;
+          });
+          if (r.ing.cereales > 0) {
+            const cLbl = r.pet.cerealesLabel || 'Céréales / Graines torréfiées';
+            incorps[cLbl] = (incorps[cLbl] || 0) + r.ing.cereales;
+          }
+          bof['Beurre Sec / Tourage (kg)'] += r.ing.butter;
+          bof['Œufs entiers (kg)'] += r.ing.eggs;
+          bof['Lait entier (L)'] += r.ing.milk;
+          economat['Sel fin (kg)'] += r.ing.salt;
+          economat['Levure fraîche (kg)'] += r.ing.yeast;
+          economat['Sucre semoule (kg)'] += r.ing.sugar;
+          economat['Huile d’olive (L)'] += r.ing.oil;
         });
-        const lv = calcLevainVeille(sId, wk, d.k);
-        flours['Farine BioBise T80 Meule'] = (flours['Farine BioBise T80 Meule'] || 0) + lv.flourT80Kg;
+        if (ui.mpIncludeLevain) {
+          const lv = calcLevainVeille(sId, wk, d.k);
+          flours['Farine BIOBISE'] = (flours['Farine BIOBISE'] || 0) + lv.flourT80Kg;
+        }
         db.products.forEach(p => {
           if (p.active && p.incorpoG > 0) {
-            const kg = (getQty(sId, wk, p.id, d.k) * p.incorpoG) / 1000;
-            if (kg > 0) incorps[p.name] = (incorps[p.name] || 0) + kg;
+            const direct = getQty(sId, wk, p.id, d.k);
+            const linked = getLinkedBreadExtra(sId, wk, p.id, d.k);
+            const kg = ((direct + linked) * p.incorpoG) / 1000;
+            if (kg > 0) {
+              const lbl = p.incorpoLabel || p.name;
+              incorps[lbl] = (incorps[lbl] || 0) + kg;
+            }
           }
         });
       })));
-      Object.keys(flours).forEach(k => flours[k] *= m);
-      Object.keys(extras).forEach(k => extras[k] *= m);
-      Object.keys(incorps).forEach(k => incorps[k] *= m);
-      return { selWeeks, flours, extras, incorps };
+      [flours, bof, economat, incorps].forEach(obj => Object.keys(obj).forEach(k => obj[k] *= m));
+      return { selWeeks, flours, bof, economat, incorps };
     }
     function exportMpExcel() {
       if (!window.XLSX) return notify('Librairie Excel en cours de chargement...', 'info');
       const mp = computeMpPeriod();
-      const rows = [['Famille','Matière Première','Quantité estimée (avec marge)']];
-      Object.entries(mp.flours).forEach(([k,v]) => rows.push(['Farines', k, Number(v.toFixed(2))]));
-      Object.entries(mp.extras).forEach(([k,v]) => { if (v > 0.05) rows.push(['Économat', k, Number(v.toFixed(2))]); });
-      Object.entries(mp.incorps).forEach(([k,v]) => rows.push(['Incorporations', k, Number(v.toFixed(2))]));
+      const st = db.mpStocks || {};
+      const rows = [['Famille Fournisseur','Matière Première','Besoin Brut (avec marge)','Stock Actuel','Net à Commander','Sacs 25kg (Farines)']];
+      const pushGroup = (fam, obj, isFlour = false) => {
+        Object.entries(obj).forEach(([k,v]) => {
+          if (v <= 0.02) return;
+          const stock = Number(st[k]) || 0;
+          const net = Math.max(0, v - stock);
+          rows.push([fam, k, Number(v.toFixed(2)), stock, Number(net.toFixed(2)), isFlour ? Math.ceil(net / 25) : '']);
+        });
+      };
+      pushGroup('Meunerie / Farines', mp.flours, true);
+      pushGroup('BOF (Beurre / Œufs / Lait)', mp.bof);
+      pushGroup('Économat Fournil', mp.economat);
+      pushGroup('Fruits secs, Graines & Garnitures', mp.incorps);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'Commandes_MP');
       XLSX.writeFile(wb, `Commandes_MP_${ui.mpScope}_${ui.mpFrom}_${ui.mpTo}.xlsx`);
       notify('Export Excel Commandes MP téléchargé !');
     }
+    function exportMpPdfDirect() {
+      if (!window.jspdf) return notify('Librairie jsPDF en cours de chargement...', 'info');
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait' });
+      const mp = computeMpPeriod();
+      const st = db.mpStocks || {};
+      doc.setFontSize(13);
+      doc.text(`Chez Jules — Commandes Matières Premières (${ui.mpScope === 'ALL' ? '9 Boutiques' : getStoreName(ui.mpScope)} • ${ui.mpFrom} à ${ui.mpTo})`, 14, 15);
+      const body = [];
+      const addGrp = (fam, obj, isFlour = false) => {
+        Object.entries(obj).forEach(([k,v]) => {
+          if (v <= 0.02) return;
+          const stock = Number(st[k]) || 0;
+          const net = Math.max(0, v - stock);
+          body.push([fam, k, v.toFixed(2), stock.toFixed(1), net.toFixed(2), isFlour ? Math.ceil(net / 25) + ' sacs' : '-']);
+        });
+      };
+      addGrp('Farines', mp.flours, true);
+      addGrp('BOF', mp.bof);
+      addGrp('Économat', mp.economat);
+      addGrp('Garnitures', mp.incorps);
+      doc.autoTable({ startY: 22, head: [['Famille','Matière Première','Besoin','Stock','À Commander','Condit.']], body });
+      doc.save(`Commandes_MP_${ui.mpScope}_${ui.mpFrom}_${ui.mpTo}.pdf`);
+      notify('PDF Commandes MP téléchargé !');
+    }
+    function renderMpTableCard(title, badgeCls, entries, isFlour = false) {
+      const st = db.mpStocks || {};
+      const valid = entries.filter(x => x[1] > 0.02);
+      return `<div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-display font-bold text-base text-slate-900">${title}</h3>
+          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${badgeCls}">${valid.length} réf.</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse text-xs">
+            <thead><tr class="border-b border-slate-200 text-slate-500 text-[10px] uppercase">
+              <th class="py-1.5 text-left">Matière Première</th>
+              <th class="py-1.5 text-right">Besoin</th>
+              <th class="py-1.5 text-right w-20">Stock</th>
+              <th class="py-1.5 text-right">À Comm.</th>
+              ${isFlour ? '<th class="py-1.5 text-right">Sacs 25kg</th>' : ''}
+            </tr></thead>
+            <tbody class="divide-y divide-slate-100">
+              ${valid.map(([k, v]) => {
+                const stock = Number(st[k]) || 0;
+                const net = Math.max(0, v - stock);
+                return `<tr>
+                  <td class="py-1.5 font-semibold text-slate-800">${esc(k)}</td>
+                  <td class="py-1.5 text-right font-bold">${v.toFixed(1)}</td>
+                  <td class="py-1.5 text-right"><input type="number" min="0" step="0.5" value="${stock}" onchange="setMpStock('${esc(k)}', this.value)" class="w-16 px-1.5 py-0.5 rounded-lg border border-slate-200 text-right bg-slate-50 font-semibold"></td>
+                  <td class="py-1.5 text-right font-extrabold ${net>0?'text-emerald-700':'text-slate-400'}">${net.toFixed(1)}</td>
+                  ${isFlour ? `<td class="py-1.5 text-right font-extrabold text-wheat-700">${Math.ceil(net / 25)}</td>` : ''}
+                </tr>`;
+              }).join('') || `<tr><td colspan="${isFlour?5:4}" class="py-4 text-center text-slate-400">Aucun besoin sur cette période.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+    }
     function renderMatieres() {
       const mp = computeMpPeriod();
       const totalFlour = Object.values(mp.flours).reduce((a,b) => a+b, 0);
+      const totalBof = Object.values(mp.bof).reduce((a,b) => a+b, 0);
+      const totalIncorps = Object.values(mp.incorps).reduce((a,b) => a+b, 0);
+      const nbDays = mp.selWeeks.length * 7;
+
       document.getElementById('mainContent').innerHTML = `
         <div class="bg-white rounded-3xl p-5 border border-wheat-200 shadow-sm space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 class="font-display text-xl font-bold text-slate-900">Calculateur Commandes Matières Premières</h2>
-              <p class="text-xs text-slate-500">Cumul des farines (incluant Levain BioBise J-1), économat et incorporations sur la période choisie.</p>
+              <h2 class="font-display text-xl font-bold text-slate-900">Calculateur Commandes Matières Premières &amp; Stocks</h2>
+              <p class="text-xs text-slate-500">Cumul des farines (avec Levain BioBise J-1), BOF, économat et incorporations sur <strong>${nbDays} jours</strong>. Saisissez votre stock pour obtenir le <strong>Net à Commander</strong>.</p>
             </div>
-            <button type="button" onclick="exportMpExcel()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"><i class="ph-bold ph-file-xls mr-1"></i>Exporter Excel (.xlsx)</button>
+            <div class="flex flex-wrap gap-2">
+              <label class="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-bold cursor-pointer flex items-center gap-1.5">
+                <i class="ph-bold ph-upload-simple"></i> Importer Excel (.xlsx)
+                <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="importExcelForecastFile(this.files[0]);this.value=''">
+              </label>
+              <button type="button" onclick="exportMpPdfDirect()" class="px-3.5 py-2 rounded-xl bg-wheat-600 hover:bg-wheat-700 text-white text-xs font-bold">⚡ PDF Commandes</button>
+              <button type="button" onclick="exportMpExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"><i class="ph-bold ph-file-xls mr-1"></i>Excel (.xlsx)</button>
+            </div>
           </div>
+
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs p-3.5 rounded-2xl bg-wheat-50 border border-wheat-200">
             <div><label class="block font-bold mb-1">Périmètre</label>
               <select onchange="ui.mpScope=this.value;renderMatieres()" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white font-bold">
@@ -1150,157 +1579,307 @@
               <input type="number" min="0" max="40" value="${ui.mpMargin}" onchange="ui.mpMargin=Number(this.value)||0;renderMatieres()" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white font-bold">
             </div>
           </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="setMpPreset('week')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-wheat-100 font-bold">Semaine active</button>
+              <button type="button" onclick="setMpPreset('2w')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-wheat-100 font-bold">Quinzaine (2 sem.)</button>
+              <button type="button" onclick="setMpPreset('dec')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-wheat-100 font-bold">Décembre (S49→S53)</button>
+              <button type="button" onclick="setMpPreset('fetes')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-800 border border-rose-200 font-bold">🎄 Fêtes (S52→S53)</button>
+            </div>
+            <div class="flex flex-wrap gap-3">
+              <label class="inline-flex items-center gap-1.5 font-semibold cursor-pointer"><input type="checkbox" ${ui.mpIncludeLevain?'checked':''} onchange="ui.mpIncludeLevain=this.checked;renderMatieres()"> Farine Levain J-1</label>
+            </div>
+          </div>
         </div>
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
-          <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm">
-            <h3 class="font-display font-bold text-base mb-3 text-wheat-900">Farines &amp; Meunerie (Total : ${totalFlour.toFixed(1)} kg • ${Math.ceil(totalFlour/25)} sacs 25kg)</h3>
-            <table class="w-full border-collapse">
-              <thead><tr class="border-b border-slate-200 text-slate-500"><th class="py-2 text-left">Farine</th><th class="py-2 text-right">Besoin (kg)</th><th class="py-2 text-right">Sacs 25kg</th></tr></thead>
-              <tbody class="divide-y divide-slate-100">
-                ${Object.entries(mp.flours).map(([k,v]) => `<tr><td class="py-2 font-semibold">${esc(k)}</td><td class="py-2 text-right font-extrabold">${v.toFixed(1)} kg</td><td class="py-2 text-right font-bold text-wheat-700">${Math.ceil(v/25)}</td></tr>`).join('')}
-              </tbody>
-            </table>
-          </div>
-          <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-4">
-            <div>
-              <h3 class="font-display font-bold text-base mb-2 text-slate-900">Économat Fournil</h3>
-              <div class="grid grid-cols-2 gap-2">
-                ${Object.entries(mp.extras).filter(x => x[1] > 0.05).map(([k,v]) => `<div class="p-2 rounded-xl bg-slate-50 flex justify-between"><span>${k}</span><strong>${v.toFixed(1)}</strong></div>`).join('')}
-              </div>
-            </div>
-            <div>
-              <h3 class="font-display font-bold text-base mb-2 text-slate-900">Incorporations &amp; Garnitures (kg)</h3>
-              <div class="max-h-48 overflow-y-auto divide-y divide-slate-100">
-                ${Object.entries(mp.incorps).map(([k,v]) => `<div class="py-1.5 flex justify-between"><span>${esc(k)}</span><strong>${v.toFixed(2)} kg</strong></div>`).join('') || '<div class="text-slate-400">Aucune incorporation</div>'}
-              </div>
-            </div>
-          </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+          <div class="p-3.5 rounded-2xl bg-white border border-wheat-200 shadow-sm"><div class="text-slate-500 font-bold">Total Farines</div><div class="text-lg font-extrabold text-wheat-900">${totalFlour.toFixed(1)} kg</div><div class="text-[11px] text-wheat-700 font-bold">${Math.ceil(totalFlour/25)} sacs de 25 kg</div></div>
+          <div class="p-3.5 rounded-2xl bg-white border border-amber-200 shadow-sm"><div class="text-slate-500 font-bold">Beurre / Œufs / Lait</div><div class="text-lg font-extrabold text-amber-900">${totalBof.toFixed(1)} kg/L</div></div>
+          <div class="p-3.5 rounded-2xl bg-white border border-sky-200 shadow-sm"><div class="text-slate-500 font-bold">Fruits secs &amp; Garnitures</div><div class="text-lg font-extrabold text-sky-900">${totalIncorps.toFixed(1)} kg</div></div>
+          <div class="p-3.5 rounded-2xl bg-slate-900 text-white shadow-sm"><div class="text-slate-300 font-bold">Période analysée</div><div class="text-lg font-extrabold text-amber-300">${mp.selWeeks.join(' → ')}</div><div class="text-[11px] text-slate-300">${nbDays} jours • Marge +${ui.mpMargin}%</div></div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          ${renderMpTableCard('1. Meunerie & Farines (kg + Sacs 25kg)', 'bg-wheat-100 text-wheat-900', Object.entries(mp.flours), true)}
+          ${renderMpTableCard('2. BOF — Beurre, Œufs & Lait', 'bg-amber-100 text-amber-900', Object.entries(mp.bof), false)}
+          ${renderMpTableCard('3. Économat Fournil (Sel, Levure, Sucre, Huile)', 'bg-slate-200 text-slate-800', Object.entries(mp.economat), false)}
+          ${renderMpTableCard('4. Fruits Secs, Graines, Pralines & Garnitures (kg)', 'bg-sky-100 text-sky-900', Object.entries(mp.incorps), false)}
         </div>`;
     }
 
+    /* 7E-bis. IMPORTATEUR EXCEL MULTI-ONGLETS (.xlsx — Ex: Feuille prévision Beynost Nov26.xlsx) */
+    let pendingExcelImport = null;
+    function importExcelForecastFile(file) {
+      if (!file) return;
+      if (!window.XLSX) return notify('Librairie SheetJS en cours de chargement, réessayez dans 1 seconde.', 'info');
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+          const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+          const fnameNorm = norm(file.name);
+          const detectedStore = db.stores.find(s => fnameNorm.includes(norm(s.name))) || db.stores.find(s => s.id === ui.storeId);
+          const matchedRows = [];
+          const seenProdIds = new Set();
+
+          wb.SheetNames.forEach(shName => {
+            const aoa = XLSX.utils.sheet_to_json(wb.Sheets[shName], { header: 1, defval: '' });
+            aoa.forEach(row => {
+              if (!Array.isArray(row) || row.length < 2) return;
+              const labelCell = row.find(c => typeof c === 'string' && c.trim().length > 2);
+              if (!labelCell) return;
+              const nl = norm(labelCell);
+              if (nl.length < 4) return;
+              const prod = db.products.find(p => {
+                const np = norm(p.name);
+                return np === nl || (nl.length >= 6 && (np.includes(nl) || nl.includes(np)));
+              });
+              if (!prod || seenProdIds.has(prod.id)) return;
+              const nums = row.filter(c => typeof c === 'number' && Number.isFinite(c) && c >= 0 && c < 5000);
+              if (!nums.length) return;
+              const dayQtys = {};
+              DAYS.forEach((d, idx) => { dayQtys[d.k] = Math.round(nums[idx] ?? nums[0] ?? 0); });
+              seenProdIds.add(prod.id);
+              matchedRows.push({ prodId: prod.id, name: prod.name, sheet: shName, dayQtys });
+            });
+          });
+
+          pendingExcelImport = { fileName: file.name, sheets: wb.SheetNames, targetStoreId: detectedStore.id, targetWeek: ui.week, rows: matchedRows };
+          openModal(`
+            <div class="p-5 bg-slate-900 text-white flex justify-between items-center">
+              <div>
+                <div class="text-[10px] uppercase font-bold text-emerald-300">Importateur Excel Feuille de Prévisions &amp; Pétries</div>
+                <h3 class="font-display font-bold text-lg">${esc(file.name)}</h3>
+              </div>
+              <button type="button" onclick="closeModal()"><i class="ph-bold ph-x text-lg"></i></button>
+            </div>
+            <div class="p-5 space-y-3 text-xs overflow-y-auto flex-1">
+              <div class="p-3 rounded-2xl bg-sky-50 border border-sky-200 text-sky-950">
+                <strong>${wb.SheetNames.length} onglet(s) analysé(s) :</strong> ${wb.SheetNames.map(esc).join(', ')}<br>
+                <strong>${matchedRows.length} produit(s) reconnu(s)</strong> et prêts à recalculer vos Pétries &amp; Matières Premières.
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div><label class="block font-bold mb-1">Boutique cible</label>
+                  <select id="impExcelStore" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold">
+                    ${db.stores.map(s => `<option value="${s.id}" ${s.id===detectedStore.id?'selected':''}>${esc(s.name)}</option>`).join('')}
+                  </select>
+                </div>
+                <div><label class="block font-bold mb-1">Semaine cible</label>
+                  <select id="impExcelWeek" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold">
+                    ${Object.keys(WEEKS).map(k => `<option value="${k}" ${k===ui.week?'selected':''}>${WEEKS[k].l}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+              <div class="max-h-60 overflow-y-auto border border-slate-200 rounded-2xl">
+                <table class="w-full text-left border-collapse text-[11px]">
+                  <thead class="bg-slate-50 border-b sticky top-0"><tr><th class="p-2">Produit reconnu</th><th class="p-2">Onglet</th>${DAYS.map(d=>`<th class="p-1.5 text-center">${d.s}</th>`).join('')}</tr></thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${matchedRows.map(r => `<tr><td class="p-2 font-bold">${esc(r.name)}</td><td class="p-2 text-slate-500">${esc(r.sheet)}</td>${DAYS.map(d=>`<td class="p-1.5 text-center font-bold">${r.dayQtys[d.k]}</td>`).join('')}</tr>`).join('') || '<tr><td colspan="9" class="p-6 text-center text-slate-400">Aucune correspondance automatique directe trouvée dans cet Excel. Vérifiez que les noms de produits figurent en colonne texte avec leurs quantités journalières.</td></tr>'}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div class="px-5 py-3 bg-slate-50 border-t flex justify-end gap-2 text-xs">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 font-bold">Annuler</button>
+              <button type="button" onclick="confirmExcelImport()" ${matchedRows.length?'':'disabled'} class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white font-bold">Injecter &amp; Recalculer Pétries / MP</button>
+            </div>`);
+        } catch (err) {
+          notify('Impossible de lire ce fichier Excel : ' + err.message, 'err');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+    function confirmExcelImport() {
+      if (!pendingExcelImport || !pendingExcelImport.rows.length) return;
+      const sId = document.getElementById('impExcelStore').value;
+      const wk = document.getElementById('impExcelWeek').value;
+      db.forecasts[sId] = db.forecasts[sId] || {};
+      db.forecasts[sId][wk] = db.forecasts[sId][wk] || {};
+      pendingExcelImport.rows.forEach(r => {
+        db.forecasts[sId][wk][r.prodId] = { ...r.dayQtys };
+      });
+      ui.storeId = sId;
+      ui.mpScope = sId;
+      ui.week = wk;
+      saveDb();
+      closeModal();
+      notify(`${pendingExcelImport.rows.length} produit(s) importé(s) pour ${getStoreName(sId)} (${wk}) — Pétries et MP recalculées !`);
+      renderApp();
+    }
+
     /* 7F. VUE IMPRESSIONS A4 & PDF DIRECT */
-    function buildPrintHtml() {
-      const dObj = DAYS.find(d => d.k === ui.printDay) || DAYS[0];
-      const title = `Chez Jules ${getStoreName(ui.storeId)} — ${ui.week} • ${dObj.l}`;
+    function buildPrintSheetHtml() {
+      const dayLabel = (DAYS.find(d => d.k === ui.printDay) || DAYS[0]).l;
+      const storeName = getStoreName(ui.storeId);
       if (ui.printSec === 'petries') {
         const lev = calcLevainVeille(ui.storeId, ui.week, ui.printDay);
-        const list = calcPetriesForDay(ui.storeId, ui.week, ui.printDay).filter(r => !ui.printHideZero || r.totalDoughG > 0);
-        return `<div class="space-y-3">
-          <div class="flex justify-between border-b-2 border-black pb-2">
-            <h3 class="font-display font-extrabold text-base">FEUILLE PÉTRIES FOURNIL — ${esc(title)}</h3>
-            <span class="text-xs font-bold">Levain J-1 pour ${lev.nextDayLabel} : ${lev.toMakeKg.toFixed(2)} kg (Chef ${lev.chefKg.toFixed(2)} | T80 ${lev.flourT80Kg.toFixed(2)} | Eau ${lev.waterKg.toFixed(2)})</span>
-          </div>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            ${list.map(r => `<div class="border border-slate-800 rounded-xl p-2.5 text-xs">
-              <div class="font-extrabold bg-slate-200 px-2 py-1 rounded mb-1.5 flex justify-between"><span>${esc(r.pet.name)}</span><span>Farine ${r.flourKg.toFixed(2)} kg • Pâte ${(r.totalDoughG/1000).toFixed(2)} kg</span></div>
-              <div class="text-[11px] mb-1.5">Eau ${r.ing.water.toFixed(2)}kg • Levain ${r.ing.levain.toFixed(2)}kg • Sel ${Math.round(r.ing.salt*1000)}g • Levure ${Math.round(r.ing.yeast*1000)}g ${r.ing.butter?`• Beurre ${r.ing.butter.toFixed(2)}kg`:''}</div>
-              <table class="w-full text-[11px] border-collapse">
-                <thead><tr><th class="border px-1.5 py-0.5 text-left">Référence</th><th class="border px-1.5 py-0.5 text-right">Qté tot.</th><th class="border px-1.5 py-0.5 text-right">Masse</th></tr></thead>
-                <tbody>${r.items.filter(i => !ui.printHideZero || i.tot > 0).map(i => `<tr><td class="border px-1.5 py-0.5">${esc(i.prod.name)}</td><td class="border px-1.5 py-0.5 text-right font-bold">${i.tot}</td><td class="border px-1.5 py-0.5 text-right">${(i.massG/1000).toFixed(2)} kg</td></tr>`).join('')}</tbody>
-              </table>
-            </div>`).join('')}
-          </div>
-        </div>`;
+        const petList = calcPetriesForDay(ui.storeId, ui.week, ui.printDay)
+          .filter(r => !ui.printHideZero || r.totalDoughG > 0);
+        return `
+          <div class="space-y-3 text-xs">
+            <div class="flex justify-between items-end border-b-2 border-slate-900 pb-2">
+              <div>
+                <h3 class="font-display font-extrabold text-base">CHEZ JULES — Pétries Journalières &amp; Levain J-1 (${esc(storeName)})</h3>
+                <div class="text-[11px] text-slate-600">${dayLabel} • ${WEEKS[ui.week].l} • Marge pesée +${Number(db.settings.petrieMarginPct||0)}%</div>
+              </div>
+              <div class="text-right text-[11px]">
+                <strong>Levain pour ${lev.nextDayLabel} :</strong> ${Math.round(lev.toMakeKg*1000)} g (BioBise ${Math.round(lev.flourT80Kg*1000)}g • Eau ${Math.round(lev.waterKg*1000)}g • Levain ${Math.round(lev.chefKg*1000)}g)
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              ${petList.map(r => `
+                <div class="border border-slate-800 rounded-xl p-2.5 space-y-1.5">
+                  <div class="flex justify-between font-extrabold border-b border-slate-400 pb-1">
+                    <span>${esc(r.pet.name)}</span><span>${Math.round(r.totalDoughG)} g</span>
+                  </div>
+                  <div class="text-[11px] grid grid-cols-2 gap-x-2">
+                    ${r.pet.fromTradition
+                      ? `<span>Pâte trad : <strong>${Math.round(r.ciabattaTradBaseKg*1000)} g</strong></span><span>Huile olive : <strong>${Math.round(r.ing.oil*1000)} g</strong></span>`
+                      : r.floursBreakdown.map(f => `<span>${esc(f.name)} : <strong>${Math.round(f.kg*1000)} g</strong></span>`).join('')}
+                    ${r.ing.water>0?`<span>Eau : <strong>${Math.round(r.ing.water*1000)} g</strong></span>`:''}
+                    ${r.ing.bassinage>0?`<span>Bassinage : <strong>${Math.round(r.ing.bassinage*1000)} g</strong></span>`:''}
+                    ${r.ing.levain>0?`<span>Levain : <strong>${Math.round(r.ing.levain*1000)} g</strong></span>`:''}
+                    ${r.ing.salt>0?`<span>Sel : <strong>${Math.round(r.ing.salt*1000)} g</strong></span>`:''}
+                    ${r.ing.yeast>0?`<span>Levure : <strong>${Math.round(r.ing.yeast*1000)} g</strong></span>`:''}
+                    ${r.ing.milk>0?`<span>Lait : <strong>${Math.round(r.ing.milk*1000)} g</strong></span>`:''}
+                    ${r.ing.butter>0?`<span>Beurre : <strong>${Math.round(r.ing.butter*1000)} g</strong></span>`:''}
+                    ${r.ing.eggs>0?`<span>Œufs : <strong>${Math.round(r.ing.eggs*1000)} g</strong></span>`:''}
+                    ${r.ing.cereales>0?`<span>${esc(r.pet.cerealesLabel||'Céréales')} : <strong>${Math.round(r.ing.cereales*1000)} g</strong></span>`:''}
+                  </div>
+                  <table class="w-full text-[10px] border-collapse">
+                    <thead><tr><th class="text-left">Produit</th><th class="text-right">Qté</th><th class="text-right">Total g</th></tr></thead>
+                    <tbody>
+                      ${r.ciabattaExtraG>0?`<tr><td><em>Base ciabatta</em></td><td class="text-right">auto</td><td class="text-right font-bold">${Math.round(r.ciabattaExtraG)}</td></tr>`:''}
+                      ${r.items.filter(it => !ui.printHideZero || it.tot > 0).map(it => `<tr><td>${esc(it.prod.name)}</td><td class="text-right font-bold">${it.tot}</td><td class="text-right">${Math.round(it.massG)}</td></tr>`).join('')}
+                    </tbody>
+                  </table>
+                </div>`).join('') || '<div class="col-span-full text-center text-slate-400 py-6">Aucune pétrie active ce jour.</div>'}
+            </div>
+          </div>`;
       }
-      const prods = db.products.filter(p => p.active && (ui.printSec === p.cat || (ui.printSec === 'patisserie' && p.cat === 'fetes2026')));
-      const rows = prods.map(p => ({ p, q: getQty(ui.storeId, ui.week, p.id, ui.printDay) })).filter(x => !ui.printHideZero || x.q > 0);
-      return `<div class="space-y-3">
-        <h3 class="font-display font-extrabold text-base border-b-2 border-black pb-2">PRODUCTION ${ui.printSec.toUpperCase()} — ${esc(title)}</h3>
-        <table class="w-full text-xs border-collapse">
-          <thead><tr class="bg-slate-200"><th class="border p-2 text-left">Produit</th><th class="border p-2 text-right">Quantité</th><th class="border p-2 text-right">Plaques / Info</th><th class="border p-2 text-right">CA Prévu</th></tr></thead>
-          <tbody>${rows.map(x => `<tr><td class="border p-2 font-bold">${esc(x.p.name)}</td><td class="border p-2 text-right font-extrabold">${x.q}</td><td class="border p-2 text-right">${x.p.plaque ? (x.q/x.p.plaque).toFixed(1)+' pl.' : (x.p.breadId ? 'Lié pain ('+x.p.ratio+'x)' : '—')}</td><td class="border p-2 text-right">${(x.q*x.p.price).toFixed(0)} €</td></tr>`).join('') || '<tr><td colspan="4" class="border p-4 text-center">Aucun produit à imprimer.</td></tr>'}</tbody>
-        </table>
-      </div>`;
+      const prods = db.products.filter(p => p.active && p.cat === ui.printSec && (!ui.printHideZero || getQty(ui.storeId, ui.week, p.id, ui.printDay) > 0));
+      return `
+        <div class="space-y-3 text-xs">
+          <div class="border-b-2 border-slate-900 pb-2">
+            <h3 class="font-display font-extrabold text-base">CHEZ JULES — Feuille ${esc(ui.printSec.toUpperCase())} (${esc(storeName)})</h3>
+            <div class="text-[11px] text-slate-600">${dayLabel} • ${WEEKS[ui.week].l}</div>
+          </div>
+          <table class="w-full border-collapse text-xs">
+            <thead><tr><th class="text-left p-2">Produit</th><th class="text-right p-2">Quantité</th><th class="text-right p-2">Plaques</th><th class="text-right p-2">Poids cru / pce</th></tr></thead>
+            <tbody>
+              ${prods.map(p => {
+                const q = getQty(ui.storeId, ui.week, p.id, ui.printDay);
+                return `<tr><td class="p-2 font-bold">${esc(p.name)}</td><td class="p-2 text-right font-extrabold">${q}</td><td class="p-2 text-right">${p.plaque ? (q/p.plaque).toFixed(1) : '—'}</td><td class="p-2 text-right">${p.doughG ? p.doughG+' g' : '—'}</td></tr>`;
+              }).join('') || '<tr><td colspan="4" class="p-4 text-center text-slate-400">Aucune quantité prévue.</td></tr>'}
+            </tbody>
+          </table>
+        </div>`;
     }
-    function triggerPrintA4() {
-      document.getElementById('printOnlyContainer').innerHTML = buildPrintHtml();
-      window.print();
-    }
-    function downloadDirectPdf() {
+    function triggerPrintOrPdf(mode) {
+      if (mode === 'print') {
+        document.getElementById('printOnlyContainer').innerHTML = buildPrintSheetHtml();
+        window.print();
+        return;
+      }
       if (!window.jspdf) return notify('Librairie jsPDF en cours de chargement...', 'info');
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF({ orientation: 'landscape' });
-      const dObj = DAYS.find(d => d.k === ui.printDay) || DAYS[0];
-      doc.setFontSize(14);
-      doc.text(`Chez Jules ${getStoreName(ui.storeId)} - ${ui.printSec.toUpperCase()} (${ui.week} ${dObj.l})`, 14, 15);
+      const dayLabel = (DAYS.find(d => d.k === ui.printDay) || DAYS[0]).l;
+      doc.setFontSize(13);
+      doc.text(`Chez Jules — ${ui.printSec.toUpperCase()} — ${getStoreName(ui.storeId)} (${dayLabel} ${ui.week})`, 14, 14);
       const body = [];
       if (ui.printSec === 'petries') {
-        calcPetriesForDay(ui.storeId, ui.week, ui.printDay).forEach(r => {
-          if (r.totalDoughG > 0) body.push([r.pet.name, r.flourKg.toFixed(2)+' kg', r.ing.water.toFixed(2)+' kg', r.ing.levain.toFixed(2)+' kg', (r.totalDoughG/1000).toFixed(2)+' kg']);
-        });
-        doc.autoTable({ startY: 22, head: [['Pétrie','Farine','Eau','Levain','Masse Pâte']], body });
+        calcPetriesForDay(ui.storeId, ui.week, ui.printDay)
+          .filter(r => !ui.printHideZero || r.totalDoughG > 0)
+          .forEach(r => body.push([r.pet.name, Math.round(r.totalDoughG)+' g', r.pet.fromTradition ? Math.round(r.ciabattaTradBaseKg*1000)+' g trad' : Math.round(r.ing.flour*1000)+' g', Math.round((r.ing.water+r.ing.bassinage)*1000)+' g', Math.round(r.ing.levain*1000)+' g', Math.round(r.ing.salt*1000)+' g']));
+        doc.autoTable({ startY: 20, head: [['Pétrie','Masse Pâte','Farine / Base','Eau + Bassin.','Levain','Sel']], body });
       } else {
-        db.products.filter(p => p.active && p.cat === ui.printSec).forEach(p => {
-          const q = getQty(ui.storeId, ui.week, p.id, ui.printDay);
-          if (!ui.printHideZero || q > 0) body.push([p.name, q, p.plaque ? (q/p.plaque).toFixed(1)+' pl.' : '-', (q*p.price).toFixed(0)+' €']);
-        });
-        doc.autoTable({ startY: 22, head: [['Produit','Quantité','Plaques','CA Prévu']], body });
+        db.products.filter(p => p.active && p.cat === ui.printSec && (!ui.printHideZero || getQty(ui.storeId, ui.week, p.id, ui.printDay) > 0))
+          .forEach(p => {
+            const q = getQty(ui.storeId, ui.week, p.id, ui.printDay);
+            body.push([p.name, q, p.plaque ? (q/p.plaque).toFixed(1) : '-', p.doughG ? p.doughG+' g' : '-']);
+          });
+        doc.autoTable({ startY: 20, head: [['Produit','Quantité','Plaques','Poids cru']], body });
       }
-      doc.save(`ChezJules_${ui.storeId}_${ui.printSec}_${ui.week}_${ui.printDay}.pdf`);
-      notify('PDF téléchargé directement !');
+      doc.save(`ChezJules_${ui.printSec}_${ui.storeId}_${ui.printDay}.pdf`);
+      notify('PDF téléchargé !');
     }
     function renderPrintView() {
       document.getElementById('mainContent').innerHTML = `
         <div class="bg-white rounded-3xl p-5 border border-wheat-200 shadow-sm space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 class="font-display text-xl font-bold text-slate-900">Impressions A4 Paysage &amp; PDF Direct</h2>
-              <p class="text-xs text-slate-500">Feuilles optimisées basse encre avec Levain J-1 et productions du jour.</p>
+              <h2 class="font-display text-xl font-bold text-slate-900">Impressions A4 Paysage &amp; Téléchargement PDF Direct</h2>
+              <p class="text-xs text-slate-500">Feuilles atelier basse encre prêtes à imprimer ou exporter en 1 clic.</p>
             </div>
-            <div class="flex gap-2">
-              <button type="button" onclick="downloadDirectPdf()" class="px-4 py-2 rounded-xl bg-wheat-600 hover:bg-wheat-700 text-white text-xs font-bold">⚡ PDF Direct</button>
-              <button type="button" onclick="triggerPrintA4()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold"><i class="ph-bold ph-printer mr-1"></i>Imprimer A4</button>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="triggerPrintOrPdf('pdf')" class="px-4 py-2 rounded-xl bg-wheat-600 hover:bg-wheat-700 text-white text-xs font-bold">⚡ PDF Direct</button>
+              <button type="button" onclick="triggerPrintOrPdf('print')" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold"><i class="ph-bold ph-printer mr-1"></i>Imprimer A4</button>
             </div>
           </div>
-          <div class="flex flex-wrap items-center gap-3 text-xs">
-            <select onchange="ui.printSec=this.value;renderPrintView()" class="px-3 py-2 rounded-xl border border-slate-200 font-bold bg-slate-50">
-              <option value="petries" ${ui.printSec==='petries'?'selected':''}>1. Pétries Fournil &amp; Levain J-1</option>
-              <option value="viennoiserie" ${ui.printSec==='viennoiserie'?'selected':''}>2. Viennoiserie &amp; Brioches</option>
-              <option value="traiteur" ${ui.printSec==='traiteur'?'selected':''}>3. Traiteur &amp; Sandwichs</option>
-              <option value="patisserie" ${ui.printSec==='patisserie'?'selected':''}>4. Pâtisserie &amp; Fêtes 2026</option>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <select onchange="ui.printSec=this.value;renderPrintView()" class="px-3 py-2 rounded-xl border border-slate-300 font-bold bg-slate-50">
+              <option value="petries" ${ui.printSec==='petries'?'selected':''}>1. Feuille Pétries &amp; Levain J-1</option>
+              <option value="viennoiserie" ${ui.printSec==='viennoiserie'?'selected':''}>2. Feuille Viennoiserie</option>
+              <option value="traiteur" ${ui.printSec==='traiteur'?'selected':''}>3. Feuille Traiteur &amp; Sandwichs</option>
+              <option value="patisserie" ${ui.printSec==='patisserie'?'selected':''}>4. Feuille Pâtisserie</option>
+              <option value="fetes2026" ${ui.printSec==='fetes2026'?'selected':''}>5. Feuille Fêtes 2026</option>
             </select>
             <div class="flex gap-1 bg-slate-100 p-1 rounded-xl">
-              ${DAYS.map(d => `<button type="button" onclick="ui.printDay='${d.k}';renderPrintView()" class="px-2.5 py-1 rounded-lg font-bold ${ui.printDay===d.k?'bg-wheat-600 text-white':'text-slate-600'}">${d.s}</button>`).join('')}
+              ${DAYS.map(d => `<button type="button" onclick="ui.printDay='${d.k}';renderPrintView()" class="flex-1 py-1 rounded-lg font-bold ${ui.printDay===d.k?'bg-wheat-600 text-white':'text-slate-600'}">${d.s}</button>`).join('')}
             </div>
-            <label class="inline-flex items-center gap-1.5 font-bold cursor-pointer"><input type="checkbox" ${ui.printHideZero?'checked':''} onchange="ui.printHideZero=this.checked;renderPrintView()"> Masquer les zéros</label>
+            <label class="inline-flex items-center gap-2 font-bold px-2 cursor-pointer">
+              <input type="checkbox" ${ui.printHideZero?'checked':''} onchange="ui.printHideZero=this.checked;renderPrintView()"> Masquer les quantités à 0
+            </label>
           </div>
         </div>
-        <div class="bg-white rounded-3xl p-5 border border-slate-300 shadow-inner">${buildPrintHtml()}</div>`;
+        <div class="bg-white rounded-3xl p-5 border border-slate-300 shadow-inner">${buildPrintSheetHtml()}</div>`;
     }
 
     /* 7G. VUE APPLIS & LIENS INCORPORÉS */
+    function openAppLink(id) {
+      const l = db.links.find(x => x.id === id);
+      if (!l) return;
+      if (l.mode === 'external') { window.open(l.url, '_blank', 'noopener'); return; }
+      ui.embedUrl = l.url; ui.embedTitle = l.title;
+      renderAppsView();
+    }
     function renderAppsView() {
       document.getElementById('mainContent').innerHTML = `
         <div class="bg-white rounded-3xl p-5 border border-wheat-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="font-display text-xl font-bold text-slate-900">Portail d'Applications &amp; Sites Incorporés</h2>
-            <p class="text-xs text-slate-500">Accédez à vos outils métiers ou incorporez vos pages web directement dans le portail.</p>
+            <h2 class="font-display text-xl font-bold text-slate-900">Portail Applis &amp; Sites Web Incorporés</h2>
+            <p class="text-xs text-slate-500">Accédez à vos outils Chez Jules en raccourci ou directement intégrés dans l'interface.</p>
           </div>
           <button type="button" onclick="openLinkModal()" class="px-4 py-2 rounded-xl bg-wheat-600 hover:bg-wheat-700 text-white text-xs font-bold">+ Ajouter un site / lien</button>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          ${db.links.map(l => `<div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col justify-between gap-3 text-xs">
-            <div>
-              <div class="font-display font-bold text-sm text-slate-900">${esc(l.title)}</div>
-              <p class="text-slate-500 mt-1">${esc(l.desc)}</p>
-            </div>
-            <div class="flex gap-1.5">
-              ${l.mode==='embed' ? `<button type="button" onclick="ui.embedUrl='${esc(l.url)}';ui.embedTitle='${esc(l.title)}';renderAppsView()" class="flex-1 py-1.5 rounded-xl bg-wheat-600 text-white font-bold">Afficher ici</button>` : ''}
-              <a href="${esc(l.url)}" target="_blank" rel="noopener" class="flex-1 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-center">Nouvel onglet ↗</a>
-              ${isAdmin() ? `<button type="button" onclick="deleteLink('${l.id}')" class="px-2 py-1.5 rounded-xl bg-red-50 text-red-700 font-bold"><i class="ph-bold ph-trash"></i></button>` : ''}
-            </div>
-          </div>`).join('')}
+          ${db.links.map(l => `
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col justify-between gap-3 text-xs">
+              <div>
+                <div class="flex justify-between items-start gap-2">
+                  <span class="font-display font-bold text-sm text-slate-900">${esc(l.title)}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${l.mode==='embed'?'bg-sky-100 text-sky-800':'bg-slate-100 text-slate-700'}">${l.mode==='embed'?'Incorporé':'Externe'}</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-1">${esc(l.desc || l.url)}</p>
+              </div>
+              <div class="flex gap-1.5">
+                <button type="button" onclick="openAppLink('${l.id}')" class="flex-1 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold">${l.mode==='embed'?'Afficher ici':'Ouvrir ↗'}</button>
+                ${isAdmin() ? `<button type="button" onclick="deleteLink('${l.id}')" class="px-2.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 font-bold"><i class="ph-bold ph-trash"></i></button>` : ''}
+              </div>
+            </div>`).join('')}
         </div>
-        <div class="bg-white rounded-3xl border-2 border-wheat-300 shadow-lg overflow-hidden">
+        <div class="bg-white rounded-3xl border border-slate-300 shadow-sm overflow-hidden">
           <div class="px-4 py-2.5 bg-slate-900 text-white flex items-center justify-between text-xs">
-            <span class="font-bold">${esc(ui.embedTitle)} — <span class="font-mono text-slate-400">${esc(ui.embedUrl)}</span></span>
-            <a href="${esc(ui.embedUrl)}" target="_blank" rel="noopener" class="px-3 py-1 rounded-lg bg-wheat-600 text-white font-bold">Ouvrir ↗</a>
+            <span class="font-bold"><i class="ph-fill ph-browsers text-sky-400 mr-1.5"></i>${esc(ui.embedTitle)} — <span class="font-mono text-slate-400">${esc(ui.embedUrl)}</span></span>
+            <a href="${esc(ui.embedUrl)}" target="_blank" rel="noopener" class="px-3 py-1 rounded-lg bg-wheat-600 text-white font-bold">Nouvel onglet ↗</a>
           </div>
-          <iframe src="${esc(ui.embedUrl)}" class="w-full h-[520px] border-0 bg-slate-50"></iframe>
+          <iframe src="${esc(ui.embedUrl)}" class="w-full h-[62vh] border-0 bg-slate-50"></iframe>
         </div>`;
     }
 
-    /* 7H. VUE ADMIN RR PRODUCTION & PILOTAGE DE LA GAMME */
+    /* 7H. ACTIONS ADMIN GAMME (EN GAMME / HORS GAMME) */
     function toggleProductGamme(pId) {
       if (!isAdmin()) return;
       const p = db.products.find(x => x.id === pId);
@@ -1308,7 +1887,7 @@
       p.active = !p.active;
       if (p.ftId) { const ft = db.fts.find(f => f.id === p.ftId); if (ft) ft.active = p.active; }
       saveDb();
-      notify(`${p.name} : ${p.active ? 'ajouté EN GAMME' : 'retiré HORS GAMME'} sur les 9 boutiques.`);
+      notify(`Produit « ${p.name} » : ${p.active ? 'EN GAMME' : 'HORS GAMME'} sur les 9 boutiques.`);
       renderApp();
     }
     function toggleFtGamme(ftId) {
