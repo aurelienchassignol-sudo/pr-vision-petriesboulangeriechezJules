@@ -1797,85 +1797,73 @@ cloudPushTimer = setTimeout(function() {
 pushCloudDelta(tag || 'sync');
 }, delayMs || 550);
 }
-function pushCloudDelta(tag) {
-if (cloudPushTimer) { clearTimeout(cloudPushTimer); cloudPushTimer = null; }
-saveLocal(false);
-if (state.securitySettings && state.securitySettings.cloudEnabled === false) {
-setSyncIndicator(false, 'Synchro Cloud coupée (Local sécurisé)');
-return;
+const dirtyShopDays = {};
+const processedCloudEventIds = {};
+let cloudEventSource = null;
+let cloudEventSourceTopic = '';
+
+function markShopDayDirty(shopId, dateISO) {
+if (!shopId) return;
+if (!dirtyShopDays[shopId]) dirtyShopDays[shopId] = {};
+if (dateISO) dirtyShopDays[shopId][dateISO] = true;
 }
-const now = Date.now();
-const elapsed = now - lastCloudPush;
-if (elapsed < 650 && tag !== 'force' && tag !== 'ca_alert' && tag !== 'catalog') {
-if (!cloudPushTimer) {
-cloudPushTimer = setTimeout(function() {
-cloudPushTimer = null;
-pushCloudDelta(tag || 'sync');
-}, 650 - elapsed + 30);
+
+function buildCompactShopDelta(shopId) {
+const rawShop = state.shops[shopId];
+if (!rawShop) return undefined;
+const dirtyDates = Object.keys(dirtyShopDays[shopId] || {});
+const datesToSend = dirtyDates.length ? dirtyDates.slice(-4) : [session.selectedPetrieDate || todayISO()];
+const daysObj = {};
+const valObj = {};
+const wObj = {};
+datesToSend.forEach(function(dIso) {
+if (rawShop.dailyForecasts && rawShop.dailyForecasts[dIso]) {
+daysObj[dIso] = rawShop.dailyForecasts[dIso];
 }
-return;
+if (rawShop.validatedDates && rawShop.validatedDates[dIso]) {
+valObj[dIso] = rawShop.validatedDates[dIso];
 }
-lastCloudPush = now;
-const rawShop = state.shops[session.activeShopId];
-let publicShopData = undefined;
-if (rawShop) {
-publicShopData = Object.assign({}, rawShop);
-delete publicShopData.code;
-delete publicShopData.codeHash;
+if (rawShop.manualWeather && rawShop.manualWeather[dIso]) {
+wObj[dIso] = rawShop.manualWeather[dIso];
 }
-const payload = {
-sender: DEVICE_ID,
-ts: now,
-sig: signCloudPayload(now, DEVICE_ID, session.activeShopId),
-tag: tag || 'sync',
-locks: state.locks,
-caAlertSettings: state.caAlertSettings,
-caAlertsLog: state.caAlertsLog.slice(0, 40),
-doughBases: tag === 'catalog' ? state.doughBases : undefined,
-levainFormula: tag === 'catalog' ? state.levainFormula : undefined,
-fts: tag === 'catalog' ? state.fts : undefined,
-products: tag === 'catalog' ? state.products : undefined,
-vacations: tag === 'catalog' ? state.vacations : undefined,
-sosList: state.sosList,
-madStaffList: state.madStaffList,
-exceptionalEvents: tag === 'catalog' ? state.exceptionalEvents : undefined,
-rhLedger: state.rhLedger,
-suppliers: state.suppliers,
-flours: state.flours,
-shopId: session.activeShopId,
-shopData: publicShopData
+});
+delete dirtyShopDays[shopId];
+return {
+updatedAt: Number(rawShop.updatedAt) || Date.now(),
+caTarget: rawShop.caTarget,
+caTargetsByDow: rawShop.caTargetsByDow,
+openDaysByDow: rawShop.openDaysByDow,
+vphTarget: rawShop.vphTarget,
+deliveryNote: rawShop.deliveryNote,
+hoursProd: rawShop.hoursProd,
+hoursSale: rawShop.hoursSale,
+marginPct: rawShop.marginPct,
+days: daysObj,
+validated: valObj,
+weather: wObj,
+flourOrder: rawShop.flourOrder
 };
-fetch('https://ntfy.sh/' + getActiveCloudTopic(), {
+}
+
+function sendNtfyJsonPacket(payloadObj) {
+const bodyStr = JSON.stringify(payloadObj);
+return fetch('https://ntfy.sh/' + getActiveCloudTopic(), {
 method: 'POST',
-body: JSON.stringify(payload)
-}).then(function() {
-setSyncIndicator(true, 'Cloud Multi-PC Sécurisé');
-}).catch(function() {
-setSyncIndicator(false, 'Mode Local Secours');
+body: bodyStr
 });
 }
-function pullCloudDeltas(manual) {
-if (state.securitySettings && state.securitySettings.cloudEnabled === false) {
-setSyncIndicator(false, 'Synchro Cloud coupée (Local sécurisé)');
-return;
-}
-fetch('https://ntfy.sh/' + getActiveCloudTopic() + '/json?poll=1&since=12h')
-.then(function(res) { return res.text(); })
-.then(function(text) {
-if (!text) return;
+
+function applyIncomingCloudMessage(msg) {
+if (!msg || typeof msg !== 'object') return false;
+if (msg.tabSender && msg.tabSender === TAB_INSTANCE_ID) return false;
+if (!msg.tabSender && msg.sender === DEVICE_ID) return false;
+const expectedSig = signCloudPayload(msg.ts, msg.sender, msg.shopId);
+if (expectedSig && msg.sig !== expectedSig) return false;
+
 let changed = false;
 let newAlertReceived = false;
 const prevAlertCount = state.caAlertsLog.length;
-const lines = text.trim().split('\n');
-lines.forEach(function(line) {
-if (!line) return;
-try {
-const env = JSON.parse(line);
-if (!env || !env.message || String(env.message).length > 350000) return;
-const msg = sanitizeUntrustedJSON(JSON.parse(env.message), 0);
-if (!msg || typeof msg !== 'object' || msg.sender === DEVICE_ID) return;
-const expectedSig = signCloudPayload(msg.ts, msg.sender, msg.shopId);
-if (expectedSig && msg.sig !== expectedSig) return;
+
 if (msg.locks) {
 Object.keys(msg.locks).forEach(function(k) {
 const inc = msg.locks[k];
@@ -1883,7 +1871,10 @@ const cur = state.locks[k];
 if (!cur || inc.ts > cur.ts) state.locks[k] = inc;
 });
 }
-if (msg.caAlertSettings) state.caAlertSettings = msg.caAlertSettings;
+if (msg.caAlertSettings) {
+state.caAlertSettings = msg.caAlertSettings;
+changed = true;
+}
 if (Array.isArray(msg.caAlertsLog)) {
 const knownIds = {};
 state.caAlertsLog.forEach(function(a) { knownIds[a.id] = a; });
@@ -1903,6 +1894,12 @@ if (Array.isArray(msg.doughBases) && msg.doughBases.length) {
 state.doughBases = msg.doughBases;
 changed = true;
 }
+if (msg.singleDough && msg.singleDough.id) {
+const ix = state.doughBases.findIndex(function(d) { return d.id === msg.singleDough.id; });
+if (ix !== -1) state.doughBases[ix] = msg.singleDough;
+else state.doughBases.push(msg.singleDough);
+changed = true;
+}
 if (msg.levainFormula) {
 state.levainFormula = msg.levainFormula;
 changed = true;
@@ -1912,19 +1909,71 @@ state.fts = msg.fts;
 state.fts.forEach(function(ft) { syncFTToDoughBase(ft); });
 changed = true;
 }
+if (msg.singleFt && msg.singleFt.id) {
+const fix = state.fts.findIndex(function(f) { return f.id === msg.singleFt.id; });
+if (fix !== -1) state.fts[fix] = msg.singleFt;
+else state.fts.push(msg.singleFt);
+syncFTToDoughBase(msg.singleFt);
+changed = true;
+}
 if (Array.isArray(msg.products) && msg.products.length) {
 state.products = msg.products;
+changed = true;
+}
+if (msg.singleProduct && msg.singleProduct.id) {
+const pix = state.products.findIndex(function(p) { return p.id === msg.singleProduct.id; });
+if (pix !== -1) state.products[pix] = msg.singleProduct;
+else state.products.push(msg.singleProduct);
 changed = true;
 }
 if (Array.isArray(msg.vacations) && msg.vacations.length) {
 state.vacations = msg.vacations;
 changed = true;
 }
-if (msg.shopId && Object.prototype.hasOwnProperty.call(state.shops, msg.shopId) && msg.shopData) {
+if (msg.shopId && Object.prototype.hasOwnProperty.call(state.shops, msg.shopId)) {
+const targetShop = state.shops[msg.shopId];
+if (msg.shopDelta && typeof msg.shopDelta === 'object') {
+const d = msg.shopDelta;
+const incTs = Number(d.updatedAt) || Number(msg.ts) || Date.now();
+if (d.caTarget !== undefined) targetShop.caTarget = d.caTarget;
+if (Array.isArray(d.caTargetsByDow)) targetShop.caTargetsByDow = d.caTargetsByDow;
+if (Array.isArray(d.openDaysByDow)) targetShop.openDaysByDow = d.openDaysByDow;
+if (d.vphTarget !== undefined) targetShop.vphTarget = d.vphTarget;
+if (d.deliveryNote !== undefined) targetShop.deliveryNote = d.deliveryNote;
+if (d.hoursProd !== undefined) targetShop.hoursProd = d.hoursProd;
+if (d.hoursSale !== undefined) targetShop.hoursSale = d.hoursSale;
+if (d.marginPct !== undefined) targetShop.marginPct = d.marginPct;
+if (d.flourOrder && typeof d.flourOrder === 'object') targetShop.flourOrder = d.flourOrder;
+if (d.days && typeof d.days === 'object') {
+if (!targetShop.dailyForecasts) targetShop.dailyForecasts = {};
+Object.keys(d.days).forEach(function(dIso) {
+targetShop.dailyForecasts[dIso] = Object.assign({}, targetShop.dailyForecasts[dIso] || {}, d.days[dIso]);
+});
+}
+if (d.validated && typeof d.validated === 'object') {
+if (!targetShop.validatedDates) targetShop.validatedDates = {};
+Object.keys(d.validated).forEach(function(dIso) {
+targetShop.validatedDates[dIso] = d.validated[dIso];
+});
+}
+if (d.weather && typeof d.weather === 'object') {
+if (!targetShop.manualWeather) targetShop.manualWeather = {};
+Object.keys(d.weather).forEach(function(dIso) {
+targetShop.manualWeather[dIso] = d.weather[dIso];
+});
+}
+targetShop.updatedAt = Math.max(Number(targetShop.updatedAt) || 0, incTs);
+if (session.role === 'direction' && (msg.tag === 'forecast' || msg.tag === 'admin' || msg.tag === 'vph' || msg.tag === 'flour_order')) {
+session.activeShopId = msg.shopId;
+const selEl = document.getElementById('admin-shop-select');
+if (selEl) selEl.value = msg.shopId;
+}
+changed = true;
+} else if (msg.shopData) {
 const incTs = Number(msg.shopData.updatedAt) || Number(msg.ts) || Date.now();
-const curTs = Number(state.shops[msg.shopId].updatedAt) || 0;
-if (incTs > curTs || JSON.stringify(msg.shopData.dailyForecasts) !== JSON.stringify(state.shops[msg.shopId].dailyForecasts)) {
-const keepHash = state.shops[msg.shopId].codeHash;
+const curTs = Number(targetShop.updatedAt) || 0;
+if (incTs >= curTs) {
+const keepHash = targetShop.codeHash;
 delete msg.shopData.code;
 msg.shopData.codeHash = keepHash;
 msg.shopData.updatedAt = incTs;
@@ -1935,6 +1984,7 @@ const selEl = document.getElementById('admin-shop-select');
 if (selEl) selEl.value = msg.shopId;
 }
 changed = true;
+}
 }
 }
 if (Array.isArray(msg.sosList) && msg.ts > (state.lastSosTs || 0)) {
@@ -1958,9 +2008,7 @@ state.flours = msg.flours;
 state.suppliers = msg.suppliers || state.suppliers;
 changed = true;
 }
-} catch (ignore) {}
-});
-setSyncIndicator(true, 'Cloud Multi-PC En Direct (' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ')');
+
 if (changed) {
 try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
 try { safeStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
@@ -1972,13 +2020,176 @@ if (newAlertReceived && session.role === 'direction' && state.caAlertsLog.length
 showToast('🚨 Nouvelle Alerte CA Objectif reçue d\'une boutique !', 'error');
 }
 }
-} else if (manual) {
-showToast('✅ Vérification Cloud OK — aucune nouvelle modification distante');
+}
+return changed;
+}
+
+function pushCloudDelta(tag) {
+if (cloudPushTimer) { clearTimeout(cloudPushTimer); cloudPushTimer = null; }
+saveLocal(false);
+if (state.securitySettings && state.securitySettings.cloudEnabled === false) {
+setSyncIndicator(false, 'Synchro Cloud coupée (Local sécurisé)');
+return;
+}
+const now = Date.now();
+const elapsed = now - lastCloudPush;
+if (elapsed < 550 && tag !== 'force' && tag !== 'ca_alert' && tag !== 'catalog') {
+if (!cloudPushTimer) {
+cloudPushTimer = setTimeout(function() {
+cloudPushTimer = null;
+pushCloudDelta(tag || 'sync');
+}, 550 - elapsed + 30);
+}
+return;
+}
+lastCloudPush = now;
+const activeShop = state.shops[session.activeShopId];
+if (activeShop) activeShop.updatedAt = now;
+const sig = signCloudPayload(now, DEVICE_ID, session.activeShopId);
+
+if (tag === 'catalog') {
+sendNtfyJsonPacket({
+sender: DEVICE_ID,
+tabSender: TAB_INSTANCE_ID,
+ts: now,
+sig: sig,
+tag: 'catalog_meta',
+levainFormula: state.levainFormula,
+vacations: state.vacations,
+exceptionalEvents: state.exceptionalEvents
+});
+state.doughBases.forEach(function(db) {
+if (db.isDerivedFromTradition) return;
+sendNtfyJsonPacket({ sender: DEVICE_ID, tabSender: TAB_INSTANCE_ID, ts: now, sig: sig, tag: 'catalog_dough', singleDough: db });
+});
+state.fts.forEach(function(ft) {
+if (!ft.doughId) return;
+sendNtfyJsonPacket({ sender: DEVICE_ID, tabSender: TAB_INSTANCE_ID, ts: now, sig: sig, tag: 'catalog_ft', singleFt: ft });
+});
+state.products.filter(function(p) { return p.isCustom; }).forEach(function(cp) {
+sendNtfyJsonPacket({ sender: DEVICE_ID, tabSender: TAB_INSTANCE_ID, ts: now, sig: sig, tag: 'catalog_prod', singleProduct: cp });
+});
+setSyncIndicator(true, 'Catalogue & Recettes diffusés en direct');
+return;
+}
+
+const shopDelta = buildCompactShopDelta(session.activeShopId);
+const payload = {
+sender: DEVICE_ID,
+tabSender: TAB_INSTANCE_ID,
+ts: now,
+sig: sig,
+tag: tag || 'sync',
+locks: state.locks,
+caAlertSettings: tag === 'ca_alert' ? state.caAlertSettings : undefined,
+caAlertsLog: tag === 'ca_alert' ? state.caAlertsLog.slice(0, 10) : undefined,
+sosList: tag === 'sos' ? state.sosList.slice(0, 25) : undefined,
+madStaffList: tag === 'sos' ? (state.madStaffList || []).slice(0, 30) : undefined,
+rhLedger: tag === 'sos' ? (state.rhLedger || []).slice(0, 25) : undefined,
+suppliers: tag === 'flour_catalog' ? state.suppliers : undefined,
+flours: tag === 'flour_catalog' ? state.flours : undefined,
+shopId: session.activeShopId,
+shopDelta: shopDelta
+};
+sendNtfyJsonPacket(payload).then(function(res) {
+if (res && res.ok) {
+setSyncIndicator(true, 'Cloud En Direct (' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ')');
+} else {
+setSyncIndicator(false, 'Erreur envoi Cloud (' + (res ? res.status : '?') + ')');
+}
+}).catch(function() {
+setSyncIndicator(false, 'Cloud bloqué / hors ligne (Local actif)');
+});
+}
+
+function handleRawNtfyEnvelope(env) {
+if (!env || typeof env !== 'object') return;
+if (env.event && env.event !== 'message') return;
+if (env.id && processedCloudEventIds[env.id]) return;
+if (env.id) processedCloudEventIds[env.id] = true;
+
+if (env.attachment && env.attachment.url && /^https:\/\/ntfy\.sh\//.test(env.attachment.url)) {
+fetch(env.attachment.url)
+.then(function(r) { return r.json(); })
+.then(function(obj) { applyIncomingCloudMessage(sanitizeUntrustedJSON(obj, 0)); })
+.catch(function() {});
+return;
+}
+if (!env.message || String(env.message).length > 350000) return;
+try {
+const msg = sanitizeUntrustedJSON(JSON.parse(env.message), 0);
+applyIncomingCloudMessage(msg);
+} catch (ignore) {}
+}
+
+function ensureCloudLiveStream() {
+if (state.securitySettings && state.securitySettings.cloudEnabled === false) return;
+if (!('EventSource' in window)) return;
+const topic = getActiveCloudTopic();
+if (cloudEventSource && cloudEventSourceTopic === topic && cloudEventSource.readyState !== 2) return;
+if (cloudEventSource) {
+try { cloudEventSource.close(); } catch (e) {}
+cloudEventSource = null;
+}
+cloudEventSourceTopic = topic;
+try {
+const es = new EventSource('https://ntfy.sh/' + topic + '/sse?since=10m');
+es.onopen = function() {
+setSyncIndicator(true, 'Flux Direct Temps Réel Connecté');
+};
+es.onmessage = function(ev) {
+if (!ev || !ev.data) return;
+try {
+const env = JSON.parse(ev.data);
+handleRawNtfyEnvelope(env);
+setSyncIndicator(true, 'Cloud Temps Réel (' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ')');
+} catch (ignore) {}
+};
+es.onerror = function() {
+/* Fallback automatique sur pullCloudDeltas toutes les 3.5s */
+};
+cloudEventSource = es;
+} catch (e) {}
+}
+
+function pullCloudDeltas(manual) {
+if (state.securitySettings && state.securitySettings.cloudEnabled === false) {
+setSyncIndicator(false, 'Synchro Cloud coupée (Local sécurisé)');
+return;
+}
+ensureCloudLiveStream();
+fetch('https://ntfy.sh/' + getActiveCloudTopic() + '/json?poll=1&since=30m', { cache: 'no-store' })
+.then(function(res) { return res.text(); })
+.then(function(text) {
+let anyApplied = false;
+if (text) {
+const lines = text.trim().split('\n');
+lines.forEach(function(line) {
+if (!line) return;
+try {
+const env = JSON.parse(line);
+if (env && env.id && processedCloudEventIds[env.id]) return;
+if (env && env.id) processedCloudEventIds[env.id] = true;
+if (env && env.attachment && env.attachment.url && /^https:\/\/ntfy\.sh\//.test(env.attachment.url)) {
+fetch(env.attachment.url).then(function(r) { return r.json(); }).then(function(obj) {
+applyIncomingCloudMessage(sanitizeUntrustedJSON(obj, 0));
+}).catch(function() {});
+return;
+}
+if (!env || !env.message) return;
+const msg = sanitizeUntrustedJSON(JSON.parse(env.message), 0);
+if (applyIncomingCloudMessage(msg)) anyApplied = true;
+} catch (ignore) {}
+});
+}
+setSyncIndicator(true, 'Cloud En Direct (' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ')');
+if (manual) {
+showToast(anyApplied ? '✅ Nouvelles modifications reçues et appliquées !' : '✅ Liaison Cloud active — données à jour');
 }
 })
 .catch(function() {
 setSyncIndicator(false, 'Cloud bloqué / hors ligne (Local actif)');
-if (manual) showToast('⚠️ Connexion Cloud impossible (ntfy.sh bloqué ou hors ligne) : synchro locale onglets/PC active', 'warn');
+if (manual) showToast('⚠️ Connexion Cloud impossible (ntfy.sh bloqué ou hors ligne) : synchro locale active', 'warn');
 });
 }
 function setSyncIndicator(online, text) {
@@ -2820,7 +3031,7 @@ container.querySelectorAll('[data-julvis-one]').forEach(function(btn) {
 btn.onclick = function() {
 const parts = btn.getAttribute('data-julvis-one').split(':');
 const dIso = parts[0], pid = parts[1], q = Number(parts[2]) || 0;
-ensureDayForecastExists(shop, dIso)[pid] = q;
+ensureDayForecastExists(shop, dIso)[pid] = q; markShopDayDirty(shopId, dIso);
 shop.validatedDates[dIso] = Date.now();
 shop.updatedAt = Date.now();
 pushCloudDelta('forecast');
@@ -2833,7 +3044,7 @@ btn.onclick = function() {
 const dIso = btn.getAttribute('data-julvis-apply-all');
 const adv = computeJuliusSuggestionsForDate(shopId, dIso);
 const map = ensureDayForecastExists(shop, dIso);
-adv.suggestions.forEach(function(sg) { map[sg.prodId] = sg.suggestedQty; });
+adv.suggestions.forEach(function(sg) { map[sg.prodId] = sg.suggestedQty; }); markShopDayDirty(shopId, dIso);
 shop.validatedDates[dIso] = Date.now();
 shop.updatedAt = Date.now();
 pushCloudDelta('forecast');
@@ -2849,7 +3060,7 @@ inp.oninput = function() {
 const dIso = inp.getAttribute('data-fcast-date');
 const pid = inp.getAttribute('data-fcast-pid');
 const val = clampNum(inp.value, 0, 50000, 0);
-ensureDayForecastExists(shop, dIso)[pid] = val;
+ensureDayForecastExists(shop, dIso)[pid] = val; markShopDayDirty(shopId, dIso);
 shop.validatedDates[dIso] = Date.now();
 shop.updatedAt = Date.now();
 pushCloudDeltaDebounced('forecast', 600);
@@ -2858,7 +3069,7 @@ inp.onchange = function() {
 const dIso = inp.getAttribute('data-fcast-date');
 const pid = inp.getAttribute('data-fcast-pid');
 const val = Math.max(0, Number(inp.value) || 0);
-ensureDayForecastExists(shop, dIso)[pid] = val;
+ensureDayForecastExists(shop, dIso)[pid] = val; markShopDayDirty(shopId, dIso);
 shop.validatedDates[dIso] = Date.now();
 shop.updatedAt = Date.now();
 pushCloudDelta('forecast');
@@ -2871,7 +3082,7 @@ btn.onclick = function() { openManualWeatherModal(btn.getAttribute('data-edit-we
 document.getElementById('validate-week-history-btn').onclick = function() {
 weekDates.forEach(function(dIso) {
 ensureDayForecastExists(shop, dIso);
-shop.validatedDates[dIso] = Date.now();
+shop.validatedDates[dIso] = Date.now(); markShopDayDirty(shopId, dIso);
 });
 shop.updatedAt = Date.now();
 pushCloudDelta('forecast');
@@ -2930,7 +3141,7 @@ h += '<button type="button" id="mw-reset-btn" class="rounded-xl bg-stone-200 tex
 openModal('Météo du ' + formatFullFR(dateISO), h, false);
 document.getElementById('mw-save-btn').onclick = function() {
 const sp = document.getElementById('mw-preset').value.split('|');
-shop.manualWeather[dateISO] = {
+markShopDayDirty(session.activeShopId, dateISO); shop.manualWeather[dateISO] = {
 icon: sp[0],
 label: sp[1],
 factor: Number(sp[2]) || 1,
@@ -2973,7 +3184,7 @@ const srcMap = ensureDayForecastExists(shop, srcDate);
 let count = 0;
 document.querySelectorAll('.cp-dst-cb:checked').forEach(function(cb) {
 if (cb.value !== srcDate) {
-shop.dailyForecasts[cb.value] = JSON.parse(JSON.stringify(srcMap));
+shop.dailyForecasts[cb.value] = JSON.parse(JSON.stringify(srcMap)); markShopDayDirty(session.activeShopId, cb.value);
 shop.validatedDates[cb.value] = Date.now();
 count++;
 }
@@ -5723,7 +5934,19 @@ if ('BroadcastChannel' in window) {
 bc = new BroadcastChannel('chez_jules_live_channel_2027');
 bc.onmessage = function(ev) {
 if (ev.data && ev.data.sender && ev.data.sender !== TAB_INSTANCE_ID && ev.data.state) {
+const prevShops = state.shops || {};
 state = normalizeLoadedState(ev.data.state);
+if (session.role === 'direction' && state.shops) {
+SHOPS.forEach(function(s) {
+const oldT = prevShops[s.id] ? (Number(prevShops[s.id].updatedAt) || 0) : 0;
+const newT = state.shops[s.id] ? (Number(state.shops[s.id].updatedAt) || 0) : 0;
+if (newT > oldT) {
+session.activeShopId = s.id;
+const selEl = document.getElementById('admin-shop-select');
+if (selEl) selEl.value = s.id;
+}
+});
+}
 updateAdminAlertBadge();
 if (session.loggedIn) renderActiveTab();
 }
