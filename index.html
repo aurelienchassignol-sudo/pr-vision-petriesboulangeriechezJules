@@ -2105,6 +2105,50 @@ return String(rawRepo || '')
 .replace(/\.git$/i, '')
 .replace(/^\/+|\/+$/g, '');
 }
+function setGhDiagnostic(tone, titleTxt, meaningTxt, actionTxt) {
+const panel = document.getElementById('gh-diag-panel');
+if (!panel) return;
+const styles = {
+ok:   'border-emerald-300 bg-emerald-50 text-emerald-950',
+warn: 'border-amber-300 bg-amber-50 text-amber-950',
+err:  'border-rose-300 bg-rose-50 text-rose-950',
+info: 'border-sky-300 bg-sky-50 text-sky-950'
+};
+panel.className = 'rounded-xl border p-3 text-xs space-y-1 ' + (styles[tone] || styles.info);
+panel.innerHTML = '<div class="font-extrabold">' + esc(titleTxt) + '</div>' +
+'<div><strong>Ce que ça veut dire :</strong> ' + esc(meaningTxt) + '</div>' +
+'<div><strong>Que faire :</strong> ' + esc(actionTxt) + '</div>';
+}
+function explainGithubErrorPlainly(rawErrMsg) {
+const m = String(rawErrMsg || '');
+if (m.indexOf('bloquée') !== -1 || m.indexOf('interrompu') !== -1 || m.toLowerCase().indexOf('failed to fetch') !== -1) {
+return {
+title: '❌ La connexion vers GitHub a été coupée avant d\'arriver',
+meaning: 'Votre navigateur ou votre réseau/pare-feu a bloqué ou interrompu l\'appel vers GitHub (erreur technique appelée "Failed to fetch").',
+action: 'Vérifiez votre connexion Internet, désactivez temporairement votre bloqueur de pub/extension sur cette page (ou testez en fenêtre privée), puis cliquez sur « 🧪 Tester Connexion GitHub ».'
+};
+}
+if (m.indexOf('401') !== -1 || m.indexOf('403') !== -1 || m.indexOf('refusé') !== -1) {
+return {
+title: '🔑 GitHub a refusé le jeton (Token)',
+meaning: 'Le jeton (mot de passe technique GitHub) est manquant, expiré ou n\'a pas le droit de modifier les fichiers du dépôt.',
+action: 'Générez ou vérifiez un jeton GitHub avec l\'autorisation « Contents : Read and write » sur votre dépôt, collez-le dans « Token GitHub Personnel », puis cliquez sur « 💾 Enregistrer Config ».'
+};
+}
+if (m.indexOf('404') !== -1 || m.indexOf('dépôt') !== -1) {
+return {
+title: '📁 Dépôt ou branche introuvable sur GitHub',
+meaning: 'GitHub n\'a pas trouvé le dépôt ou la branche indiquée.',
+action: 'Vérifiez « Dépôt GitHub » sous la forme « votre-compte/nom-du-depot » (sans https://) et vérifiez que la branche (souvent « main ») existe bien.'
+};
+}
+return {
+title: '⚠️ Problème lors de l\'échange avec GitHub',
+meaning: m || 'Une erreur inattendue s\'est produite pendant l\'envoi.',
+action: 'Cliquez sur « 🧪 Tester Connexion GitHub » pour vérifier l\'accès, ou vérifiez vos champs puis réessayez.'
+};
+}
+
 async function githubPutFile(cfg, targetPath, contentStr, commitMsg) {
 const cleanRepo = normalizeGithubRepo(cfg.repo);
 const cleanToken = String(cfg.token || '').replace(/[\r\n\s]+/g, '');
@@ -4870,7 +4914,7 @@ html += '</div></div>';
 html += '</div></div>';
 html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 space-y-3">';
 html += '<div class="flex items-center justify-between"><h3 class="font-extrabold text-sm text-stone-900">🚀 Mise à Jour Directe du Site (Pont Cloud GitHub → Vercel)</h3>';
-html += '<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-900">Zéro copier-coller GitHub</span></div>';
+html += '<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-900">Diagnostic clair inclus</span></div>';
 html += '<p class="text-xs text-slate-600">1) Vos ajouts de pétries, produits, prix, FT et objectifs se font déjà en direct dans le site. 2) Renseignez une seule fois votre dépôt GitHub ci-dessous pour publier vos mises à jour (données permanentes, sauvegardes 00h00 et fichier HTML) directement vers Vercel en 1 clic depuis cette page !</p>';
 html += '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">';
 html += '<div><label class="block font-bold mb-1">Dépôt GitHub (utilisateur/repo)</label><input id="gh-repo-inp" type="text" placeholder="ex: aurelien/chez-jules-portail" value="' + esc(ghCfg.repo) + '" class="w-full rounded-lg border border-stone-300 p-2 font-mono"></div>';
@@ -4878,12 +4922,16 @@ html += '<div><label class="block font-bold mb-1">Branche & Fichier HTML</label>
 html += '<div class="sm:col-span-2"><label class="block font-bold mb-1">Token GitHub Personnel (PAT avec droit Contents Read/Write — stocké uniquement sur votre PC)</label><input id="gh-token-inp" type="password" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" value="' + esc(ghCfg.token) + '" class="w-full rounded-lg border border-stone-300 p-2 font-mono"></div>';
 html += '</div>';
 html += '<div class="flex flex-wrap gap-2 pt-1">';
-html += '<button type="button" id="gh-save-cfg-btn" class="rounded-xl bg-stone-800 hover:bg-stone-700 text-white text-xs font-bold px-3 py-2">💾 Enregistrer Config</button>';
-html += '<button type="button" id="gh-test-conn-btn" class="rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold px-3 py-2">🧪 Tester Connexion GitHub</button>';
+html += '<button type="button" id="gh-save-cfg-btn" style="background-color:#1C1917;color:#FFFFFF;" class="rounded-xl text-white text-xs font-bold px-3 py-2">💾 Enregistrer Config</button>';
+html += '<button type="button" id="gh-test-conn-btn" style="background-color:#0369A1;color:#FFFFFF;" class="rounded-xl text-white text-xs font-bold px-3 py-2">🧪 Tester Connexion GitHub</button>';
 html += '<button type="button" id="gh-sync-db-btn" class="rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-3 py-2">☁️ Pousser Données & Pétries en ligne</button>';
 html += '<button type="button" id="gh-pull-db-btn" class="rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold px-3 py-2">📥 Charger Base Cloud</button>';
 html += '<label class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-2 cursor-pointer">🚀 Déployer un nouveau .HTML en 1 clic<input type="file" id="gh-push-html-file" accept=".html" class="hidden"></label>';
 html += '<button type="button" id="gh-cron-help-btn" class="rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-bold px-3 py-2">⚙️ Automatisation Serveur 00h00 (24h/24)</button>';
+html += '</div>';
+html += '<div id="gh-diag-panel" class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700 space-y-1">';
+html += '<div class="font-bold text-slate-900">💬 État de la liaison GitHub & explication des messages :</div>';
+html += '<div id="gh-diag-msg">Cliquez sur <strong>🧪 Tester Connexion GitHub</strong> pour vérifier si votre navigateur peut joindre GitHub et envoyer un fichier.</div>';
 html += '</div></div></div>';
 container.innerHTML = html;
 document.getElementById('sec-save-key-btn').onclick = function() {
@@ -5073,15 +5121,15 @@ showToast('✅ Configuration pont direct GitHub/Vercel enregistrée');
 document.getElementById('gh-test-conn-btn').onclick = async function() {
 const cfg = readGhForm();
 if (!cfg.repo || cfg.repo.indexOf('/') === -1) {
-showToast('⚠️ Renseignez le dépôt au format utilisateur/depot', 'warn');
+setGhDiagnostic('warn', '⚠️ Nom de dépôt incomplet', 'Le champ « Dépôt GitHub » doit contenir le nom du propriétaire et du dépôt séparés par un slash « / ».', 'Écrivez par exemple « votre-nom/chez-jules-portail » (sans https://), puis cliquez sur « 💾 Enregistrer Config ».');
 return;
 }
 if (!cfg.token) {
-showToast('⚠️ Collez votre Token GitHub PAT avant de tester', 'warn');
+setGhDiagnostic('warn', '⚠️ Jeton (Token) GitHub manquant', 'Aucun jeton d\'accès n\'est renseigné pour autoriser la connexion à votre compte GitHub.', 'Collez votre Token GitHub dans le champ « Token GitHub Personnel », cliquez sur « 💾 Enregistrer Config », puis relancez le test.');
 return;
 }
 try {
-showToast('🧪 Test de connexion vers api.github.com...');
+setGhDiagnostic('info', '🧪 Test en cours...', 'Vérification de l\'accès à GitHub pour le dépôt « ' + cfg.repo + ' ».', 'Patientez une seconde...');
 const res = await fetch('https://api.github.com/repos/' + cfg.repo, {
 method: 'GET',
 headers: { 'Authorization': 'Bearer ' + cfg.token, 'Accept': 'application/vnd.github+json' },
@@ -5090,12 +5138,18 @@ cache: 'no-store'
 if (res.ok) {
 const info = await res.json();
 const canPush = info.permissions && info.permissions.push;
-showToast(canPush ? ('✅ Connexion GitHub OK sur ' + info.full_name + ' (écriture autorisée)') : ('⚠️ Dépôt ' + info.full_name + ' lu, mais vérifiez le droit écriture du token'), canPush ? 'info' : 'warn');
+if (canPush) {
+setGhDiagnostic('ok', '✅ Connexion GitHub réussie (' + info.full_name + ')', 'Le site peut joindre GitHub et publier vos fichiers et données.', 'Vous pouvez cliquer sur « 🚀 Déployer un nouveau .HTML en 1 clic » ou « ☁️ Pousser Données & Pétries en ligne ».');
 } else {
-showToast('❌ Réponse GitHub HTTP ' + res.status + ' : vérifiez le nom du dépôt ou les droits du Token', 'error');
+setGhDiagnostic('warn', '⚠️ Dépôt trouvé, mais écriture non confirmée', 'GitHub a répondu, mais votre jeton n\'indique pas clairement le droit d\'écriture.', 'Vérifiez que votre Token GitHub a bien l\'autorisation « Contents : Read and write » sur « ' + info.full_name + ' ».');
+}
+} else {
+const exp = explainGithubErrorPlainly('HTTP ' + res.status);
+setGhDiagnostic('err', exp.title + ' (Code ' + res.status + ')', exp.meaning, exp.action);
 }
 } catch (err) {
-showToast('❌ Blocage réseau vers api.github.com (' + (err.message || 'Failed to fetch') + ') : vérifiez pare-feu ou bloqueur', 'error');
+const exp = explainGithubErrorPlainly(err && err.message ? err.message : 'Failed to fetch');
+setGhDiagnostic('err', exp.title, exp.meaning, exp.action);
 }
 };
 document.getElementById('gh-sync-db-btn').onclick = async function() {
@@ -5133,7 +5187,9 @@ showToast('🚀 Déploiement direct vers GitHub → Vercel en cours...');
 await githubPutFile(cfg, cfg.htmlPath, ev.target.result, '🚀 Mise à jour directe du portail Chez Jules depuis le site');
 showToast('✅ Nouveau site déployé sur GitHub ! Vercel le met en ligne automatiquement.');
 } catch (err) {
-showToast('Échec déploiement : ' + err.message, 'error');
+const exp = explainGithubErrorPlainly(err && err.message ? err.message : '');
+setGhDiagnostic('err', exp.title, exp.meaning, exp.action);
+showToast(exp.title, 'error');
 } finally {
 e.target.value = '';
 }
