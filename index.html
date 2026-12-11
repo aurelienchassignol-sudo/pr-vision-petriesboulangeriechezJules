@@ -1257,10 +1257,27 @@ allowedTabs: null
 let bc = null;
 let lastCloudPush = 0;
 function ensureDayForecastExists(shopData, dateISO) {
-if (!shopData.dailyForecasts[dateISO]) {
 const prevWeekISO = addDaysISO(dateISO, -7);
-if (shopData.validatedDates && shopData.validatedDates[prevWeekISO] && shopData.dailyForecasts[prevWeekISO]) {
+const prevYearISO = addDaysISO(dateISO, -364);
+const hasS1 = !!(shopData.dailyForecasts && shopData.dailyForecasts[prevWeekISO]);
+const hasN1 = !!(shopData.dailyForecasts && shopData.dailyForecasts[prevYearISO]);
+const isManuallyEdited = !!(shopData.validatedDates && shopData.validatedDates[dateISO]);
+if (!shopData.dailyForecasts[dateISO]) {
+if (hasS1 && hasN1) {
+const merged = {};
+state.products.forEach(function(p) {
+const vS1 = Number(shopData.dailyForecasts[prevWeekISO][p.id]);
+const vN1 = Number(shopData.dailyForecasts[prevYearISO][p.id]);
+if (Number.isFinite(vS1) && Number.isFinite(vN1) && vN1 > 0) merged[p.id] = Math.round((vS1 + vN1) / 2);
+else if (Number.isFinite(vN1) && vN1 > 0) merged[p.id] = vN1;
+else if (Number.isFinite(vS1)) merged[p.id] = vS1;
+else merged[p.id] = 0;
+});
+shopData.dailyForecasts[dateISO] = merged;
+} else if (hasS1) {
 shopData.dailyForecasts[dateISO] = JSON.parse(JSON.stringify(shopData.dailyForecasts[prevWeekISO]));
+} else if (hasN1) {
+shopData.dailyForecasts[dateISO] = JSON.parse(JSON.stringify(shopData.dailyForecasts[prevYearISO]));
 } else {
 const dt = parseISODate(dateISO);
 const dowIdx = (dt.getDay() + 6) % 7; // 0=Lun..6=Dim
@@ -1268,12 +1285,25 @@ const dowScales = [0.92, 0.96, 1.0, 1.0, 1.08, 1.15, 0.95];
 const scale = ((shopData.caTarget || 3600) / 3600) * dowScales[dowIdx];
 shopData.dailyForecasts[dateISO] = buildDefaultQtyMap(state.products, scale);
 }
+} else if (!isManuallyEdited && (hasS1 || hasN1)) {
+const cur = shopData.dailyForecasts[dateISO];
+state.products.forEach(function(p) {
+const vS1 = hasS1 ? shopData.dailyForecasts[prevWeekISO][p.id] : undefined;
+const vN1 = hasN1 ? shopData.dailyForecasts[prevYearISO][p.id] : undefined;
+if (vS1 !== undefined && vS1 !== null && vN1 !== undefined && vN1 !== null && Number(vN1) > 0) {
+cur[p.id] = Math.round((Number(vS1) + Number(vN1)) / 2);
+} else if (vN1 !== undefined && vN1 !== null && Number(vN1) > 0) {
+cur[p.id] = Number(vN1);
+} else if (vS1 !== undefined && vS1 !== null) {
+cur[p.id] = Number(vS1);
+}
+});
 }
 return shopData.dailyForecasts[dateISO];
 }
 function getHistoricalRealQty(shopData, dateISO, prodId) {
-if (!shopData || !shopData.validatedDates || !shopData.validatedDates[dateISO]) return '';
-const map = shopData.dailyForecasts && shopData.dailyForecasts[dateISO];
+if (!shopData || !shopData.dailyForecasts) return '';
+const map = shopData.dailyForecasts[dateISO];
 if (!map || map[prodId] === undefined || map[prodId] === null || map[prodId] === '') return '';
 return Number(map[prodId]);
 }
@@ -2942,12 +2972,13 @@ html += '<option value="' + idx + '"' + (String(session.dayViewFilter) === Strin
 });
 html += '</select>';
 html += '<button type="button" id="validate-week-history-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-3 py-1.5" title="Enregistre cette semaine comme historique réel pour S-1, N-1 et l\'apprentissage Julius IA">✓ Valider la semaine (alimente S-1 & IA)</button>';
+html += '<button type="button" id="apply-s1-n1-week-btn" class="rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold px-2.5 py-1.5" title="Recopier automatiquement les données S-1 (et N-1 dès que disponibles) dans les prévisions de la semaine">🔄 Injecter S-1 / N-1</button>';
 html += '<button type="button" id="import-hist-csv-btn" class="rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-semibold px-2.5 py-1.5" title="Importer un historique réel S-1 / N-1 en CSV">📥 Import Historique S-1/N-1</button>';
 html += '</div></div>';
 const visibleIndexes = session.dayViewFilter === 'ALL' ? [0, 1, 2, 3, 4, 5, 6] : [Number(session.dayViewFilter)];
 html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">';
 html += '<div class="px-4 py-2 bg-stone-50 border-b border-stone-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">';
-html += '<span>💡 <strong>Règle S-1 & N-1 :</strong> Les cases <strong>S-1</strong> (J-7) et <strong>N-1</strong> (-52 sem.) affichent uniquement vos données réelles enregistrées (elles restent vides si aucun historique n\'existe pour cette date). Cliquez sur la météo d\'un jour pour l\'ajuster si besoin.</span>';
+html += '<span>💡 <strong>Synchro Auto S-1 & N-1 :</strong> Les prévisions S-1 (J-7) sont reprises automatiquement d\'une semaine sur l\'autre, et dès que des données N-1 (-52 sem.) sont disponibles, elles s\'insèrent dans vos prévisions. Cliquez sur la météo d\'un jour pour l\'ajuster.</span>';
 html += '<button type="button" id="go-to-petries-tab-btn" class="font-bold text-amber-800 hover:underline">Voir les Feuilles de Pétries & Levain correspondantes →</button>';
 html += '</div>';
 html += '<div id="floating-days-bar" class="hidden fixed z-20 overflow-hidden bg-stone-100/95 backdrop-blur border-b-2 border-amber-500 shadow-md" style="backdrop-filter:blur(4px);">';
@@ -3158,6 +3189,11 @@ const pid = inp.getAttribute('data-fcast-pid');
 const val = clampNum(inp.value, 0, 50000, 0);
 ensureDayForecastExists(shop, dIso)[pid] = val; markShopDayDirty(shopId, dIso);
 shop.validatedDates[dIso] = Date.now();
+const nextW = addDaysISO(dIso, 7);
+if (!shop.validatedDates[nextW]) {
+ensureDayForecastExists(shop, nextW)[pid] = val;
+markShopDayDirty(shopId, nextW);
+}
 shop.updatedAt = Date.now();
 pushCloudDeltaDebounced('forecast', 600);
 };
@@ -3167,6 +3203,11 @@ const pid = inp.getAttribute('data-fcast-pid');
 const val = Math.max(0, Number(inp.value) || 0);
 ensureDayForecastExists(shop, dIso)[pid] = val; markShopDayDirty(shopId, dIso);
 shop.validatedDates[dIso] = Date.now();
+const nextW2 = addDaysISO(dIso, 7);
+if (!shop.validatedDates[nextW2]) {
+ensureDayForecastExists(shop, nextW2)[pid] = val;
+markShopDayDirty(shopId, nextW2);
+}
 shop.updatedAt = Date.now();
 pushCloudDelta('forecast');
 renderTabForecast();
@@ -3194,6 +3235,41 @@ renderTabForecast();
 showToast('✅ Semaine validée : elle alimentera S-1, N-1 et Julius IA !');
 };
 document.getElementById('open-copy-days-btn').onclick = openCopyDayModal;
+document.getElementById('apply-s1-n1-week-btn').onclick = function() {
+let updatedCells = 0;
+weekDates.forEach(function(dIso) {
+const s1Iso = addDaysISO(dIso, -7);
+const n1Iso = addDaysISO(dIso, -364);
+const hasS1 = !!(shop.dailyForecasts && shop.dailyForecasts[s1Iso]);
+const hasN1 = !!(shop.dailyForecasts && shop.dailyForecasts[n1Iso]);
+if (!hasS1 && !hasN1) return;
+const curMap = ensureDayForecastExists(shop, dIso);
+state.products.forEach(function(p) {
+const vS1 = hasS1 ? shop.dailyForecasts[s1Iso][p.id] : undefined;
+const vN1 = hasN1 ? shop.dailyForecasts[n1Iso][p.id] : undefined;
+if (vS1 !== undefined && vS1 !== null && vN1 !== undefined && vN1 !== null && Number(vN1) > 0) {
+curMap[p.id] = Math.round((Number(vS1) + Number(vN1)) / 2);
+updatedCells++;
+} else if (vN1 !== undefined && vN1 !== null && Number(vN1) > 0) {
+curMap[p.id] = Number(vN1);
+updatedCells++;
+} else if (vS1 !== undefined && vS1 !== null) {
+curMap[p.id] = Number(vS1);
+updatedCells++;
+}
+});
+shop.validatedDates[dIso] = Date.now();
+markShopDayDirty(shopId, dIso);
+});
+if (!updatedCells) {
+showToast('Aucune donnée S-1 ou N-1 disponible pour cette semaine', 'warn');
+return;
+}
+shop.updatedAt = Date.now();
+pushCloudDelta('forecast');
+renderTabForecast();
+showToast('🔄 Prévisions S-1 / N-1 insérées sur la semaine (' + updatedCells + ' valeurs)');
+};
 document.getElementById('import-hist-csv-btn').onclick = openImportHistoryModal;
 document.getElementById('print-trat-pat-btn').onclick = function() { openMultiDayPrintModal(['traiteur', 'patisserie']); };
 document.getElementById('go-to-petries-tab-btn').onclick = function() {
@@ -3326,6 +3402,16 @@ if (prod) {
 if (!shop.dailyForecasts[dIso]) shop.dailyForecasts[dIso] = {};
 shop.dailyForecasts[dIso][prod.id] = qty;
 shop.validatedDates[dIso] = Date.now();
+const targetN1Future = addDaysISO(dIso, 364);
+if (!shop.validatedDates[targetN1Future]) {
+ensureDayForecastExists(shop, targetN1Future)[prod.id] = qty;
+markShopDayDirty(shopId, targetN1Future);
+}
+const targetS1Future = addDaysISO(dIso, 7);
+if (!shop.validatedDates[targetS1Future]) {
+ensureDayForecastExists(shop, targetS1Future)[prod.id] = qty;
+markShopDayDirty(shopId, targetS1Future);
+}
 imported++;
 }
 });
@@ -3333,7 +3419,7 @@ shop.updatedAt = Date.now();
 pushCloudDelta('forecast');
 closeModal();
 renderTabForecast();
-showToast('✅ ' + imported + ' lignes historiques réelles enregistrées');
+showToast('✅ ' + imported + ' lignes historiques enregistrées et insérées dans les prévisions S-1 / N-1');
 };
 }
 function renderTabPetries() {
