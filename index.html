@@ -1836,6 +1836,8 @@ caTargetsByDow: rawShop.caTargetsByDow,
 openDaysByDow: rawShop.openDaysByDow,
 vphTarget: rawShop.vphTarget,
 deliveryNote: rawShop.deliveryNote,
+plainPwd: rawShop.plainPwd,
+codeHash: rawShop.codeHash,
 hoursProd: rawShop.hoursProd,
 hoursSale: rawShop.hoursSale,
 marginPct: rawShop.marginPct,
@@ -1951,6 +1953,8 @@ if (Array.isArray(d.caTargetsByDow)) targetShop.caTargetsByDow = d.caTargetsByDo
 if (Array.isArray(d.openDaysByDow)) targetShop.openDaysByDow = d.openDaysByDow;
 if (d.vphTarget !== undefined) targetShop.vphTarget = d.vphTarget;
 if (d.deliveryNote !== undefined) targetShop.deliveryNote = d.deliveryNote;
+if (d.plainPwd !== undefined) targetShop.plainPwd = d.plainPwd;
+if (d.codeHash !== undefined) targetShop.codeHash = d.codeHash;
 if (d.hoursProd !== undefined) targetShop.hoursProd = d.hoursProd;
 if (d.hoursSale !== undefined) targetShop.hoursSale = d.hoursSale;
 if (d.marginPct !== undefined) targetShop.marginPct = d.marginPct;
@@ -2543,19 +2547,31 @@ failedLoginCount = 0;
 return { ok: true, profile: 'direction' };
 }
 const shaShop = hashSecret(code, true);
+const codeLow = code.toLowerCase();
+function matchesShopCredentials(sid, sd) {
+if (!sd) return false;
+const targetHash = sd.codeHash || hashSecret(sid, true);
+if (shaShop === targetHash) return true;
+if (sd.plainPwd && (code === String(sd.plainPwd) || codeLow === String(sd.plainPwd).toLowerCase())) {
+sd.codeHash = hashSecret(String(sd.plainPwd), true);
+return true;
+}
+if (!sd.plainPwd && codeLow === sid.toLowerCase()) {
+sd.plainPwd = sid;
+sd.codeHash = hashSecret(sid, true);
+return true;
+}
+return false;
+}
 if (selectedProfile !== 'direction' && state.shops[selectedProfile]) {
-const sd = state.shops[selectedProfile];
-const targetHash = sd.codeHash || hashSecret(selectedProfile, true);
-if (shaShop === targetHash) {
+if (matchesShopCredentials(selectedProfile, state.shops[selectedProfile])) {
 failedLoginCount = 0;
 return { ok: true, profile: selectedProfile };
 }
 }
 for (let i = 0; i < SHOPS.length; i++) {
 const sid = SHOPS[i].id;
-const sd = state.shops[sid];
-const targetHash = (sd && sd.codeHash) || hashSecret(sid, true);
-if (shaShop === targetHash) {
+if (matchesShopCredentials(sid, state.shops[sid])) {
 failedLoginCount = 0;
 return { ok: true, profile: sid };
 }
@@ -5321,7 +5337,7 @@ state.shops[sid].plainPwd = nv;
 state.shops[sid].codeHash = hashSecret(nv, true);
 delete state.shops[sid].code;
 state.shops[sid].updatedAt = Date.now();
-saveLocal(false);
+pushCloudDelta('admin');
 const sp = document.querySelector('[data-pwd-disp="' + sid + '"]');
 if (sp) { sp.setAttribute('data-real-pwd', nv); sp.textContent = nv; }
 if (inp) inp.value = '';
@@ -5335,7 +5351,7 @@ state.shops[sid].plainPwd = sid;
 state.shops[sid].codeHash = hashSecret(sid, true);
 delete state.shops[sid].code;
 state.shops[sid].updatedAt = Date.now();
-saveLocal(false);
+pushCloudDelta('admin');
 const sp = document.querySelector('[data-pwd-disp="' + sid + '"]');
 if (sp) { sp.setAttribute('data-real-pwd', sid); sp.textContent = sid; }
 showToast('🔑 Mot de passe réinitialisé sur "' + sid + '"');
