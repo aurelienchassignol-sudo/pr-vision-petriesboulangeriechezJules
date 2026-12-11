@@ -322,15 +322,15 @@ safeStorage.setItem(DEVICE_KEY, DEVICE_ID);
 }
 const TAB_INSTANCE_ID = DEVICE_ID + '_tab_' + Math.random().toString(36).slice(2, 8);
 const SHOPS = [
-{ id: 'zola',         name: 'Zola (Villeurbanne)',    lat: 45.766, lon: 4.880, zone: 'Zone A (Académie de Lyon)', caTarget: 3800, vphTarget: 85, deliveryNote: 'Livraison 5h30-7h00 accès cour arrière' },
-{ id: 'jaures',       name: 'Jean Jaurès (Lyon 7)',   lat: 45.746, lon: 4.842, zone: 'Zone A (Académie de Lyon)', caTarget: 3400, vphTarget: 85, deliveryNote: 'Livraison avant 7h00 côté avenue' },
-{ id: 'vitton',       name: 'Cours Vitton (Lyon 6)',  lat: 45.770, lon: 4.855, zone: 'Zone A (Académie de Lyon)', caTarget: 4100, vphTarget: 88, deliveryNote: 'Livraison 5h00-6h45 dépose sas fournil' },
-{ id: 'brotteaux',    name: 'Brotteaux (Lyon 6)',     lat: 45.767, lon: 4.859, zone: 'Zone A (Académie de Lyon)', caTarget: 3900, vphTarget: 86, deliveryNote: 'Livraison matin avant 7h15' },
-{ id: 'berthelot',    name: 'Berthelot (Lyon 7)',     lat: 45.747, lon: 4.838, zone: 'Zone A (Académie de Lyon)', caTarget: 3200, vphTarget: 82, deliveryNote: 'Livraison 5h30-7h00' },
-{ id: 'beynost',      name: 'Beynost (01)',           lat: 45.840, lon: 5.001, zone: 'Zone A (Académie de Lyon)', caTarget: 3600, vphTarget: 85, deliveryNote: 'Accès quai arrière parking boulangerie' },
-{ id: 'villefranche', name: 'Villefranche-sur-Saône', lat: 45.989, lon: 4.719, zone: 'Zone A (Académie de Lyon)', caTarget: 3500, vphTarget: 84, deliveryNote: 'Livraison 5h30-7h00 rue piétonne' },
-{ id: 'caluire',      name: 'Caluire-et-Cuire',       lat: 45.795, lon: 4.847, zone: 'Zone A (Académie de Lyon)', caTarget: 4300, vphTarget: 90, deliveryNote: 'Livraison sas latéral palettes' },
-{ id: 'saintpaul',    name: 'Saint-Paul (Lyon 5)',    lat: 45.766, lon: 4.827, zone: 'Zone A (Académie de Lyon)', caTarget: 2900, vphTarget: 80, deliveryNote: 'Petit porteur obligatoire Vieux-Lyon avant 7h' }
+{ id: 'zola',         name: 'Zola (Villeurbanne)',    lat: 45.766, lon: 4.880, zone: 'Zone A (Académie de Lyon)', caTarget: 3800, vphProdTarget: 175, vphSaleTarget: 165, vphTarget: 85, deliveryNote: 'Livraison 5h30-7h00 accès cour arrière' },
+{ id: 'jaures',       name: 'Jean Jaurès (Lyon 7)',   lat: 45.746, lon: 4.842, zone: 'Zone A (Académie de Lyon)', caTarget: 3400, vphProdTarget: 175, vphSaleTarget: 165, vphTarget: 85, deliveryNote: 'Livraison avant 7h00 côté avenue' },
+{ id: 'vitton',       name: 'Cours Vitton (Lyon 6)',  lat: 45.770, lon: 4.855, zone: 'Zone A (Académie de Lyon)', caTarget: 4100, vphProdTarget: 180, vphSaleTarget: 172, vphTarget: 88, deliveryNote: 'Livraison 5h00-6h45 dépose sas fournil' },
+{ id: 'brotteaux',    name: 'Brotteaux (Lyon 6)',     lat: 45.767, lon: 4.859, zone: 'Zone A (Académie de Lyon)', caTarget: 3900, vphProdTarget: 178, vphSaleTarget: 168, vphTarget: 86, deliveryNote: 'Livraison matin avant 7h15' },
+{ id: 'berthelot',    name: 'Berthelot (Lyon 7)',     lat: 45.747, lon: 4.838, zone: 'Zone A (Académie de Lyon)', caTarget: 3200, vphProdTarget: 168, vphSaleTarget: 160, vphTarget: 82, deliveryNote: 'Livraison 5h30-7h00' },
+{ id: 'beynost',      name: 'Beynost (01)',           lat: 45.840, lon: 5.001, zone: 'Zone A (Académie de Lyon)', caTarget: 3600, vphProdTarget: 175, vphSaleTarget: 165, vphTarget: 85, deliveryNote: 'Accès quai arrière parking boulangerie' },
+{ id: 'villefranche', name: 'Villefranche-sur-Saône', lat: 45.989, lon: 4.719, zone: 'Zone A (Académie de Lyon)', caTarget: 3500, vphProdTarget: 172, vphSaleTarget: 162, vphTarget: 84, deliveryNote: 'Livraison 5h30-7h00 rue piétonne' },
+{ id: 'caluire',      name: 'Caluire-et-Cuire',       lat: 45.795, lon: 4.847, zone: 'Zone A (Académie de Lyon)', caTarget: 4300, vphProdTarget: 185, vphSaleTarget: 175, vphTarget: 90, deliveryNote: 'Livraison sas latéral palettes' },
+{ id: 'saintpaul',    name: 'Saint-Paul (Lyon 5)',    lat: 45.766, lon: 4.827, zone: 'Zone A (Académie de Lyon)', caTarget: 2900, vphProdTarget: 165, vphSaleTarget: 155, vphTarget: 80, deliveryNote: 'Petit porteur obligatoire Vieux-Lyon avant 7h' }
 ];
 const DAY_NAMES_FR = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
 const WEEK_LABELS  = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
@@ -939,7 +939,9 @@ codeHash: hashSecret(shop.id, true),
 caTarget: shop.caTarget,
 caTargetsByDow: dowTargets, // 0=Lundi..6=Dimanche
 openDaysByDow: [true, true, true, true, true, true, true],
-vphTarget: shop.vphTarget,
+vphProdTarget: shop.vphProdTarget || 175,
+vphSaleTarget: shop.vphSaleTarget || 165,
+vphTarget: shop.vphTarget || 85,
 deliveryNote: shop.deliveryNote,
 hoursProd: 22,
 hoursSale: 24,
@@ -1013,6 +1015,9 @@ if (!Array.isArray(sd.openDaysByDow) || sd.openDaysByDow.length !== 7) {
 sd.openDaysByDow = [true, true, true, true, true, true, true];
 }
 if (!sd.flourOrder) sd.flourOrder = {};
+if (!sd.vphProdTarget) sd.vphProdTarget = s.vphProdTarget || 175;
+if (!sd.vphSaleTarget) sd.vphSaleTarget = s.vphSaleTarget || 165;
+if (!sd.vphTarget) sd.vphTarget = s.vphTarget || 85;
 if (sd.code && !sd.codeHash) sd.codeHash = hashSecret(sd.code, true);
 if (!sd.codeHash) sd.codeHash = hashSecret(s.id, true);
 if (!sd.plainPwd) sd.plainPwd = s.id;
@@ -1834,6 +1839,8 @@ updatedAt: Number(rawShop.updatedAt) || Date.now(),
 caTarget: rawShop.caTarget,
 caTargetsByDow: rawShop.caTargetsByDow,
 openDaysByDow: rawShop.openDaysByDow,
+vphProdTarget: rawShop.vphProdTarget,
+vphSaleTarget: rawShop.vphSaleTarget,
 vphTarget: rawShop.vphTarget,
 deliveryNote: rawShop.deliveryNote,
 plainPwd: rawShop.plainPwd,
@@ -1951,6 +1958,8 @@ const incTs = Number(d.updatedAt) || Number(msg.ts) || Date.now();
 if (d.caTarget !== undefined) targetShop.caTarget = d.caTarget;
 if (Array.isArray(d.caTargetsByDow)) targetShop.caTargetsByDow = d.caTargetsByDow;
 if (Array.isArray(d.openDaysByDow)) targetShop.openDaysByDow = d.openDaysByDow;
+if (d.vphProdTarget !== undefined) targetShop.vphProdTarget = d.vphProdTarget;
+if (d.vphSaleTarget !== undefined) targetShop.vphSaleTarget = d.vphSaleTarget;
 if (d.vphTarget !== undefined) targetShop.vphTarget = d.vphTarget;
 if (d.deliveryNote !== undefined) targetShop.deliveryNote = d.deliveryNote;
 if (d.plainPwd !== undefined) targetShop.plainPwd = d.plainPwd;
@@ -4641,24 +4650,55 @@ mountFtModal();
 }
 function renderTabVPH() {
 const shop = state.shops[session.activeShopId];
+const shopMeta = SHOPS.find(function(s) { return s.id === session.activeShopId; }) || SHOPS[0];
 const calc = computeDateProduction(shop, session.selectedPetrieDate || todayISO());
 const ca = calc.estimatedCA || shop.caTarget;
-const hProd = Math.max(1, Number(shop.hoursProd) || 22);
-const hSale = Math.max(1, Number(shop.hoursSale) || 24);
-const vphProd = (ca / hProd).toFixed(1);
-const vphSale = (ca / hSale).toFixed(1);
-const vphGlobal = (ca / (hProd + hSale)).toFixed(1);
+const hProd = Math.max(0.5, Number(shop.hoursProd) || 22);
+const hSale = Math.max(0.5, Number(shop.hoursSale) || 24);
+const hCommon = Math.round((hProd + hSale) * 10) / 10;
+const vphProdNum = ca / hProd;
+const vphSaleNum = ca / hSale;
+const vphCommonNum = ca / hCommon;
+const objProd = Number(shop.vphProdTarget) || shopMeta.vphProdTarget || 175;
+const objSale = Number(shop.vphSaleTarget) || shopMeta.vphSaleTarget || 165;
+const objCommon = Number(shop.vphTarget) || shopMeta.vphTarget || 85;
+const diffProd = Math.round((vphProdNum - objProd) * 10) / 10;
+const diffSale = Math.round((vphSaleNum - objSale) * 10) / 10;
+const diffCommon = Math.round((vphCommonNum - objCommon) * 10) / 10;
 const isAdmin = session.role === 'direction';
 let html = '<div class="grid grid-cols-1 md:grid-cols-4 gap-3">';
-html += '<div class="bg-white rounded-2xl border border-stone-200 p-4"><div class="text-xs text-slate-500 font-semibold">CA Prévisionnel Référence</div><div class="text-2xl font-extrabold text-stone-900 mt-1">' + ca + ' €</div></div>';
-html += '<div class="bg-white rounded-2xl border border-stone-200 p-4"><div class="text-xs text-slate-500 font-semibold">VPH Production (' + hProd + 'h)</div><div class="text-2xl font-extrabold text-amber-800 mt-1">' + vphProd + ' €/h</div></div>';
-html += '<div class="bg-white rounded-2xl border border-stone-200 p-4"><div class="text-xs text-slate-500 font-semibold">VPH Vente (' + hSale + 'h)</div><div class="text-2xl font-extrabold text-amber-800 mt-1">' + vphSale + ' €/h</div></div>';
-html += '<div class="bg-white rounded-2xl border border-stone-200 p-4"><div class="text-xs text-slate-500 font-semibold">VPH Global Magasin (Cible ' + shop.vphTarget + '€)</div><div class="text-2xl font-extrabold ' + (Number(vphGlobal) >= shop.vphTarget ? 'text-emerald-700' : 'text-rose-600') + ' mt-1">' + vphGlobal + ' €/h</div></div>';
+html += '<div class="bg-white rounded-2xl border border-stone-200 p-4 flex flex-col justify-between">';
+html += '<div><div class="text-xs text-slate-500 font-semibold">1. CA Prévisionnel Référence</div><div class="text-2xl font-extrabold text-stone-900 mt-1">' + ca.toLocaleString('fr-FR') + ' €</div></div>';
+html += '<div class="text-[11px] text-slate-500 mt-2">Heures cumulées : <strong>' + hCommon + ' h</strong> (' + hProd + 'h Prod + ' + hSale + 'h Vente)</div>';
+html += '</div>';
+html += '<div class="bg-white rounded-2xl border-2 ' + (vphProdNum >= objProd ? 'border-emerald-300' : 'border-amber-300') + ' p-4 flex flex-col justify-between">';
+html += '<div><div class="flex items-center justify-between gap-1"><span class="text-xs font-extrabold text-amber-950">2. VPH Production (' + hProd + 'h)</span><span class="text-[10.5px] font-bold px-2 py-0.5 rounded-full ' + (vphProdNum >= objProd ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800') + '">' + (diffProd >= 0 ? '+' : '') + diffProd.toFixed(1) + ' €/h</span></div>';
+html += '<div class="text-2xl font-extrabold ' + (vphProdNum >= objProd ? 'text-emerald-700' : 'text-amber-800') + ' mt-1">' + vphProdNum.toFixed(1) + ' €/h</div></div>';
+html += '<div class="text-[11px] font-semibold text-slate-600 mt-2">🎯 Objectif VPH Prod : <strong class="text-stone-900">' + objProd + ' €/h</strong> (max ' + (ca / objProd).toFixed(1) + 'h)</div>';
+html += '</div>';
+html += '<div class="bg-white rounded-2xl border-2 ' + (vphSaleNum >= objSale ? 'border-emerald-300' : 'border-amber-300') + ' p-4 flex flex-col justify-between">';
+html += '<div><div class="flex items-center justify-between gap-1"><span class="text-xs font-extrabold text-sky-950">3. VPH Vente (' + hSale + 'h)</span><span class="text-[10.5px] font-bold px-2 py-0.5 rounded-full ' + (vphSaleNum >= objSale ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800') + '">' + (diffSale >= 0 ? '+' : '') + diffSale.toFixed(1) + ' €/h</span></div>';
+html += '<div class="text-2xl font-extrabold ' + (vphSaleNum >= objSale ? 'text-emerald-700' : 'text-sky-800') + ' mt-1">' + vphSaleNum.toFixed(1) + ' €/h</div></div>';
+html += '<div class="text-[11px] font-semibold text-slate-600 mt-2">🎯 Objectif VPH Vente : <strong class="text-stone-900">' + objSale + ' €/h</strong> (max ' + (ca / objSale).toFixed(1) + 'h)</div>';
+html += '</div>';
+html += '<div class="bg-stone-900 text-white rounded-2xl border-2 ' + (vphCommonNum >= objCommon ? 'border-emerald-500' : 'border-rose-500') + ' p-4 flex flex-col justify-between">';
+html += '<div><div class="flex items-center justify-between gap-1"><span class="text-xs font-extrabold text-amber-300">4. VPH Commune (' + hCommon + 'h)</span><span class="text-[10.5px] font-extrabold px-2 py-0.5 rounded-full ' + (vphCommonNum >= objCommon ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white') + '">' + (diffCommon >= 0 ? '+' : '') + diffCommon.toFixed(1) + ' €/h</span></div>';
+html += '<div class="text-2xl font-extrabold ' + (vphCommonNum >= objCommon ? 'text-emerald-300' : 'text-rose-300') + ' mt-1">' + vphCommonNum.toFixed(1) + ' €/h</div></div>';
+html += '<div class="text-[11px] font-semibold text-stone-300 mt-2">🎯 Objectif VPH Commune : <strong class="text-white">' + objCommon + ' €/h</strong> (max ' + (ca / objCommon).toFixed(1) + 'h)</div>';
+html += '</div>';
 html += '</div>';
 html += '<div class="bg-white rounded-2xl border border-stone-200 p-4 flex flex-wrap items-center justify-between gap-3">';
 html += '<div class="flex flex-wrap items-center gap-3 text-xs">';
-html += '<label class="font-bold text-stone-700">Heures Prod / j :</label><input id="inp-h-prod" type="number" min="1" value="' + hProd + '" class="w-16 rounded-lg border border-stone-300 px-2 py-1 text-center font-bold">';
-html += '<label class="font-bold text-stone-700">Heures Vente / j :</label><input id="inp-h-sale" type="number" min="1" value="' + hSale + '" class="w-16 rounded-lg border border-stone-300 px-2 py-1 text-center font-bold">';
+html += '<div class="flex items-center gap-1.5 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5"><label class="font-bold text-amber-950">Heures Prod / j :</label><input id="inp-h-prod" type="number" step="0.5" min="0.5" value="' + hProd + '" class="w-16 rounded-lg border border-amber-300 bg-white px-2 py-1 text-center font-extrabold"></div>';
+html += '<div class="flex items-center gap-1.5 bg-sky-50 border border-sky-200 rounded-xl px-2.5 py-1.5"><label class="font-bold text-sky-950">Heures Vente / j :</label><input id="inp-h-sale" type="number" step="0.5" min="0.5" value="' + hSale + '" class="w-16 rounded-lg border border-sky-300 bg-white px-2 py-1 text-center font-extrabold"></div>';
+if (isAdmin) {
+html += '<div class="flex flex-wrap items-center gap-1.5 bg-stone-100 border border-stone-300 rounded-xl px-2.5 py-1.5">';
+html += '<span class="font-extrabold text-stone-800">🎯 Objectifs VPH :</span>';
+html += '<label class="text-amber-900 font-bold">Prod</label><input id="inp-obj-vph-prod" type="number" step="0.5" min="1" value="' + objProd + '" class="w-16 rounded border border-stone-300 bg-white px-1.5 py-0.5 text-center font-bold">';
+html += '<label class="text-sky-900 font-bold">Vente</label><input id="inp-obj-vph-sale" type="number" step="0.5" min="1" value="' + objSale + '" class="w-16 rounded border border-stone-300 bg-white px-1.5 py-0.5 text-center font-bold">';
+html += '<label class="text-stone-900 font-bold">Commune</label><input id="inp-obj-vph-common" type="number" step="0.5" min="1" value="' + objCommon + '" class="w-16 rounded border border-stone-300 bg-white px-1.5 py-0.5 text-center font-bold">';
+html += '</div>';
+}
 html += '</div>';
 html += '<div class="flex flex-wrap gap-2">';
 html += '<button type="button" id="exp-rh-csv-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-2">📊 Export Excel RH / MAD (.CSV)</button>';
@@ -4713,8 +4753,14 @@ html += '</div></div>';
 html += '</div></div></div>';
 const container = document.getElementById('tab-vph');
 container.innerHTML = html;
-document.getElementById('inp-h-prod').onchange = function(e) { shop.hoursProd = Math.max(1, Number(e.target.value) || 22); shop.updatedAt = Date.now(); pushCloudDelta('vph'); renderTabVPH(); };
-document.getElementById('inp-h-sale').onchange = function(e) { shop.hoursSale = Math.max(1, Number(e.target.value) || 24); shop.updatedAt = Date.now(); pushCloudDelta('vph'); renderTabVPH(); };
+document.getElementById('inp-h-prod').onchange = function(e) { shop.hoursProd = Math.max(0.5, Number(e.target.value) || 22); shop.updatedAt = Date.now(); pushCloudDelta('vph'); renderTabVPH(); };
+document.getElementById('inp-h-sale').onchange = function(e) { shop.hoursSale = Math.max(0.5, Number(e.target.value) || 24); shop.updatedAt = Date.now(); pushCloudDelta('vph'); renderTabVPH(); };
+const elObjP = document.getElementById('inp-obj-vph-prod');
+if (elObjP) elObjP.onchange = function(e) { shop.vphProdTarget = Math.max(1, Number(e.target.value) || 175); shop.updatedAt = Date.now(); pushCloudDelta('admin'); renderTabVPH(); showToast('🎯 Objectif VPH Prod mis à jour (' + shop.vphProdTarget + ' €/h)'); };
+const elObjS = document.getElementById('inp-obj-vph-sale');
+if (elObjS) elObjS.onchange = function(e) { shop.vphSaleTarget = Math.max(1, Number(e.target.value) || 165); shop.updatedAt = Date.now(); pushCloudDelta('admin'); renderTabVPH(); showToast('🎯 Objectif VPH Vente mis à jour (' + shop.vphSaleTarget + ' €/h)'); };
+const elObjC = document.getElementById('inp-obj-vph-common');
+if (elObjC) elObjC.onchange = function(e) { shop.vphTarget = Math.max(1, Number(e.target.value) || 85); shop.updatedAt = Date.now(); pushCloudDelta('admin'); renderTabVPH(); showToast('🎯 Objectif VPH Commune mis à jour (' + shop.vphTarget + ' €/h)'); };
 const pickStaffEl = document.getElementById('sos-staff-pick');
 if (pickStaffEl) {
 pickStaffEl.onchange = function() {
@@ -4800,12 +4846,15 @@ state.rhLedger.forEach(function(r) { csv += [r.date, r.fromShop, r.toShop, r.per
 downloadCSV('Chez_Jules_RH_MAD_' + todayISO() + '.csv', csv);
 };
 document.getElementById('exp-vph-csv-btn').onclick = function() {
-let csv = '\uFEFFBoutique;Objectif CA (€);CA Prévisionnel (€);Heures Prod;Heures Vente;VPH Global (€/h)\n';
+let csv = '\uFEFFBoutique;Objectif CA (€);CA Prévisionnel (€);Heures Prod;VPH Prod (€/h);Obj. VPH Prod (€/h);Heures Vente;VPH Vente (€/h);Obj. VPH Vente (€/h);Heures Communes;VPH Commune (€/h);Obj. VPH Commune (€/h)\n';
 SHOPS.forEach(function(s) {
 const sd = state.shops[s.id];
 const c = computeDateProduction(sd, todayISO()).estimatedCA;
 const hp = Number(sd.hoursProd) || 22, hs = Number(sd.hoursSale) || 24;
-csv += [s.name, sd.caTarget, c, hp, hs, (c / (hp + hs)).toFixed(1).replace('.', ',')].map(safeCsvCell).join(';') + '\n';
+const vp = (c / hp).toFixed(1).replace('.', ',');
+const vs = (c / hs).toFixed(1).replace('.', ',');
+const vc = (c / (hp + hs)).toFixed(1).replace('.', ',');
+csv += [s.name, sd.caTarget, c, hp, vp, sd.vphProdTarget || s.vphProdTarget || 175, hs, vs, sd.vphSaleTarget || s.vphSaleTarget || 165, hp + hs, vc, sd.vphTarget || s.vphTarget || 85].map(safeCsvCell).join(';') + '\n';
 });
 downloadCSV('Chez_Jules_Synthese_VPH_' + todayISO() + '.csv', csv);
 };
@@ -4863,13 +4912,18 @@ return parseFloat(n.replace(',', '.'));
 }).filter(function(n) { return Number.isFinite(n) && n > 0; });
 if (!nums.length) return;
 let caVal = null;
-let vphVal = null;
+const vphVals = [];
 nums.forEach(function(n) {
 if (n >= 500 && n <= 50000 && caVal === null) caVal = Math.round(n);
-else if (n >= 20 && n <= 350 && vphVal === null) vphVal = Math.round(n * 10) / 10;
+else if (n >= 20 && n <= 450) vphVals.push(Math.round(n * 10) / 10);
 });
-if (caVal !== null || vphVal !== null) {
-found[sid] = { ca: caVal, vph: vphVal };
+if (caVal !== null || vphVals.length) {
+found[sid] = {
+ca: caVal,
+vphProd: vphVals.length >= 2 ? vphVals[0] : null,
+vphSale: vphVals.length >= 2 ? vphVals[1] : null,
+vph: vphVals.length >= 3 ? vphVals[2] : (vphVals.length === 1 ? vphVals[0] : null)
+};
 }
 });
 return found;
@@ -4886,6 +4940,14 @@ const oldBase = sd.caTarget || rec.ca;
 const ratio = rec.ca / oldBase;
 sd.caTarget = rec.ca;
 sd.caTargetsByDow = (sd.caTargetsByDow || []).map(function(v) { return Math.round(v * ratio); });
+touched = true;
+}
+if (rec.vphProd !== null && rec.vphProd > 0) {
+sd.vphProdTarget = rec.vphProd;
+touched = true;
+}
+if (rec.vphSale !== null && rec.vphSale > 0) {
+sd.vphSaleTarget = rec.vphSale;
 touched = true;
 }
 if (rec.vph !== null && rec.vph > 0) {
@@ -4965,7 +5027,7 @@ html += '<button type="button" id="adm-manage-pwds-btn" class="rounded-xl bg-amb
 html += '<button type="button" id="adm-edit-vacations-btn" class="rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-950 text-xs font-bold px-3 py-1.5">🎒 Vacances Zone A</button>';
 html += '</div></div>';
 html += '<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="bg-stone-100 text-slate-600"><tr>';
-html += '<th class="p-2.5 text-left">Boutique</th><th class="p-2.5 text-center">Session</th><th class="p-2.5 text-right">Obj. CA/j</th><th class="p-2.5 text-right">Obj. VPH</th><th class="p-2.5 text-right">CA Sem. Prévu</th><th class="p-2.5 text-right">Obj. Sem.</th><th class="p-2.5 text-center">Écart Sem.</th><th class="p-2.5 text-center">Code Boutique</th><th class="p-2.5 text-center">Actions</th>';
+html += '<th class="p-2.5 text-left">Boutique</th><th class="p-2.5 text-center">Session</th><th class="p-2.5 text-right">Obj. CA/j</th><th class="p-2.5 text-right">Obj. VPH Prod</th><th class="p-2.5 text-right">Obj. VPH Vente</th><th class="p-2.5 text-right">Obj. VPH Comm.</th><th class="p-2.5 text-right">CA Sem. Prévu</th><th class="p-2.5 text-right">Obj. Sem.</th><th class="p-2.5 text-center">Écart Sem.</th><th class="p-2.5 text-center">Code Boutique</th><th class="p-2.5 text-center">Actions</th>';
 html += '</tr></thead><tbody class="divide-y divide-stone-100">';
 SHOPS.forEach(function(s) {
 const sd = state.shops[s.id];
@@ -4983,7 +5045,9 @@ html += '<tr class="hover:bg-amber-50/40">';
 html += '<td class="p-2.5 font-bold text-stone-900">' + esc(s.name) + '</td>';
 html += '<td class="p-2.5 text-center">' + (isOnline ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">● En ligne</span>' : '<span class="text-slate-400 text-[10px]">Hors ligne</span>') + '</td>';
 html += '<td class="p-2.5 text-right"><input type="number" data-net-ca="' + s.id + '" value="' + sd.caTarget + '" class="w-20 rounded border border-stone-300 px-1.5 py-0.5 text-right font-bold"> €</td>';
-html += '<td class="p-2.5 text-right"><input type="number" step="0.5" data-net-vph="' + s.id + '" value="' + (sd.vphTarget || s.vphTarget || 85) + '" class="w-16 rounded border border-stone-300 px-1.5 py-0.5 text-right font-bold text-amber-900"> €/h</td>';
+html += '<td class="p-2.5 text-right"><input type="number" step="0.5" data-net-vph-prod="' + s.id + '" value="' + (sd.vphProdTarget || s.vphProdTarget || 175) + '" class="w-16 rounded border border-amber-300 bg-amber-50/40 px-1.5 py-0.5 text-right font-bold text-amber-950"> €/h</td>';
+html += '<td class="p-2.5 text-right"><input type="number" step="0.5" data-net-vph-sale="' + s.id + '" value="' + (sd.vphSaleTarget || s.vphSaleTarget || 165) + '" class="w-16 rounded border border-sky-300 bg-sky-50/40 px-1.5 py-0.5 text-right font-bold text-sky-950"> €/h</td>';
+html += '<td class="p-2.5 text-right"><input type="number" step="0.5" data-net-vph="' + s.id + '" value="' + (sd.vphTarget || s.vphTarget || 85) + '" class="w-16 rounded border border-stone-300 px-1.5 py-0.5 text-right font-bold text-stone-900"> €/h</td>';
 html += '<td class="p-2.5 text-right font-extrabold text-stone-900">' + wCA.toLocaleString('fr-FR') + ' €</td>';
 html += '<td class="p-2.5 text-right text-slate-600">' + wObj.toLocaleString('fr-FR') + ' €</td>';
 html += '<td class="p-2.5 text-center"><span class="px-2 py-0.5 rounded-full font-bold text-[11px] ' + (out ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800') + '">' + (wPct >= 0 ? '+' : '') + wPct + '%</span></td>';
@@ -5608,6 +5672,28 @@ showToast('🗑️ Accès sur mesure supprimé');
 });
 
 
+container.querySelectorAll('[data-net-vph-prod]').forEach(function(inp) {
+inp.onchange = function() {
+const sid = inp.getAttribute('data-net-vph-prod');
+const val = Math.max(10, Math.min(1000, Number(inp.value) || 175));
+state.shops[sid].vphProdTarget = val;
+state.shops[sid].updatedAt = Date.now();
+pushCloudDelta('admin');
+renderTabNetwork();
+showToast('🎯 Objectif VPH Prod mis à jour (' + val + ' €/h)');
+};
+});
+container.querySelectorAll('[data-net-vph-sale]').forEach(function(inp) {
+inp.onchange = function() {
+const sid = inp.getAttribute('data-net-vph-sale');
+const val = Math.max(10, Math.min(1000, Number(inp.value) || 165));
+state.shops[sid].vphSaleTarget = val;
+state.shops[sid].updatedAt = Date.now();
+pushCloudDelta('admin');
+renderTabNetwork();
+showToast('🎯 Objectif VPH Vente mis à jour (' + val + ' €/h)');
+};
+});
 container.querySelectorAll('[data-net-vph]').forEach(function(inp) {
 inp.onchange = function() {
 const sid = inp.getAttribute('data-net-vph');
@@ -5616,7 +5702,7 @@ state.shops[sid].vphTarget = newVph;
 state.shops[sid].updatedAt = Date.now();
 pushCloudDelta('admin');
 renderTabNetwork();
-showToast('🎯 Objectif VPH mis à jour (' + newVph + ' €/h)');
+showToast('🎯 Objectif VPH Commune mis à jour (' + newVph + ' €/h)');
 };
 });
 document.getElementById('adm-import-obj-btn').onclick = function() {
@@ -5634,13 +5720,15 @@ m += '<div class="font-bold text-stone-800">Aperçu du document chargé :</div>'
 m += '<div id="obj-imp-preview-inner" class="max-h-56 overflow-auto"></div>';
 m += '</div>';
 m += '<div class="overflow-x-auto border border-stone-200 rounded-xl"><table class="w-full text-xs"><thead class="bg-stone-100 text-slate-700"><tr>';
-m += '<th class="p-2 text-left">Boutique</th><th class="p-2 text-right">Objectif CA / jour (€)</th><th class="p-2 text-right">Objectif VPH (€/h)</th>';
+m += '<th class="p-2 text-left">Boutique</th><th class="p-2 text-right">Obj. CA/j (€)</th><th class="p-2 text-right">Obj. VPH Prod</th><th class="p-2 text-right">Obj. VPH Vente</th><th class="p-2 text-right">Obj. VPH Comm.</th>';
 m += '</tr></thead><tbody class="divide-y divide-stone-100">';
 SHOPS.forEach(function(s) {
 const sd = state.shops[s.id];
 m += '<tr><td class="p-2 font-bold text-stone-900">' + esc(s.name) + '</td>';
 m += '<td class="p-2 text-right"><input type="number" min="0" data-imp-ca="' + s.id + '" value="' + (sd.caTarget || s.caTarget) + '" class="w-24 rounded-lg border border-stone-300 px-2 py-1 text-right font-bold"> €</td>';
-m += '<td class="p-2 text-right"><input type="number" step="0.5" min="0" data-imp-vph="' + s.id + '" value="' + (sd.vphTarget || s.vphTarget) + '" class="w-20 rounded-lg border border-stone-300 px-2 py-1 text-right font-bold text-amber-900"> €/h</td>';
+m += '<td class="p-2 text-right"><input type="number" step="0.5" min="0" data-imp-vph-prod="' + s.id + '" value="' + (sd.vphProdTarget || s.vphProdTarget || 175) + '" class="w-20 rounded-lg border border-amber-300 px-2 py-1 text-right font-bold text-amber-900"> €/h</td>';
+m += '<td class="p-2 text-right"><input type="number" step="0.5" min="0" data-imp-vph-sale="' + s.id + '" value="' + (sd.vphSaleTarget || s.vphSaleTarget || 165) + '" class="w-20 rounded-lg border border-sky-300 px-2 py-1 text-right font-bold text-sky-900"> €/h</td>';
+m += '<td class="p-2 text-right"><input type="number" step="0.5" min="0" data-imp-vph="' + s.id + '" value="' + (sd.vphTarget || s.vphTarget || 85) + '" class="w-20 rounded-lg border border-stone-300 px-2 py-1 text-right font-bold text-stone-900"> €/h</td>';
 m += '</tr>';
 });
 m += '</tbody></table></div>';
@@ -5666,8 +5754,12 @@ let cnt = 0;
 Object.keys(parsedMap).forEach(function(sid) {
 const rec = parsedMap[sid];
 const caIn = document.querySelector('[data-imp-ca="' + sid + '"]');
+const vpIn = document.querySelector('[data-imp-vph-prod="' + sid + '"]');
+const vsIn = document.querySelector('[data-imp-vph-sale="' + sid + '"]');
 const vphIn = document.querySelector('[data-imp-vph="' + sid + '"]');
 if (caIn && rec.ca !== null) caIn.value = rec.ca;
+if (vpIn && rec.vphProd !== null) vpIn.value = rec.vphProd;
+if (vsIn && rec.vphSale !== null) vsIn.value = rec.vphSale;
 if (vphIn && rec.vph !== null) vphIn.value = rec.vph;
 cnt++;
 });
@@ -5685,8 +5777,12 @@ let cnt = 0;
 Object.keys(parsedMap).forEach(function(sid) {
 const rec = parsedMap[sid];
 const caIn = document.querySelector('[data-imp-ca="' + sid + '"]');
+const vpIn = document.querySelector('[data-imp-vph-prod="' + sid + '"]');
+const vsIn = document.querySelector('[data-imp-vph-sale="' + sid + '"]');
 const vphIn = document.querySelector('[data-imp-vph="' + sid + '"]');
 if (caIn && rec.ca !== null) caIn.value = rec.ca;
+if (vpIn && rec.vphProd !== null) vpIn.value = rec.vphProd;
+if (vsIn && rec.vphSale !== null) vsIn.value = rec.vphSale;
 if (vphIn && rec.vph !== null) vphIn.value = rec.vph;
 cnt++;
 });
@@ -5711,9 +5807,13 @@ document.getElementById('obj-imp-apply-btn').onclick = function() {
 const mapToApply = {};
 SHOPS.forEach(function(s) {
 const caEl = document.querySelector('[data-imp-ca="' + s.id + '"]');
+const vpEl = document.querySelector('[data-imp-vph-prod="' + s.id + '"]');
+const vsEl = document.querySelector('[data-imp-vph-sale="' + s.id + '"]');
 const vphEl = document.querySelector('[data-imp-vph="' + s.id + '"]');
 mapToApply[s.id] = {
 ca: caEl ? Math.max(0, Number(caEl.value) || 0) : null,
+vphProd: vpEl ? Math.max(0, Number(vpEl.value) || 0) : null,
+vphSale: vsEl ? Math.max(0, Number(vsEl.value) || 0) : null,
 vph: vphEl ? Math.max(0, Number(vphEl.value) || 0) : null
 };
 });
