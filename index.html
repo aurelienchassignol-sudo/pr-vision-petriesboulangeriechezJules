@@ -1792,7 +1792,16 @@ setSyncIndicator(false, 'Synchro Cloud coupée (Local sécurisé)');
 return;
 }
 const now = Date.now();
-if (now - lastCloudPush < 900 && tag !== 'force' && tag !== 'ca_alert' && tag !== 'catalog') return;
+const elapsed = now - lastCloudPush;
+if (elapsed < 650 && tag !== 'force' && tag !== 'ca_alert' && tag !== 'catalog') {
+if (!cloudPushTimer) {
+cloudPushTimer = setTimeout(function() {
+cloudPushTimer = null;
+pushCloudDelta(tag || 'sync');
+}, 650 - elapsed + 30);
+}
+return;
+}
 lastCloudPush = now;
 const rawShop = state.shops[session.activeShopId];
 let publicShopData = undefined;
@@ -2363,13 +2372,49 @@ document.getElementById('login-screen').classList.remove('hidden');
 }
 
 function syncStickyForecastHeaderTop() {
+const bar = document.getElementById('floating-days-bar');
+const tblWrap = document.getElementById('forecast-table-scroll');
 const hdr = document.querySelector('#app-shell > header');
-const hdrHeight = hdr ? Math.round(hdr.getBoundingClientRect().height) : 108;
-document.querySelectorAll('#tab-forecast thead th').forEach(function(th) {
-th.style.position = 'sticky';
-th.style.top = hdrHeight + 'px';
-});
+if (!bar || !tblWrap || session.tab !== 'forecast' || !session.loggedIn) {
+if (bar) bar.classList.add('hidden');
+return;
 }
+const tbl = tblWrap.querySelector('table');
+const thead = tbl ? tbl.querySelector('thead') : null;
+if (!tbl || !thead) {
+bar.classList.add('hidden');
+return;
+}
+const hdrRect = hdr ? hdr.getBoundingClientRect() : { bottom: 96, height: 96 };
+const topOffset = Math.max(0, Math.round(hdrRect.bottom));
+const theadRect = thead.getBoundingClientRect();
+const tblRect = tbl.getBoundingClientRect();
+const wrapRect = tblWrap.getBoundingClientRect();
+const shouldShow = (theadRect.bottom < topOffset + 8) && (tblRect.bottom > topOffset + 85);
+if (!shouldShow) {
+bar.classList.add('hidden');
+return;
+}
+bar.style.top = topOffset + 'px';
+bar.style.left = Math.round(wrapRect.left) + 'px';
+bar.style.width = Math.round(wrapRect.width) + 'px';
+const firstRowThs = thead.querySelectorAll('tr:first-child > th');
+const floatCells = bar.querySelectorAll('[data-float-col-idx]');
+firstRowThs.forEach(function(th, i) {
+if (floatCells[i]) {
+const w = Math.round(th.getBoundingClientRect().width);
+floatCells[i].style.width = w + 'px';
+floatCells[i].style.minWidth = w + 'px';
+floatCells[i].style.maxWidth = w + 'px';
+}
+});
+const innerTrack = document.getElementById('floating-days-track');
+if (innerTrack) {
+innerTrack.style.transform = 'translateX(' + (-tblWrap.scrollLeft) + 'px)';
+}
+bar.classList.remove('hidden');
+}
+window.addEventListener('scroll', syncStickyForecastHeaderTop, { passive: true });
 window.addEventListener('resize', syncStickyForecastHeaderTop, { passive: true });
 
 function renderTabForecast() {
@@ -2503,9 +2548,27 @@ html += '<div class="px-4 py-2 bg-stone-50 border-b border-stone-200 flex flex-w
 html += '<span>💡 <strong>Règle S-1 & N-1 :</strong> Les cases <strong>S-1</strong> (J-7) et <strong>N-1</strong> (-52 sem.) affichent uniquement vos données réelles enregistrées (elles restent vides si aucun historique n\'existe pour cette date). Cliquez sur la météo d\'un jour pour l\'ajuster si besoin.</span>';
 html += '<button type="button" id="go-to-petries-tab-btn" class="font-bold text-amber-800 hover:underline">Voir les Feuilles de Pétries & Levain correspondantes →</button>';
 html += '</div>';
+html += '<div id="floating-days-bar" class="hidden fixed z-20 overflow-hidden bg-stone-100/95 backdrop-blur border-b-2 border-amber-500 shadow-md" style="backdrop-filter:blur(4px);">';
+html += '<div id="floating-days-track" class="flex items-stretch text-xs">';
+html += '<div data-float-col-idx="0" class="shrink-0 px-3 py-1.5 bg-stone-900 text-amber-300 font-extrabold border-r border-stone-700 flex flex-col justify-center">';
+html += '<div>📅 Sem. ' + formatShortFR(weekDates[0]) + ' → ' + formatShortFR(weekDates[6]) + '</div>';
+html += '<div class="text-[10px] font-normal text-stone-300">Produit & Famille</div>';
+html += '</div>';
+visibleIndexes.forEach(function(idx, vPos) {
+const dIso = weekDates[idx];
+const w = getWeatherForShopDate(shopId, dIso);
+const calc = dayCalcs[idx];
+const opSt = getShopOpeningStatus(shopId, dIso);
+const cellBg = !opSt.isOpen ? 'bg-slate-200 text-slate-700' : (calc.caStatus === 'UNDER' ? 'bg-amber-50 text-amber-950' : (calc.caStatus === 'OVER' ? 'bg-rose-50 text-rose-950' : 'bg-white text-stone-900'));
+html += '<div data-float-col-idx="' + (vPos + 1) + '" class="shrink-0 px-2 py-1.5 border-r border-stone-300 flex flex-col justify-between ' + cellBg + '">';
+html += '<div class="flex items-center justify-between gap-1 font-extrabold text-[11px]"><span>' + WEEK_LABELS[idx] + ' ' + formatShortFR(dIso) + '</span><span>' + (w ? w.icon + ' ' + w.tmax + '°' : '') + '</span></div>';
+html += '<div class="flex items-center justify-between text-[10px] font-bold mt-0.5"><span>CA: ' + calc.estimatedCA + '€</span><span class="' + (calc.caStatus === 'OK' ? 'text-emerald-700' : 'text-rose-700') + '">' + (calc.diffPct >= 0 ? '+' : '') + calc.diffPct + '%</span></div>';
+html += '</div>';
+});
+html += '</div></div>';
 html += '<div id="forecast-table-scroll" class="overflow-x-auto">';
 html += '<table class="w-full text-xs border-collapse">';
-html += '<thead class="sticky top-0 z-20 bg-stone-100 border-b-2 border-stone-300">';
+html += '<thead class="bg-stone-100 border-b-2 border-stone-300">';
 html += '<tr>';
 html += '<th class="sticky-col p-3 text-left min-w-[230px] border-r border-stone-300 align-top">';
 html += '<div class="font-extrabold text-stone-900 text-xs">Produit & Famille CA</div>';
@@ -2609,8 +2672,25 @@ html += '<td colspan="3" class="px-2 py-2 text-right border-r border-stone-700">
 html += '</tr>';
 html += '</tbody></table></div></div>';
 const container = document.getElementById('tab-forecast');
+const activeEl = document.activeElement;
+const focusMeta = (activeEl && activeEl.classList && activeEl.classList.contains('fcast-inp'))
+? { date: activeEl.getAttribute('data-fcast-date'), pid: activeEl.getAttribute('data-fcast-pid'), selStart: activeEl.selectionStart, selEnd: activeEl.selectionEnd }
+: null;
 container.innerHTML = html;
+const fScrollEl = document.getElementById('forecast-table-scroll');
+if (fScrollEl) fScrollEl.addEventListener('scroll', syncStickyForecastHeaderTop, { passive: true });
 syncStickyForecastHeaderTop();
+if (focusMeta && focusMeta.date && focusMeta.pid) {
+const refInput = container.querySelector('.fcast-inp[data-fcast-date="' + focusMeta.date + '"][data-fcast-pid="' + focusMeta.pid + '"]');
+if (refInput) {
+refInput.focus();
+try {
+if (typeof focusMeta.selStart === 'number' && typeof focusMeta.selEnd === 'number') {
+refInput.setSelectionRange(focusMeta.selStart, focusMeta.selEnd);
+}
+} catch (ignore) {}
+}
+}
 document.getElementById('wk-prev-btn').onclick = function() {
 session.weekMondayISO = addDaysISO(session.weekMondayISO, -7);
 renderTabForecast();
@@ -5396,6 +5476,8 @@ showToast('Julius IA : Essayez "+30 traditions lundi", "conseil météo", "comma
 function switchTab(tabId) {
 if (!canAccessTab(tabId)) tabId = (session.role === 'custom' && Array.isArray(session.allowedTabs) && session.allowedTabs.length) ? session.allowedTabs[0] : 'forecast';
 session.tab = tabId;
+const fBar = document.getElementById('floating-days-bar');
+if (fBar && tabId !== 'forecast') fBar.classList.add('hidden');
 document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.add('hidden'); });
 const target = document.getElementById('tab-' + tabId);
 if (target) target.classList.remove('hidden');
@@ -5510,6 +5592,15 @@ if (session.loggedIn) renderActiveTab();
 } catch (bcErr) {
 bc = null;
 }
+try {
+window.addEventListener('message', function(ev) {
+if (ev && ev.data && ev.data.type === 'CHEZ_JULES_LIVE_SYNC' && ev.data.sender !== DEVICE_ID && ev.data.state) {
+state = normalizeLoadedState(sanitizeUntrustedJSON(ev.data.state, 0));
+updateAdminAlertBadge();
+if (session.loggedIn) renderActiveTab();
+}
+});
+} catch (pmErr) {}
 try {
 window.addEventListener('storage', function(ev) {
 if (ev && ev.key === STORAGE_KEY && ev.newValue) {
