@@ -4615,29 +4615,15 @@ const dateStr = todayISO();
 const totalKg = lines.reduce(function(a, l) { return a + l.totalKg; }, 0);
 const totalBags = lines.reduce(function(a, l) { return a + l.bags; }, 0);
 const subject = '[COMMANDE FARINE] Chez Jules - ' + shopMeta.name + ' - Période ' + formatShortFR(rng.startDate) + ' au ' + formatShortFR(rng.endDate);
-let body = 'Bonjour,
-
-Veuillez trouver ci-dessous la commande de farine pour Chez Jules — ' + shopMeta.name + ' :
-';
-body += 'Magasin commanditaire : Chez Jules — ' + shopMeta.name + '
-';
-if (storeEmail) body += 'E-mail du magasin : ' + storeEmail + '
-';
-body += 'Période couverte : ' + periodLabel + '
-';
-body += 'Date de commande : ' + formatFullFR(dateStr) + '
-
-';
+let body = 'Bonjour,\n\nVeuillez trouver ci-dessous la commande de farine pour Chez Jules — ' + shopMeta.name + ' :\n';
+body += 'Magasin commanditaire : Chez Jules — ' + shopMeta.name + '\n';
+if (storeEmail) body += 'E-mail du magasin : ' + storeEmail + '\n';
+body += 'Période couverte : ' + periodLabel + '\n';
+body += 'Date de commande : ' + formatFullFR(dateStr) + '\n\n';
 lines.forEach(function(l) {
-body += '- [' + l.refCode + '] ' + l.name + ' : ' + l.bags + ' sacs x ' + l.bagKg + ' kg = ' + l.totalKg + ' kg
-';
+body += '- [' + l.refCode + '] ' + l.name + ' : ' + l.bags + ' sacs x ' + l.bagKg + ' kg = ' + l.totalKg + ' kg\n';
 });
-body += '
-TOTAL : ' + totalBags + ' sacs (' + totalKg + ' kg)
-Consignes de livraison : ' + (shop.deliveryNote || 'Standard') + '
-
-Cordialement,
-Chez Jules — ' + shopMeta.name + (storeEmail ? (' (' + storeEmail + ')') : '');
+body += '\nTOTAL : ' + totalBags + ' sacs (' + totalKg + ' kg)\nConsignes de livraison : ' + (shop.deliveryNote || 'Standard') + '\n\nCordialement,\nChez Jules — ' + shopMeta.name + (storeEmail ? (' (' + storeEmail + ')') : '');
 state.flourHistory.unshift({ date: dateStr, period: formatShortFR(rng.startDate) + '->' + formatShortFR(rng.endDate), shop: shopMeta.name, storeEmail: storeEmail, supplier: sup.name, bags: totalBags, kg: totalKg });
 const ccParam = (storeEmail && storeEmail.indexOf('@') !== -1) ? ('&cc=' + encodeURIComponent(storeEmail)) : '';
 const a = document.createElement('a');
@@ -4669,7 +4655,7 @@ h += '</tbody></table>';
 h += '<p style="font-size:12px;font-weight:bold;">TOTAL LIVRAISON : ' + totalKg + ' kg — Consignes : ' + esc(shop.deliveryNote || '') + '</p></div>';
 document.getElementById('print-sheet').innerHTML = h;
 openModal('Bon de Commande ' + sup.name, h, true);
-if (launchNow) setTimeout(function() { try { window.print(); } catch (e) { showToast('Ouvrez le fichier .html dans votre navigateur pour lancer l'impression.', 'warn'); } }, 180);
+if (launchNow) setTimeout(function() { try { window.print(); } catch (e) { showToast('Ouvrez le fichier .html dans votre navigateur pour lancer l\'impression.', 'warn'); } }, 180);
 }
 function renderTabFT() {
 const isAdmin = session.role === 'direction';
