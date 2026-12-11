@@ -946,6 +946,7 @@ vphProdTarget: shop.vphProdTarget || 175,
 vphSaleTarget: shop.vphSaleTarget || 165,
 vphTarget: shop.vphTarget || 85,
 shopEmail: shop.email || (shop.id + '@boulangeriechezjules.fr'),
+shopEmail2: '',
 deliveryNote: shop.deliveryNote,
 hoursProd: 22,
 hoursSale: 24,
@@ -1023,6 +1024,7 @@ if (!sd.vphProdTarget) sd.vphProdTarget = s.vphProdTarget || 175;
 if (!sd.vphSaleTarget) sd.vphSaleTarget = s.vphSaleTarget || 165;
 if (!sd.vphTarget) sd.vphTarget = s.vphTarget || 85;
 if (!sd.shopEmail) sd.shopEmail = s.email || (s.id + '@boulangeriechezjules.fr');
+if (sd.shopEmail2 === undefined) sd.shopEmail2 = '';
 if (sd.code && !sd.codeHash) sd.codeHash = hashSecret(sd.code, true);
 if (!sd.codeHash) sd.codeHash = hashSecret(s.id, true);
 if (!sd.plainPwd) sd.plainPwd = s.id;
@@ -1880,6 +1882,7 @@ vphProdTarget: rawShop.vphProdTarget,
 vphSaleTarget: rawShop.vphSaleTarget,
 vphTarget: rawShop.vphTarget,
 shopEmail: rawShop.shopEmail,
+shopEmail2: rawShop.shopEmail2,
 deliveryNote: rawShop.deliveryNote,
 plainPwd: rawShop.plainPwd,
 codeHash: rawShop.codeHash,
@@ -2000,6 +2003,7 @@ if (d.vphProdTarget !== undefined) targetShop.vphProdTarget = d.vphProdTarget;
 if (d.vphSaleTarget !== undefined) targetShop.vphSaleTarget = d.vphSaleTarget;
 if (d.vphTarget !== undefined) targetShop.vphTarget = d.vphTarget;
 if (d.shopEmail !== undefined) targetShop.shopEmail = d.shopEmail;
+if (d.shopEmail2 !== undefined) targetShop.shopEmail2 = d.shopEmail2;
 if (d.deliveryNote !== undefined) targetShop.deliveryNote = d.deliveryNote;
 if (d.plainPwd !== undefined) targetShop.plainPwd = d.plainPwd;
 if (d.codeHash !== undefined) targetShop.codeHash = d.codeHash;
@@ -4458,6 +4462,7 @@ const shopMeta = SHOPS.find(function(s) { return s.id === session.activeShopId; 
 const rng = getFlourPeriodRange();
 const periodKgMap = getPeriodFlourUsageKg(shop, rng.startDate, rng.endDate);
 const storeEmail = shop.shopEmail || shopMeta.email || (shopMeta.id + '@boulangeriechezjules.fr');
+const storeEmail2 = (shop.shopEmail2 || '').trim();
 let html = '';
 html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">';
 html += '<div><h2 class="font-bold text-base text-stone-900">Commandes de Farines, Période Date à Date & E-mails</h2>';
@@ -4474,14 +4479,18 @@ html += '<button type="button" id="autofill-flour-btn" class="rounded-xl bg-ambe
 html += '<button type="button" id="toggle-hide-unord-btn" class="rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-semibold px-3 py-2">' + (session.hideUnorderable ? 'Afficher toutes les réf.' : 'Masquer non-commandables') + '</button>';
 html += '<button type="button" id="open-add-flour-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-2">➕ Ajouter Farine / Fournisseur</button>';
 html += '</div></div>';
-html += '<div class="bg-amber-50/70 rounded-xl border border-amber-200 p-3 grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">';
+html += '<div class="bg-amber-50/70 rounded-xl border border-amber-200 p-3 grid grid-cols-1 lg:grid-cols-3 gap-3 text-xs">';
 html += '<div class="flex flex-wrap items-center gap-2">';
-html += '<label for="shop-store-email" class="font-bold text-amber-950 whitespace-nowrap">📧 E-mail du magasin (' + esc(shopMeta.name) + ') :</label>';
-html += '<input id="shop-store-email" type="email" value="' + esc(storeEmail) + '" placeholder="magasin@boulangeriechezjules.fr" class="flex-1 min-w-[210px] rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-900">';
+html += '<label for="shop-store-email" class="font-bold text-amber-950 whitespace-nowrap">📧 Mail 1 (' + esc(shopMeta.name) + ') :</label>';
+html += '<input id="shop-store-email" type="email" value="' + esc(storeEmail) + '" placeholder="mail1@boulangeriechezjules.fr" class="flex-1 min-w-[180px] rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-900">';
+html += '</div>';
+html += '<div class="flex flex-wrap items-center gap-2">';
+html += '<label for="shop-store-email2" class="font-bold text-amber-950 whitespace-nowrap">📧 Mail 2 (Copie boutique) :</label>';
+html += '<input id="shop-store-email2" type="email" value="' + esc(storeEmail2) + '" placeholder="mail2@boulangeriechezjules.fr" class="flex-1 min-w-[180px] rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-900">';
 html += '</div>';
 html += '<div class="flex flex-wrap items-center gap-2">';
 html += '<label for="shop-delivery-note" class="font-bold text-amber-950 whitespace-nowrap">🚚 Consigne livraison :</label>';
-html += '<input id="shop-delivery-note" type="text" value="' + esc(shop.deliveryNote || '') + '" class="flex-1 min-w-[210px] rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs text-stone-800">';
+html += '<input id="shop-delivery-note" type="text" value="' + esc(shop.deliveryNote || '') + '" class="flex-1 min-w-[180px] rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-xs text-stone-800">';
 html += '</div></div>';
 state.suppliers.forEach(function(sup) {
 const supFlours = state.flours.filter(function(f) {
@@ -4557,7 +4566,13 @@ document.getElementById('shop-store-email').onchange = function(e) {
 shop.shopEmail = e.target.value.trim();
 shop.updatedAt = Date.now();
 pushCloudDelta('flour_order');
-showToast('📧 E-mail du magasin enregistré : ' + shop.shopEmail);
+showToast('📧 Mail 1 du magasin enregistré : ' + shop.shopEmail);
+};
+document.getElementById('shop-store-email2').onchange = function(e) {
+shop.shopEmail2 = e.target.value.trim();
+shop.updatedAt = Date.now();
+pushCloudDelta('flour_order');
+showToast('📧 Mail 2 du magasin enregistré : ' + (shop.shopEmail2 || '(vide)'));
 };
 document.getElementById('shop-delivery-note').onchange = function(e) { shop.deliveryNote = e.target.value; shop.updatedAt = Date.now(); pushCloudDelta('flour_order'); };
 document.getElementById('open-add-flour-btn').onclick = openAddFlourModal;
@@ -4714,7 +4729,10 @@ if (!sup || !lines.length) { showToast('Aucun sac (> 0) saisi pour ce fournisseu
 if (!sup.emails || !sup.emails.length) { showToast('Ajoutez au moins une adresse e-mail à ce fournisseur', 'error'); return; }
 const shopMeta = SHOPS.find(function(s) { return s.id === session.activeShopId; }) || SHOPS[0];
 const shop = state.shops[session.activeShopId];
-const storeEmail = (shop.shopEmail || shopMeta.email || '').trim();
+const storeEmails = [shop.shopEmail || shopMeta.email || '', shop.shopEmail2 || '']
+.map(function(x) { return String(x || '').trim(); })
+.filter(function(x, idx, arr) { return x && x.indexOf('@') !== -1 && arr.indexOf(x) === idx; });
+const storeEmailsStr = storeEmails.join(' / ');
 const rng = getFlourPeriodRange();
 const periodLabel = 'du ' + formatFullFR(rng.startDate) + ' au ' + formatFullFR(rng.endDate) + ' (' + rng.daysCount + 'j)';
 const dateStr = todayISO();
@@ -4723,15 +4741,15 @@ const totalBags = lines.reduce(function(a, l) { return a + l.bags; }, 0);
 const subject = '[COMMANDE FARINE] Chez Jules - ' + shopMeta.name + ' - Période ' + formatShortFR(rng.startDate) + ' au ' + formatShortFR(rng.endDate);
 let body = 'Bonjour,\n\nVeuillez trouver ci-dessous la commande de farine pour Chez Jules — ' + shopMeta.name + ' :\n';
 body += 'Magasin commanditaire : Chez Jules — ' + shopMeta.name + '\n';
-if (storeEmail) body += 'E-mail du magasin : ' + storeEmail + '\n';
+if (storeEmailsStr) body += 'E-mail(s) du magasin : ' + storeEmailsStr + '\n';
 body += 'Période couverte : ' + periodLabel + '\n';
 body += 'Date de commande : ' + formatFullFR(dateStr) + '\n\n';
 lines.forEach(function(l) {
 body += '- [' + l.refCode + '] ' + l.name + ' : ' + l.bags + ' sacs x ' + l.bagKg + ' kg = ' + l.totalKg + ' kg\n';
 });
-body += '\nTOTAL : ' + totalBags + ' sacs (' + totalKg + ' kg)\nConsignes de livraison : ' + (shop.deliveryNote || 'Standard') + '\n\nCordialement,\nChez Jules — ' + shopMeta.name + (storeEmail ? (' (' + storeEmail + ')') : '');
-state.flourHistory.unshift({ date: dateStr, period: formatShortFR(rng.startDate) + '->' + formatShortFR(rng.endDate), shop: shopMeta.name, storeEmail: storeEmail, supplier: sup.name, bags: totalBags, kg: totalKg });
-const ccParam = (storeEmail && storeEmail.indexOf('@') !== -1) ? ('&cc=' + encodeURIComponent(storeEmail)) : '';
+body += '\nTOTAL : ' + totalBags + ' sacs (' + totalKg + ' kg)\nConsignes de livraison : ' + (shop.deliveryNote || 'Standard') + '\n\nCordialement,\nChez Jules — ' + shopMeta.name + (storeEmailsStr ? (' (' + storeEmailsStr + ')') : '');
+state.flourHistory.unshift({ date: dateStr, period: formatShortFR(rng.startDate) + '->' + formatShortFR(rng.endDate), shop: shopMeta.name, storeEmail: storeEmailsStr, supplier: sup.name, bags: totalBags, kg: totalKg });
+const ccParam = storeEmails.length ? ('&cc=' + encodeURIComponent(storeEmails.join(','))) : '';
 const a = document.createElement('a');
 a.href = 'mailto:' + sup.emails.join(',') + '?subject=' + encodeURIComponent(subject) + ccParam + '&body=' + encodeURIComponent(body);
 a.target = '_blank';
@@ -4739,7 +4757,7 @@ document.body.appendChild(a);
 a.click();
 document.body.removeChild(a);
 pushCloudDelta('flour_order');
-showToast('✉️ Commande préparée pour ' + sup.emails.length + ' destinataire(s)' + (storeEmail ? (' + copie ' + storeEmail) : ''));
+showToast('✉️ Commande préparée pour ' + sup.emails.length + ' destinataire(s)' + (storeEmails.length ? (' + copie ' + storeEmails.join(', ')) : ''));
 }
 function printSupplierOrderA4(supId, launchNow) {
 const sup = state.suppliers.find(function(s) { return s.id === supId; });
@@ -4747,7 +4765,7 @@ const lines = getSupplierNonZeroLines(supId);
 if (!sup || !lines.length) { showToast('Aucune ligne > 0 sac à imprimer', 'warn'); return; }
 const shopMeta = SHOPS.find(function(s) { return s.id === session.activeShopId; }) || SHOPS[0];
 const shop = state.shops[session.activeShopId];
-const storeEmail = (shop.shopEmail || shopMeta.email || '').trim();
+const storeEmail = [shop.shopEmail || shopMeta.email || '', shop.shopEmail2 || ''].map(function(x) { return String(x || '').trim(); }).filter(Boolean).join(' / ');
 const rng = getFlourPeriodRange();
 const totalKg = lines.reduce(function(a, l) { return a + l.totalKg; }, 0);
 let h = '<div style="font-family:Arial,sans-serif;color:#000;">';
@@ -5387,7 +5405,7 @@ html += '<button type="button" id="adm-manage-pwds-btn" class="rounded-xl bg-amb
 html += '<button type="button" id="adm-edit-vacations-btn" class="rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-950 text-xs font-bold px-3 py-1.5">🎒 Vacances Zone A</button>';
 html += '</div></div>';
 html += '<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="bg-stone-100 text-slate-600"><tr>';
-html += '<th class="p-2.5 text-left">Boutique</th><th class="p-2.5 text-center">Session</th><th class="p-2.5 text-right">Obj. CA/j</th><th class="p-2.5 text-right">VPH Boulange (Cours / Obj.)</th><th class="p-2.5 text-right">VPH Vente (Cours / Obj.)</th><th class="p-2.5 text-right">VPH Comm. (Cours / Obj.)</th><th class="p-2.5 text-right">CA Sem. Prévu</th><th class="p-2.5 text-right">Obj. Sem.</th><th class="p-2.5 text-center">Écart Sem.</th><th class="p-2.5 text-center">Code Boutique</th><th class="p-2.5 text-center">Actions</th>';
+html += '<th class="p-2.5 text-left">Boutique</th><th class="p-2.5 text-left">E-mails Boutique (Mail 1 & Mail 2)</th><th class="p-2.5 text-center">Session</th><th class="p-2.5 text-right">Obj. CA/j</th><th class="p-2.5 text-right">VPH Boulange (Cours / Obj.)</th><th class="p-2.5 text-right">VPH Vente (Cours / Obj.)</th><th class="p-2.5 text-right">VPH Comm. (Cours / Obj.)</th><th class="p-2.5 text-right">CA Sem. Prévu</th><th class="p-2.5 text-right">Obj. Sem.</th><th class="p-2.5 text-center">Écart Sem.</th><th class="p-2.5 text-center">Code Boutique</th><th class="p-2.5 text-center">Actions</th>';
 html += '</tr></thead><tbody class="divide-y divide-stone-100">';
 SHOPS.forEach(function(s) {
 const sd = state.shops[s.id];
@@ -5402,7 +5420,13 @@ const out = (wPct < state.caAlertSettings.minPct || wPct > state.caAlertSettings
 const lk = state.locks[s.id];
 const isOnline = lk && (Date.now() - lk.ts < 90000);
 html += '<tr class="hover:bg-amber-50/40">';
+const em1 = sd.shopEmail || s.email || (s.id + '@boulangeriechezjules.fr');
+const em2 = sd.shopEmail2 || '';
 html += '<td class="p-2.5 font-bold text-stone-900">' + esc(s.name) + '</td>';
+html += '<td class="p-2.5 space-y-1 min-w-[210px]">';
+html += '<div class="flex items-center gap-1"><span class="text-[10px] font-bold text-amber-900 w-9 shrink-0">Mail 1</span><input type="email" data-net-email1="' + s.id + '" value="' + esc(em1) + '" placeholder="mail1@boulangeriechezjules.fr" class="w-full rounded border border-stone-300 px-1.5 py-0.5 text-[11px] font-medium text-stone-900"></div>';
+html += '<div class="flex items-center gap-1"><span class="text-[10px] font-bold text-slate-500 w-9 shrink-0">Mail 2</span><input type="email" data-net-email2="' + s.id + '" value="' + esc(em2) + '" placeholder="mail2@boulangeriechezjules.fr" class="w-full rounded border border-stone-300 px-1.5 py-0.5 text-[11px] text-slate-800"></div>';
+html += '</td>';
 html += '<td class="p-2.5 text-center">' + (isOnline ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">● En ligne</span>' : '<span class="text-slate-400 text-[10px]">Hors ligne</span>') + '</td>';
 html += '<td class="p-2.5 text-right"><input type="number" data-net-ca="' + s.id + '" value="' + sd.caTarget + '" class="w-20 rounded border border-stone-300 px-1.5 py-0.5 text-right font-bold"> €</td>';
 const avgDayCA = wCA / 7;
@@ -5694,6 +5718,26 @@ closeModal();
 renderTabNetwork();
 showToast('✅ Objectifs CA Lundi→Dimanche enregistrés');
 };
+};
+});
+container.querySelectorAll('[data-net-email1]').forEach(function(inp) {
+inp.onchange = function() {
+const sid = inp.getAttribute('data-net-email1');
+const val = inp.value.trim();
+state.shops[sid].shopEmail = val;
+state.shops[sid].updatedAt = Date.now();
+pushCloudDelta('admin');
+showToast('📧 Mail 1 enregistré pour ' + sid + ' : ' + (val || '(vide)'));
+};
+});
+container.querySelectorAll('[data-net-email2]').forEach(function(inp) {
+inp.onchange = function() {
+const sid = inp.getAttribute('data-net-email2');
+const val = inp.value.trim();
+state.shops[sid].shopEmail2 = val;
+state.shops[sid].updatedAt = Date.now();
+pushCloudDelta('admin');
+showToast('📧 Mail 2 enregistré pour ' + sid + ' : ' + (val || '(vide)'));
 };
 });
 container.querySelectorAll('[data-net-pwd]').forEach(function(inp) {
