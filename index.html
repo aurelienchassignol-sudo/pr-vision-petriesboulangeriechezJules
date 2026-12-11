@@ -2024,6 +2024,11 @@ if (Array.isArray(msg.exceptionalEvents)) {
 state.exceptionalEvents = msg.exceptionalEvents;
 changed = true;
 }
+if (Array.isArray(msg.customAccesses)) {
+state.customAccesses = msg.customAccesses;
+renderLoginProfileOptions();
+changed = true;
+}
 if (Array.isArray(msg.rhLedger) && msg.rhLedger.length >= state.rhLedger.length) {
 state.rhLedger = msg.rhLedger;
 }
@@ -2080,7 +2085,8 @@ sig: sig,
 tag: 'catalog_meta',
 levainFormula: state.levainFormula,
 vacations: state.vacations,
-exceptionalEvents: state.exceptionalEvents
+exceptionalEvents: state.exceptionalEvents,
+customAccesses: state.customAccesses
 });
 state.doughBases.forEach(function(db) {
 if (db.isDerivedFromTradition) return;
@@ -2542,6 +2548,29 @@ let failedLoginCount = 0;
 let loginLockUntil = 0;
 let lastActivityTs = Date.now();
 const SESSION_TIMEOUT_MS = 45 * 60 * 1000; // Verrouillage auto 45 min d'inactivité
+function renderLoginProfileOptions() {
+const sel = document.getElementById('login-profile');
+if (!sel) return;
+const prevVal = sel.value || 'zola';
+let opts = '';
+SHOPS.forEach(function(s) {
+opts += '<option value="' + esc(s.id) + '">Boutique — ' + esc(s.name) + '</option>';
+});
+opts += '<option value="direction">Direction & Supervision Réseau</option>';
+const custList = (state && Array.isArray(state.customAccesses)) ? state.customAccesses.filter(function(a) { return a && a.active !== false; }) : [];
+if (custList.length) {
+opts += '<optgroup label="🔑 Profils Sur Mesure">';
+custList.forEach(function(acc) {
+opts += '<option value="custom_' + esc(acc.id) + '">Profil — ' + esc(acc.name) + (acc.readOnly ? ' (Lecture)' : '') + '</option>';
+});
+opts += '</optgroup>';
+}
+sel.innerHTML = opts;
+if (Array.prototype.some.call(sel.options, function(o) { return o.value === prevVal; })) {
+sel.value = prevVal;
+}
+}
+
 function verifyCredentials(selectedProfile, rawCode) {
 const now = Date.now();
 if (now < loginLockUntil) {
@@ -2586,6 +2615,14 @@ return { ok: true, profile: sid };
 }
 }
 const customList = Array.isArray(state.customAccesses) ? state.customAccesses : [];
+if (String(selectedProfile || '').indexOf('custom_') === 0) {
+const targetAccId = String(selectedProfile).slice(7);
+const pickedAcc = customList.find(function(a) { return a && a.id === targetAccId && a.active !== false; });
+if (pickedAcc && (shaAdmin === pickedAcc.codeHash || shaShop === pickedAcc.codeHash)) {
+failedLoginCount = 0;
+return { ok: true, profile: 'custom', customAccess: pickedAcc };
+}
+}
 for (let c = 0; c < customList.length; c++) {
 const acc = customList[c];
 if (!acc || acc.active === false || !acc.codeHash) continue;
@@ -2731,6 +2768,7 @@ pushCloudDelta('unlock');
 session.loggedIn = false;
 session.role = null;
 document.getElementById('login-code').value = '';
+renderLoginProfileOptions();
 document.getElementById('app-shell').classList.add('hidden');
 document.getElementById('login-screen').classList.remove('hidden');
 }
@@ -4707,7 +4745,8 @@ html += '</div></div>';
 html += '<div class="grid grid-cols-1 lg:grid-cols-12 gap-5">';
 const staffPool = Array.isArray(state.madStaffList) ? state.madStaffList : [];
 html += '<div class="lg:col-span-5 bg-white rounded-2xl border border-stone-200 p-4 space-y-3">';
-html += '<h3 class="font-bold text-sm text-stone-900">Publier en direct une demande SOS ou une MAD (Période & Horaires)</h3>';
+html += '<div class="flex flex-wrap items-center justify-between gap-1.5"><h3 class="font-bold text-sm text-stone-900">Publier en direct une demande SOS ou une MAD</h3>';
+html += '<div class="flex flex-wrap gap-1 text-[10.5px] font-bold"><span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-950">🥖 Boulange : ' + vphProdNum.toFixed(1) + ' / Obj. ' + objProd + ' €/h</span><span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-950">🛍️ Vente : ' + vphSaleNum.toFixed(1) + ' / Obj. ' + objSale + ' €/h</span></div></div>';
 html += '<div class="grid grid-cols-2 gap-2.5 text-xs">';
 html += '<div><label class="block font-semibold mb-1">Type</label><select id="sos-type" class="w-full rounded-lg border border-stone-300 p-2 font-bold"><option value="SOS">🆘 SOS Besoin Renfort</option><option value="MAD">🤝 MAD Prêt Collaborateur</option></select></div>';
 html += '<div><label class="block font-semibold mb-1">Poste</label><select id="sos-role" class="w-full rounded-lg border border-stone-300 p-2"><option>Boulanger</option><option>Pâtissier / Traiteur</option><option>Vendeur(se)</option><option>Responsable</option></select></div>';
@@ -4733,12 +4772,27 @@ html += '<div class="space-y-2.5 max-h-[380px] overflow-y-auto">';
 if (!state.sosList.length) html += '<div class="text-xs text-slate-400 py-6 text-center">Aucune annonce SOS ou MAD en cours.</div>';
 state.sosList.forEach(function(item) {
 const sObj = SHOPS.find(function(s) { return s.id === item.shopId; });
+const sdItem = state.shops[item.shopId] || shop;
 const sName = sObj ? sObj.name : item.shopId;
 const isSOS = item.type === 'SOS';
+const reqDate = item.date || todayISO();
+const reqCalc = computeDateProduction(sdItem, reqDate);
+const reqCA = reqCalc.estimatedCA || sdItem.caTarget || 3500;
+const reqHp = Math.max(0.5, Number(sdItem.hoursProd) || 22);
+const reqHs = Math.max(0.5, Number(sdItem.hoursSale) || 24);
+const reqVp = reqCA / reqHp;
+const reqVs = reqCA / reqHs;
+const reqObjP = Number(sdItem.vphProdTarget) || (sObj && sObj.vphProdTarget) || 175;
+const reqObjS = Number(sdItem.vphSaleTarget) || (sObj && sObj.vphSaleTarget) || 165;
+const roleLow = String(item.role || '').toLowerCase();
+const isSaleRole = roleLow.indexOf('vend') !== -1 || roleLow.indexOf('resp') !== -1;
+const vphBadgeHtml = isSaleRole
+? ('<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-extrabold ' + (reqVp >= reqObjS ? 'bg-emerald-100 text-emerald-900' : 'bg-sky-100 text-sky-950') + '">🛍️ VPH Vente en cours : <strong>' + reqVs.toFixed(1) + ' €/h</strong> <span class="opacity-75">/ Obj. ' + reqObjS + ' €/h</span></span>')
+: ('<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-extrabold ' + (reqVp >= reqObjP ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-950') + '">🥖 VPH Boulange en cours : <strong>' + reqVp.toFixed(1) + ' €/h</strong> <span class="opacity-75">/ Obj. ' + reqObjP + ' €/h</span></span>');
 html += '<div class="p-3 rounded-xl border ' + (item.status === 'VALIDATED' ? 'bg-emerald-50 border-emerald-200' : (isSOS ? 'bg-rose-50/60 border-rose-200' : 'bg-sky-50/60 border-sky-200')) + ' flex flex-wrap items-center justify-between gap-2 text-xs">';
-html += '<div><div class="font-bold ' + (isSOS ? 'text-rose-800' : 'text-sky-900') + '">' + (isSOS ? '🆘 SOS RENFORT' : '🤝 MAD DISPONIBLE') + ' — ' + esc(sName) + ' • ' + esc(item.role) + (item.person ? ' (' + esc(item.person) + ')' : '') + '</div>';
+html += '<div class="space-y-1"><div class="flex flex-wrap items-center gap-1.5 font-bold ' + (isSOS ? 'text-rose-800' : 'text-sky-900') + '"><span>' + (isSOS ? '🆘 SOS RENFORT' : '🤝 MAD DISPONIBLE') + ' — ' + esc(sName) + ' • ' + esc(item.role) + (item.person ? ' (' + esc(item.person) + ')' : '') + '</span>' + vphBadgeHtml + '</div>';
 const periodLabel = (item.dateEnd && item.dateEnd !== item.date) ? ('Du ' + formatShortFR(item.date) + ' au ' + formatShortFR(item.dateEnd) + ' (' + (item.daysCount || 1) + 'j)') : ('Le ' + esc(item.date));
-html += '<div class="text-slate-600 mt-0.5">📅 <strong>' + periodLabel + '</strong> de ' + esc(item.start) + ' à ' + esc(item.end) + ' (' + item.hours + 'h/j' + (item.totalHours && item.daysCount > 1 ? ' • Total ' + item.totalHours + 'h' : '') + ') — ' + esc(item.note || '') + '</div></div>';
+html += '<div class="text-slate-600">📅 <strong>' + periodLabel + '</strong> de ' + esc(item.start) + ' à ' + esc(item.end) + ' (' + item.hours + 'h/j' + (item.totalHours && item.daysCount > 1 ? ' • Total ' + item.totalHours + 'h' : '') + ') — ' + esc(item.note || '') + '</div></div>';
 html += '<div class="flex items-center gap-1.5">';
 if (item.status === 'VALIDATED') {
 html += '<span class="px-2.5 py-1 rounded-full bg-emerald-700 text-white font-bold text-[11px]">✓ Transfert Validé</span>';
@@ -5027,7 +5081,7 @@ html += '<button type="button" id="adm-manage-pwds-btn" class="rounded-xl bg-amb
 html += '<button type="button" id="adm-edit-vacations-btn" class="rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-950 text-xs font-bold px-3 py-1.5">🎒 Vacances Zone A</button>';
 html += '</div></div>';
 html += '<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="bg-stone-100 text-slate-600"><tr>';
-html += '<th class="p-2.5 text-left">Boutique</th><th class="p-2.5 text-center">Session</th><th class="p-2.5 text-right">Obj. CA/j</th><th class="p-2.5 text-right">Obj. VPH Prod</th><th class="p-2.5 text-right">Obj. VPH Vente</th><th class="p-2.5 text-right">Obj. VPH Comm.</th><th class="p-2.5 text-right">CA Sem. Prévu</th><th class="p-2.5 text-right">Obj. Sem.</th><th class="p-2.5 text-center">Écart Sem.</th><th class="p-2.5 text-center">Code Boutique</th><th class="p-2.5 text-center">Actions</th>';
+html += '<th class="p-2.5 text-left">Boutique</th><th class="p-2.5 text-center">Session</th><th class="p-2.5 text-right">Obj. CA/j</th><th class="p-2.5 text-right">VPH Boulange (Cours / Obj.)</th><th class="p-2.5 text-right">VPH Vente (Cours / Obj.)</th><th class="p-2.5 text-right">VPH Comm. (Cours / Obj.)</th><th class="p-2.5 text-right">CA Sem. Prévu</th><th class="p-2.5 text-right">Obj. Sem.</th><th class="p-2.5 text-center">Écart Sem.</th><th class="p-2.5 text-center">Code Boutique</th><th class="p-2.5 text-center">Actions</th>';
 html += '</tr></thead><tbody class="divide-y divide-stone-100">';
 SHOPS.forEach(function(s) {
 const sd = state.shops[s.id];
@@ -5045,9 +5099,18 @@ html += '<tr class="hover:bg-amber-50/40">';
 html += '<td class="p-2.5 font-bold text-stone-900">' + esc(s.name) + '</td>';
 html += '<td class="p-2.5 text-center">' + (isOnline ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">● En ligne</span>' : '<span class="text-slate-400 text-[10px]">Hors ligne</span>') + '</td>';
 html += '<td class="p-2.5 text-right"><input type="number" data-net-ca="' + s.id + '" value="' + sd.caTarget + '" class="w-20 rounded border border-stone-300 px-1.5 py-0.5 text-right font-bold"> €</td>';
-html += '<td class="p-2.5 text-right"><input type="number" step="0.5" data-net-vph-prod="' + s.id + '" value="' + (sd.vphProdTarget || s.vphProdTarget || 175) + '" class="w-16 rounded border border-amber-300 bg-amber-50/40 px-1.5 py-0.5 text-right font-bold text-amber-950"> €/h</td>';
-html += '<td class="p-2.5 text-right"><input type="number" step="0.5" data-net-vph-sale="' + s.id + '" value="' + (sd.vphSaleTarget || s.vphSaleTarget || 165) + '" class="w-16 rounded border border-sky-300 bg-sky-50/40 px-1.5 py-0.5 text-right font-bold text-sky-950"> €/h</td>';
-html += '<td class="p-2.5 text-right"><input type="number" step="0.5" data-net-vph="' + s.id + '" value="' + (sd.vphTarget || s.vphTarget || 85) + '" class="w-16 rounded border border-stone-300 px-1.5 py-0.5 text-right font-bold text-stone-900"> €/h</td>';
+const avgDayCA = wCA / 7;
+const hpShop = Math.max(0.5, Number(sd.hoursProd) || 22);
+const hsShop = Math.max(0.5, Number(sd.hoursSale) || 24);
+const curVp = avgDayCA / hpShop;
+const curVs = avgDayCA / hsShop;
+const curVc = avgDayCA / (hpShop + hsShop);
+const tVp = Number(sd.vphProdTarget) || s.vphProdTarget || 175;
+const tVs = Number(sd.vphSaleTarget) || s.vphSaleTarget || 165;
+const tVc = Number(sd.vphTarget) || s.vphTarget || 85;
+html += '<td class="p-2.5 text-right whitespace-nowrap"><div class="text-[11px] font-extrabold ' + (curVp >= tVp ? 'text-emerald-700' : 'text-amber-800') + '">' + curVp.toFixed(1) + ' €/h</div><div class="text-[10px] text-slate-500">Obj: <input type="number" step="0.5" data-net-vph-prod="' + s.id + '" value="' + tVp + '" class="w-14 rounded border border-amber-300 bg-amber-50/40 px-1 py-0.2 text-right font-bold text-amber-950"></div></td>';
+html += '<td class="p-2.5 text-right whitespace-nowrap"><div class="text-[11px] font-extrabold ' + (curVs >= tVs ? 'text-emerald-700' : 'text-sky-800') + '">' + curVs.toFixed(1) + ' €/h</div><div class="text-[10px] text-slate-500">Obj: <input type="number" step="0.5" data-net-vph-sale="' + s.id + '" value="' + tVs + '" class="w-14 rounded border border-sky-300 bg-sky-50/40 px-1 py-0.2 text-right font-bold text-sky-950"></div></td>';
+html += '<td class="p-2.5 text-right whitespace-nowrap"><div class="text-[11px] font-extrabold ' + (curVc >= tVc ? 'text-emerald-700' : 'text-rose-700') + '">' + curVc.toFixed(1) + ' €/h</div><div class="text-[10px] text-slate-500">Obj: <input type="number" step="0.5" data-net-vph="' + s.id + '" value="' + tVc + '" class="w-14 rounded border border-stone-300 px-1 py-0.2 text-right font-bold text-stone-900"></div></td>';
 html += '<td class="p-2.5 text-right font-extrabold text-stone-900">' + wCA.toLocaleString('fr-FR') + ' €</td>';
 html += '<td class="p-2.5 text-right text-slate-600">' + wObj.toLocaleString('fr-FR') + ' €</td>';
 html += '<td class="p-2.5 text-center"><span class="px-2 py-0.5 rounded-full font-bold text-[11px] ' + (out ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800') + '">' + (wPct >= 0 ? '+' : '') + wPct + '%</span></td>';
@@ -5650,22 +5713,24 @@ createdAt: Date.now()
 };
 if (!Array.isArray(state.customAccesses)) state.customAccesses = [];
 state.customAccesses.unshift(newAcc);
-saveLocal(false);
+renderLoginProfileOptions();
+pushCloudDelta('catalog');
 renderTabNetwork();
-showToast('🔑 Accès sur mesure "' + nm + '" créé');
+showToast('🔑 Accès sur mesure "' + nm + '" créé et ajouté à la fenêtre de connexion');
 };
 container.querySelectorAll('[data-toggle-acc]').forEach(function(btn) {
 btn.onclick = function() {
 const aid = btn.getAttribute('data-toggle-acc');
 const acc = (state.customAccesses || []).find(function(x) { return x.id === aid; });
-if (acc) { acc.active = (acc.active === false); saveLocal(false); renderTabNetwork(); }
+if (acc) { acc.active = (acc.active === false); renderLoginProfileOptions(); pushCloudDelta('catalog'); renderTabNetwork(); }
 };
 });
 container.querySelectorAll('[data-del-acc]').forEach(function(btn) {
 btn.onclick = function() {
 const aid = btn.getAttribute('data-del-acc');
 state.customAccesses = (state.customAccesses || []).filter(function(x) { return x.id !== aid; });
-saveLocal(false);
+renderLoginProfileOptions();
+pushCloudDelta('catalog');
 renderTabNetwork();
 showToast('🗑️ Accès sur mesure supprimé');
 };
@@ -6064,6 +6129,7 @@ else if (session.tab === 'vph') renderTabVPH();
 else if (session.tab === 'network') renderTabNetwork();
 }
 function initApp() {
+renderLoginProfileOptions();
 const pwdInp = document.getElementById('login-code');
 if (pwdInp) pwdInp.value = '';
 let isPreviewIframe = false;
