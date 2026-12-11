@@ -75,9 +75,9 @@ table{border-collapse:collapse}ul{list-style:none;padding:0;margin:0}h1,h2,h3,p{
 .baking-launch #oven-cast-door{transform:translateY(0);opacity:1;transition-delay:.92s}
 .sticky-col{position:sticky;left:0;z-index:15;background-color:#FFF;box-shadow:2px 0 6px -2px rgba(0,0,0,.08)}thead .sticky-col{z-index:25;background-color:#F5F5F4}
 #print-sheet{display:none}
-@media print{@page{size:A4 landscape;margin:5mm}html,body{background:#FFF!important;color:#000!important;margin:0!important;padding:0!important;height:auto!important;overflow:visible!important}.no-print{display:none!important}#print-sheet{display:block!important;width:100%!important}.print-page-break{height:197mm;max-height:197mm;overflow:hidden;box-sizing:border-box;page-break-after:always;break-after:page;page-break-inside:avoid;break-inside:avoid}.print-page-break:last-child{page-break-after:auto;break-after:auto}}
+@media print{@page{size:A4 landscape;margin:5mm}html,body{background:#FFF!important;color:#000!important;margin:0!important;padding:0!important;height:auto!important;overflow:visible!important}.no-print{display:none!important}#print-sheet{display:block!important;width:100%!important}.print-page-break{display:block!important;width:100%!important;box-sizing:border-box;page-break-after:always!important;break-after:page!important}.print-page-break:last-child{page-break-after:auto!important;break-after:auto!important}}
 .p-sheet-a4{background:#FFF;color:#000;border:1px solid #CBD5E1;padding:6px;margin-bottom:10px;box-sizing:border-box}
-@media print{.p-sheet-a4{border:none;padding:0;margin:0;height:197mm;max-height:197mm;overflow:hidden}}
+@media print{.p-sheet-a4{border:none;padding:0;margin:0}}
 .p-table{width:100%;border-collapse:collapse;font-size:8.8px;line-height:1.15;margin-bottom:4px}.p-table th,.p-table td{border:1px solid #1E293B;padding:2px 4px;text-align:left}.p-table th{background:#F1F5F9;font-weight:700}
 .p-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.p-box{border:1px solid #1E293B;border-radius:3px;padding:3.5px 4px;font-size:8.2px;line-height:1.14;break-inside:avoid;page-break-inside:avoid}
 .p-box .p-table{font-size:8px;margin-bottom:2px}.p-box .p-table th,.p-box .p-table td{padding:1.5px 3px}
