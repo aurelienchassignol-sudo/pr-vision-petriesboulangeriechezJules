@@ -322,15 +322,15 @@ safeStorage.setItem(DEVICE_KEY, DEVICE_ID);
 }
 const TAB_INSTANCE_ID = DEVICE_ID + '_tab_' + Math.random().toString(36).slice(2, 8);
 const SHOPS = [
-{ id: 'zola',         name: 'Zola (Villeurbanne)',    lat: 45.766, lon: 4.880, zone: 'Zone A (Académie de Lyon)', caTarget: 3800, vphProdTarget: 175, vphSaleTarget: 165, vphTarget: 85, deliveryNote: 'Livraison 5h30-7h00 accès cour arrière' },
-{ id: 'jaures',       name: 'Jean Jaurès (Lyon 7)',   lat: 45.746, lon: 4.842, zone: 'Zone A (Académie de Lyon)', caTarget: 3400, vphProdTarget: 175, vphSaleTarget: 165, vphTarget: 85, deliveryNote: 'Livraison avant 7h00 côté avenue' },
-{ id: 'vitton',       name: 'Cours Vitton (Lyon 6)',  lat: 45.770, lon: 4.855, zone: 'Zone A (Académie de Lyon)', caTarget: 4100, vphProdTarget: 180, vphSaleTarget: 172, vphTarget: 88, deliveryNote: 'Livraison 5h00-6h45 dépose sas fournil' },
-{ id: 'brotteaux',    name: 'Brotteaux (Lyon 6)',     lat: 45.767, lon: 4.859, zone: 'Zone A (Académie de Lyon)', caTarget: 3900, vphProdTarget: 178, vphSaleTarget: 168, vphTarget: 86, deliveryNote: 'Livraison matin avant 7h15' },
-{ id: 'berthelot',    name: 'Berthelot (Lyon 7)',     lat: 45.747, lon: 4.838, zone: 'Zone A (Académie de Lyon)', caTarget: 3200, vphProdTarget: 168, vphSaleTarget: 160, vphTarget: 82, deliveryNote: 'Livraison 5h30-7h00' },
-{ id: 'beynost',      name: 'Beynost (01)',           lat: 45.840, lon: 5.001, zone: 'Zone A (Académie de Lyon)', caTarget: 3600, vphProdTarget: 175, vphSaleTarget: 165, vphTarget: 85, deliveryNote: 'Accès quai arrière parking boulangerie' },
-{ id: 'villefranche', name: 'Villefranche-sur-Saône', lat: 45.989, lon: 4.719, zone: 'Zone A (Académie de Lyon)', caTarget: 3500, vphProdTarget: 172, vphSaleTarget: 162, vphTarget: 84, deliveryNote: 'Livraison 5h30-7h00 rue piétonne' },
-{ id: 'caluire',      name: 'Caluire-et-Cuire',       lat: 45.795, lon: 4.847, zone: 'Zone A (Académie de Lyon)', caTarget: 4300, vphProdTarget: 185, vphSaleTarget: 175, vphTarget: 90, deliveryNote: 'Livraison sas latéral palettes' },
-{ id: 'saintpaul',    name: 'Saint-Paul (Lyon 5)',    lat: 45.766, lon: 4.827, zone: 'Zone A (Académie de Lyon)', caTarget: 2900, vphProdTarget: 165, vphSaleTarget: 155, vphTarget: 80, deliveryNote: 'Petit porteur obligatoire Vieux-Lyon avant 7h' }
+{ id: 'zola',         name: 'Zola (Villeurbanne)',    email: 'zola@boulangeriechezjules.fr',         lat: 45.766, lon: 4.880, zone: 'Zone A (Académie de Lyon)', caTarget: 3800, vphProdTarget: 175, vphSaleTarget: 165, vphTarget: 85, deliveryNote: 'Livraison 5h30-7h00 accès cour arrière' },
+{ id: 'jaures',       name: 'Jean Jaurès (Lyon 7)',   email: 'jaures@boulangeriechezjules.fr',       lat: 45.746, lon: 4.842, zone: 'Zone A (Académie de Lyon)', caTarget: 3400, vphProdTarget: 175, vphSaleTarget: 165, vphTarget: 85, deliveryNote: 'Livraison avant 7h00 côté avenue' },
+{ id: 'vitton',       name: 'Cours Vitton (Lyon 6)',  email: 'vitton@boulangeriechezjules.fr',       lat: 45.770, lon: 4.855, zone: 'Zone A (Académie de Lyon)', caTarget: 4100, vphProdTarget: 180, vphSaleTarget: 172, vphTarget: 88, deliveryNote: 'Livraison 5h00-6h45 dépose sas fournil' },
+{ id: 'brotteaux',    name: 'Brotteaux (Lyon 6)',     email: 'brotteaux@boulangeriechezjules.fr',    lat: 45.767, lon: 4.859, zone: 'Zone A (Académie de Lyon)', caTarget: 3900, vphProdTarget: 178, vphSaleTarget: 168, vphTarget: 86, deliveryNote: 'Livraison matin avant 7h15' },
+{ id: 'berthelot',    name: 'Berthelot (Lyon 7)',     email: 'berthelot@boulangeriechezjules.fr',    lat: 45.747, lon: 4.838, zone: 'Zone A (Académie de Lyon)', caTarget: 3200, vphProdTarget: 168, vphSaleTarget: 160, vphTarget: 82, deliveryNote: 'Livraison 5h30-7h00' },
+{ id: 'beynost',      name: 'Beynost (01)',           email: 'beynost@boulangeriechezjules.fr',      lat: 45.840, lon: 5.001, zone: 'Zone A (Académie de Lyon)', caTarget: 3600, vphProdTarget: 175, vphSaleTarget: 165, vphTarget: 85, deliveryNote: 'Accès quai arrière parking boulangerie' },
+{ id: 'villefranche', name: 'Villefranche-sur-Saône', email: 'villefranche@boulangeriechezjules.fr', lat: 45.989, lon: 4.719, zone: 'Zone A (Académie de Lyon)', caTarget: 3500, vphProdTarget: 172, vphSaleTarget: 162, vphTarget: 84, deliveryNote: 'Livraison 5h30-7h00 rue piétonne' },
+{ id: 'caluire',      name: 'Caluire-et-Cuire',       email: 'caluire@boulangeriechezjules.fr',      lat: 45.795, lon: 4.847, zone: 'Zone A (Académie de Lyon)', caTarget: 4300, vphProdTarget: 185, vphSaleTarget: 175, vphTarget: 90, deliveryNote: 'Livraison sas latéral palettes' },
+{ id: 'saintpaul',    name: 'Saint-Paul (Lyon 5)',    email: 'saintpaul@boulangeriechezjules.fr',    lat: 45.766, lon: 4.827, zone: 'Zone A (Académie de Lyon)', caTarget: 2900, vphProdTarget: 165, vphSaleTarget: 155, vphTarget: 80, deliveryNote: 'Petit porteur obligatoire Vieux-Lyon avant 7h' }
 ];
 const DAY_NAMES_FR = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
 const WEEK_LABELS  = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
@@ -942,6 +942,7 @@ openDaysByDow: [true, true, true, true, true, true, true],
 vphProdTarget: shop.vphProdTarget || 175,
 vphSaleTarget: shop.vphSaleTarget || 165,
 vphTarget: shop.vphTarget || 85,
+shopEmail: shop.email || (shop.id + '@boulangeriechezjules.fr'),
 deliveryNote: shop.deliveryNote,
 hoursProd: 22,
 hoursSale: 24,
@@ -1018,6 +1019,7 @@ if (!sd.flourOrder) sd.flourOrder = {};
 if (!sd.vphProdTarget) sd.vphProdTarget = s.vphProdTarget || 175;
 if (!sd.vphSaleTarget) sd.vphSaleTarget = s.vphSaleTarget || 165;
 if (!sd.vphTarget) sd.vphTarget = s.vphTarget || 85;
+if (!sd.shopEmail) sd.shopEmail = s.email || (s.id + '@boulangeriechezjules.fr');
 if (sd.code && !sd.codeHash) sd.codeHash = hashSecret(sd.code, true);
 if (!sd.codeHash) sd.codeHash = hashSecret(s.id, true);
 if (!sd.plainPwd) sd.plainPwd = s.id;
@@ -1249,6 +1251,8 @@ showJulvisPanel: false,
 ftFolder: 'ALL',
 ftScale: 1,
 hideUnorderable: false,
+flourStartDate: getMondayISO(todayISO()),
+flourEndDate: addDaysISO(getMondayISO(todayISO()), 6),
 flourCoverDays: 7,
 flourUseWeekSum: true,
 customAccessId: null,
@@ -1872,6 +1876,7 @@ openDaysByDow: rawShop.openDaysByDow,
 vphProdTarget: rawShop.vphProdTarget,
 vphSaleTarget: rawShop.vphSaleTarget,
 vphTarget: rawShop.vphTarget,
+shopEmail: rawShop.shopEmail,
 deliveryNote: rawShop.deliveryNote,
 plainPwd: rawShop.plainPwd,
 codeHash: rawShop.codeHash,
@@ -1991,6 +1996,7 @@ if (Array.isArray(d.openDaysByDow)) targetShop.openDaysByDow = d.openDaysByDow;
 if (d.vphProdTarget !== undefined) targetShop.vphProdTarget = d.vphProdTarget;
 if (d.vphSaleTarget !== undefined) targetShop.vphSaleTarget = d.vphSaleTarget;
 if (d.vphTarget !== undefined) targetShop.vphTarget = d.vphTarget;
+if (d.shopEmail !== undefined) targetShop.shopEmail = d.shopEmail;
 if (d.deliveryNote !== undefined) targetShop.deliveryNote = d.deliveryNote;
 if (d.plainPwd !== undefined) targetShop.plainPwd = d.plainPwd;
 if (d.codeHash !== undefined) targetShop.codeHash = d.codeHash;
@@ -2708,6 +2714,8 @@ session.loggedIn = true;
 session.loggedInAt = Date.now();
 session.role = profile;
 session.weekMondayISO = getMondayISO(todayISO());
+session.flourStartDate = session.weekMondayISO;
+session.flourEndDate = addDaysISO(session.weekMondayISO, 6);
 session.selectedPetrieDate = todayISO();
 document.getElementById('login-screen').classList.add('hidden');
 document.getElementById('app-shell').classList.remove('hidden');
@@ -3662,6 +3670,8 @@ document.getElementById('petries-multiday-print-btn').onclick = function() {
 openMultiDayPrintModal(['petries']);
 };
 document.getElementById('petries-to-flour-btn').onclick = function() {
+session.flourStartDate = session.weekMondayISO;
+session.flourEndDate = addDaysISO(session.weekMondayISO, 6);
 session.flourUseWeekSum = true;
 autoFillFloursFromPetries();
 switchTab('flour');
@@ -4242,10 +4252,29 @@ updateGroupingSummary();
 document.getElementById('mp-preview-btn').onclick = function() { verifyCAAndExecutePrint(true); };
 document.getElementById('mp-direct-print-btn').onclick = function() { verifyCAAndExecutePrint(false); };
 }
-function getWeeklyFlourUsageKg(shopData) {
-const weekDates = getWeekDatesFromMonday(session.weekMondayISO);
+function getFlourPeriodRange() {
+let dStart = session.flourStartDate || session.weekMondayISO || getMondayISO(todayISO());
+let dEnd = session.flourEndDate || addDaysISO(dStart, 6);
+if (dEnd < dStart) dEnd = dStart;
+const dates = [];
+let cur = dStart;
+let guard = 0;
+while (cur <= dEnd && guard < 62) {
+dates.push(cur);
+cur = addDaysISO(cur, 1);
+guard++;
+}
+return { startDate: dStart, endDate: dEnd, dates: dates, daysCount: dates.length || 1 };
+}
+function getPeriodFlourUsageKg(shopData, startDate, endDate) {
+const rng = (startDate && endDate) ? (function() {
+const arr = [];
+let c = startDate, g = 0;
+while (c <= endDate && g < 62) { arr.push(c); c = addDaysISO(c, 1); g++; }
+return { dates: arr };
+})() : getFlourPeriodRange();
 const sumG = {};
-weekDates.forEach(function(dIso) {
+rng.dates.forEach(function(dIso) {
 const c = computeDateProduction(shopData, dIso);
 Object.keys(c.flourUsageG).forEach(function(code) {
 sumG[code] = (sumG[code] || 0) + c.flourUsageG[code];
@@ -4257,43 +4286,53 @@ return resKg;
 }
 function autoFillFloursFromPetries() {
 const shop = state.shops[session.activeShopId];
-const weekKgMap = getWeeklyFlourUsageKg(shop);
-const days = Math.max(1, Number(session.flourCoverDays) || 7);
-const scaleWeeks = days / 7;
+const rng = getFlourPeriodRange();
+const periodKgMap = getPeriodFlourUsageKg(shop, rng.startDate, rng.endDate);
 let totalBags = 0;
 state.flours.forEach(function(fl) {
 if (!fl.orderable) return;
-const weekKg = weekKgMap[fl.code] || 0;
+const needPeriodKg = periodKgMap[fl.code] || 0;
 const entry = shop.flourOrder[fl.id] || { bags: 0, stockKg: 0 };
-const neededKg = Math.max(0, (weekKg * scaleWeeks) - (Number(entry.stockKg) || 0));
+const neededKg = Math.max(0, needPeriodKg - (Number(entry.stockKg) || 0));
 const bags = neededKg > 0 ? Math.ceil(neededKg / (fl.bagKg || 25)) : 0;
 shop.flourOrder[fl.id] = { bags: bags, stockKg: Number(entry.stockKg) || 0 };
 totalBags += bags;
 });
 shop.updatedAt = Date.now();
 pushCloudDelta('flour_order');
-showToast('🌾 ' + totalBags + ' sacs calculés sur vos pétries Lun→Dim (' + days + ' jours)');
+showToast('🌾 ' + totalBags + ' sacs calculés sur la période du ' + formatShortFR(rng.startDate) + ' au ' + formatShortFR(rng.endDate) + ' (' + rng.daysCount + 'j)');
 }
 function renderTabFlour() {
 const shop = state.shops[session.activeShopId];
 const shopMeta = SHOPS.find(function(s) { return s.id === session.activeShopId; }) || SHOPS[0];
-const weekKgMap = getWeeklyFlourUsageKg(shop);
+const rng = getFlourPeriodRange();
+const periodKgMap = getPeriodFlourUsageKg(shop, rng.startDate, rng.endDate);
+const storeEmail = shop.shopEmail || shopMeta.email || (shopMeta.id + '@boulangeriechezjules.fr');
 let html = '';
 html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">';
-html += '<div><h2 class="font-bold text-base text-stone-900">Commandes de Farines, Codes Réf. Fournisseurs & Multi-Emails</h2>';
-html += '<p class="text-xs text-slate-500">Calculées automatiquement depuis le cumul de vos pétries (Lundi → Dimanche) + rafraîchis Levain BioBise.</p></div>';
+html += '<div><h2 class="font-bold text-base text-stone-900">Commandes de Farines, Période Date à Date & E-mails</h2>';
+html += '<p class="text-xs text-slate-500">Choisissez votre période exacte (Du → Au) pour cumuler les pétries & levains BioBise et préparer vos commandes minoteries.</p></div>';
 html += '<div class="flex flex-wrap items-center gap-2">';
-html += '<label class="text-xs font-semibold text-slate-600">Couverture :</label>';
-html += '<input id="flour-days-inp" type="number" min="1" max="30" value="' + session.flourCoverDays + '" class="w-14 rounded-lg border border-stone-300 px-2 py-1 text-xs text-center font-bold">';
-html += '<span class="text-xs text-slate-500">j</span>';
-html += '<button type="button" id="autofill-flour-btn" class="rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold px-3 py-2">⚡ Pré-remplir depuis Pétries (Lun→Dim)</button>';
+html += '<div class="flex flex-wrap items-center gap-1.5 bg-amber-50 border border-amber-300 rounded-xl px-2.5 py-1.5 text-xs">';
+html += '<label class="font-bold text-amber-950">Du :</label>';
+html += '<input id="flour-start-inp" type="date" value="' + rng.startDate + '" class="rounded-lg border border-amber-300 bg-white px-2 py-1 text-xs font-bold text-stone-900">';
+html += '<label class="font-bold text-amber-950">Au :</label>';
+html += '<input id="flour-end-inp" type="date" value="' + rng.endDate + '" class="rounded-lg border border-amber-300 bg-white px-2 py-1 text-xs font-bold text-stone-900">';
+html += '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 font-extrabold text-[11px]">' + rng.daysCount + ' j</span>';
+html += '</div>';
+html += '<button type="button" id="autofill-flour-btn" class="rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold px-3 py-2">⚡ Calculer depuis Pétries (' + rng.daysCount + 'j)</button>';
 html += '<button type="button" id="toggle-hide-unord-btn" class="rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-semibold px-3 py-2">' + (session.hideUnorderable ? 'Afficher toutes les réf.' : 'Masquer non-commandables') + '</button>';
 html += '<button type="button" id="open-add-flour-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-2">➕ Ajouter Farine / Fournisseur</button>';
 html += '</div></div>';
-html += '<div class="bg-amber-50/70 rounded-xl border border-amber-200 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">';
-html += '<span class="font-semibold text-amber-900">🚚 Consigne de livraison pour ' + esc(shopMeta.name) + ' :</span>';
-html += '<input id="shop-delivery-note" type="text" value="' + esc(shop.deliveryNote || '') + '" class="flex-1 min-w-[240px] rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs text-stone-800">';
+html += '<div class="bg-amber-50/70 rounded-xl border border-amber-200 p-3 grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">';
+html += '<div class="flex flex-wrap items-center gap-2">';
+html += '<label for="shop-store-email" class="font-bold text-amber-950 whitespace-nowrap">📧 E-mail du magasin (' + esc(shopMeta.name) + ') :</label>';
+html += '<input id="shop-store-email" type="email" value="' + esc(storeEmail) + '" placeholder="magasin@boulangeriechezjules.fr" class="flex-1 min-w-[210px] rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-900">';
 html += '</div>';
+html += '<div class="flex flex-wrap items-center gap-2">';
+html += '<label for="shop-delivery-note" class="font-bold text-amber-950 whitespace-nowrap">🚚 Consigne livraison :</label>';
+html += '<input id="shop-delivery-note" type="text" value="' + esc(shop.deliveryNote || '') + '" class="flex-1 min-w-[210px] rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs text-stone-800">';
+html += '</div></div>';
 state.suppliers.forEach(function(sup) {
 const supFlours = state.flours.filter(function(f) {
 if (f.supplierId !== sup.id) return false;
@@ -4321,21 +4360,21 @@ html += '<button type="button" data-add-email-btn="' + sup.id + '" class="rounde
 html += '</div></div>';
 html += '<div class="flex flex-wrap items-center gap-2">';
 html += '<button type="button" data-pdf-sup="' + sup.id + '" class="rounded-xl bg-stone-800 hover:bg-stone-700 text-white text-xs font-bold px-3 py-2">📄 Bon PDF A4 (sans 0)</button>';
-html += '<button type="button" data-mail-sup="' + sup.id + '" class="rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold px-3 py-2">✉️ Envoyer Commande (' + (sup.emails || []).length + ' mails)</button>';
+html += '<button type="button" data-mail-sup="' + sup.id + '" class="rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold px-3 py-2">✉️ Envoyer Commande (' + (sup.emails || []).length + ' mails + copie magasin)</button>';
 html += '</div></div>';
 html += '<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="bg-stone-50 text-slate-600 border-b border-stone-200"><tr>';
-html += '<th class="p-2.5 text-center w-16">Actif</th><th class="p-2.5 text-left w-36">Code Réf. Fourn.</th><th class="p-2.5 text-left">Désignation Farine</th><th class="p-2.5 text-center w-20">Sac (kg)</th><th class="p-2.5 text-center w-28">Conso Sem.</th><th class="p-2.5 text-center w-24">Stock (kg)</th><th class="p-2.5 text-center w-24">Sacs Cde</th><th class="p-2.5 text-right w-24">Poids</th><th class="p-2.5 text-center w-12">Suppr.</th>';
+html += '<th class="p-2.5 text-center w-16">Actif</th><th class="p-2.5 text-left w-36">Code Réf. Fourn.</th><th class="p-2.5 text-left">Désignation Farine</th><th class="p-2.5 text-center w-20">Sac (kg)</th><th class="p-2.5 text-center w-32">Conso (' + formatShortFR(rng.startDate) + '→' + formatShortFR(rng.endDate) + ')</th><th class="p-2.5 text-center w-24">Stock (kg)</th><th class="p-2.5 text-center w-24">Sacs Cde</th><th class="p-2.5 text-right w-24">Poids</th><th class="p-2.5 text-center w-12">Suppr.</th>';
 html += '</tr></thead><tbody class="divide-y divide-stone-100">';
 supFlours.forEach(function(fl) {
 const ord = shop.flourOrder[fl.id] || { bags: 0, stockKg: 0 };
-const consoWeekKg = (weekKgMap[fl.code] || 0).toFixed(1);
+const consoPeriodKg = (periodKgMap[fl.code] || 0).toFixed(1);
 const lineKg = (fl.orderable ? (Number(ord.bags) || 0) * (Number(fl.bagKg) || 25) : 0);
 html += '<tr class="' + (fl.orderable ? 'hover:bg-amber-50/30' : 'bg-stone-50 opacity-60') + '">';
 html += '<td class="p-2 text-center"><input type="checkbox" data-fl-toggle="' + fl.id + '"' + (fl.orderable ? ' checked' : '') + ' class="w-4 h-4 accent-amber-700"></td>';
 html += '<td class="p-2"><input type="text" data-fl-ref="' + fl.id + '" value="' + esc(fl.refCode || '') + '" class="w-full rounded-lg border border-stone-300 px-2 py-1 text-xs font-mono font-bold text-amber-900 bg-amber-50/40"></td>';
 html += '<td class="p-2"><input type="text" data-fl-name="' + fl.id + '" value="' + esc(fl.name) + '" class="w-full rounded-lg border border-transparent hover:border-stone-300 focus:border-amber-600 px-2 py-1 text-xs font-semibold text-stone-800"></td>';
 html += '<td class="p-2 text-center"><input type="number" min="1" data-fl-bagkg="' + fl.id + '" value="' + fl.bagKg + '" class="w-16 rounded-lg border border-stone-300 px-1.5 py-1 text-center font-semibold"></td>';
-html += '<td class="p-2 text-center text-slate-600 font-medium">' + consoWeekKg + ' kg/7j</td>';
+html += '<td class="p-2 text-center text-slate-600 font-medium">' + consoPeriodKg + ' kg/' + rng.daysCount + 'j</td>';
 html += '<td class="p-2 text-center"><input type="number" min="0" data-fl-stock="' + fl.id + '" value="' + (ord.stockKg || 0) + '" class="w-16 rounded-lg border border-stone-300 px-1.5 py-1 text-center"></td>';
 html += '<td class="p-2 text-center"><input type="number" min="0" data-fl-bags="' + fl.id + '" value="' + (ord.bags || 0) + '"' + (!fl.orderable ? ' disabled' : '') + ' class="w-16 rounded-lg border border-amber-400 bg-amber-50 px-1.5 py-1 text-center font-extrabold text-stone-900"></td>';
 html += '<td class="p-2 text-right font-bold ' + (lineKg > 0 ? 'text-emerald-700' : 'text-slate-400') + '">' + lineKg + ' kg</td>';
@@ -4346,9 +4385,30 @@ html += '</tbody></table></div></div>';
 });
 const container = document.getElementById('tab-flour');
 container.innerHTML = html;
-document.getElementById('flour-days-inp').onchange = function(e) { session.flourCoverDays = Math.max(1, Number(e.target.value) || 7); };
+document.getElementById('flour-start-inp').onchange = function(e) {
+if (!e.target.value) return;
+session.flourStartDate = e.target.value;
+if (!session.flourEndDate || session.flourEndDate < session.flourStartDate) {
+session.flourEndDate = session.flourStartDate;
+}
+renderTabFlour();
+};
+document.getElementById('flour-end-inp').onchange = function(e) {
+if (!e.target.value) return;
+session.flourEndDate = e.target.value;
+if (!session.flourStartDate || session.flourEndDate < session.flourStartDate) {
+session.flourStartDate = session.flourEndDate;
+}
+renderTabFlour();
+};
 document.getElementById('autofill-flour-btn').onclick = function() { autoFillFloursFromPetries(); renderTabFlour(); };
 document.getElementById('toggle-hide-unord-btn').onclick = function() { session.hideUnorderable = !session.hideUnorderable; renderTabFlour(); };
+document.getElementById('shop-store-email').onchange = function(e) {
+shop.shopEmail = e.target.value.trim();
+shop.updatedAt = Date.now();
+pushCloudDelta('flour_order');
+showToast('📧 E-mail du magasin enregistré : ' + shop.shopEmail);
+};
 document.getElementById('shop-delivery-note').onchange = function(e) { shop.deliveryNote = e.target.value; shop.updatedAt = Date.now(); pushCloudDelta('flour_order'); };
 document.getElementById('open-add-flour-btn').onclick = openAddFlourModal;
 container.querySelectorAll('[data-add-email-btn]').forEach(function(btn) {
@@ -4504,24 +4564,46 @@ if (!sup || !lines.length) { showToast('Aucun sac (> 0) saisi pour ce fournisseu
 if (!sup.emails || !sup.emails.length) { showToast('Ajoutez au moins une adresse e-mail à ce fournisseur', 'error'); return; }
 const shopMeta = SHOPS.find(function(s) { return s.id === session.activeShopId; }) || SHOPS[0];
 const shop = state.shops[session.activeShopId];
+const storeEmail = (shop.shopEmail || shopMeta.email || '').trim();
+const rng = getFlourPeriodRange();
+const periodLabel = 'du ' + formatFullFR(rng.startDate) + ' au ' + formatFullFR(rng.endDate) + ' (' + rng.daysCount + 'j)';
 const dateStr = todayISO();
 const totalKg = lines.reduce(function(a, l) { return a + l.totalKg; }, 0);
 const totalBags = lines.reduce(function(a, l) { return a + l.bags; }, 0);
-const subject = '[COMMANDE FARINE] Chez Jules - ' + shopMeta.name + ' - ' + dateStr;
-let body = 'Bonjour,\n\nVeuillez trouver ci-dessous la commande de farine pour Chez Jules — ' + shopMeta.name + ' (' + dateStr + ') :\n\n';
+const subject = '[COMMANDE FARINE] Chez Jules - ' + shopMeta.name + ' - Période ' + formatShortFR(rng.startDate) + ' au ' + formatShortFR(rng.endDate);
+let body = 'Bonjour,
+
+Veuillez trouver ci-dessous la commande de farine pour Chez Jules — ' + shopMeta.name + ' :
+';
+body += 'Magasin commanditaire : Chez Jules — ' + shopMeta.name + '
+';
+if (storeEmail) body += 'E-mail du magasin : ' + storeEmail + '
+';
+body += 'Période couverte : ' + periodLabel + '
+';
+body += 'Date de commande : ' + formatFullFR(dateStr) + '
+
+';
 lines.forEach(function(l) {
-body += '- [' + l.refCode + '] ' + l.name + ' : ' + l.bags + ' sacs x ' + l.bagKg + ' kg = ' + l.totalKg + ' kg\n';
+body += '- [' + l.refCode + '] ' + l.name + ' : ' + l.bags + ' sacs x ' + l.bagKg + ' kg = ' + l.totalKg + ' kg
+';
 });
-body += '\nTOTAL : ' + totalBags + ' sacs (' + totalKg + ' kg)\nConsignes : ' + (shop.deliveryNote || 'Standard') + '\n\nCordialement,\nChez Jules — ' + shopMeta.name;
-state.flourHistory.unshift({ date: dateStr, shop: shopMeta.name, supplier: sup.name, bags: totalBags, kg: totalKg });
+body += '
+TOTAL : ' + totalBags + ' sacs (' + totalKg + ' kg)
+Consignes de livraison : ' + (shop.deliveryNote || 'Standard') + '
+
+Cordialement,
+Chez Jules — ' + shopMeta.name + (storeEmail ? (' (' + storeEmail + ')') : '');
+state.flourHistory.unshift({ date: dateStr, period: formatShortFR(rng.startDate) + '->' + formatShortFR(rng.endDate), shop: shopMeta.name, storeEmail: storeEmail, supplier: sup.name, bags: totalBags, kg: totalKg });
+const ccParam = (storeEmail && storeEmail.indexOf('@') !== -1) ? ('&cc=' + encodeURIComponent(storeEmail)) : '';
 const a = document.createElement('a');
-a.href = 'mailto:' + sup.emails.join(',') + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+a.href = 'mailto:' + sup.emails.join(',') + '?subject=' + encodeURIComponent(subject) + ccParam + '&body=' + encodeURIComponent(body);
 a.target = '_blank';
 document.body.appendChild(a);
 a.click();
 document.body.removeChild(a);
 pushCloudDelta('flour_order');
-showToast('✉️ Commande préparée pour ' + sup.emails.length + ' destinataire(s)');
+showToast('✉️ Commande préparée pour ' + sup.emails.length + ' destinataire(s)' + (storeEmail ? (' + copie ' + storeEmail) : ''));
 }
 function printSupplierOrderA4(supId, launchNow) {
 const sup = state.suppliers.find(function(s) { return s.id === supId; });
@@ -4529,10 +4611,12 @@ const lines = getSupplierNonZeroLines(supId);
 if (!sup || !lines.length) { showToast('Aucune ligne > 0 sac à imprimer', 'warn'); return; }
 const shopMeta = SHOPS.find(function(s) { return s.id === session.activeShopId; }) || SHOPS[0];
 const shop = state.shops[session.activeShopId];
+const storeEmail = (shop.shopEmail || shopMeta.email || '').trim();
+const rng = getFlourPeriodRange();
 const totalKg = lines.reduce(function(a, l) { return a + l.totalKg; }, 0);
 let h = '<div style="font-family:Arial,sans-serif;color:#000;">';
 h += '<h2 style="margin:0 0 4px 0;font-size:16px;">BON DE COMMANDE FARINE — CHEZ JULES (' + esc(shopMeta.name) + ')</h2>';
-h += '<p style="margin:0 0 10px 0;font-size:11px;">Fournisseur : <strong>' + esc(sup.name) + '</strong> (' + esc((sup.emails || []).join(', ')) + ') • Date : ' + esc(todayISO()) + '</p>';
+h += '<p style="margin:0 0 10px 0;font-size:11px;">Fournisseur : <strong>' + esc(sup.name) + '</strong> (' + esc((sup.emails || []).join(', ')) + ') • Magasin : <strong>' + esc(storeEmail) + '</strong> • Période : <strong>' + esc(formatFullFR(rng.startDate)) + ' → ' + esc(formatFullFR(rng.endDate)) + '</strong></p>';
 h += '<table class="p-table"><thead><tr><th>Code Réf. Fournisseur</th><th>Désignation Farine</th><th>Sac (kg)</th><th>Qté Sacs</th><th>Poids Total</th></tr></thead><tbody>';
 lines.forEach(function(l) {
 h += '<tr><td><strong>' + esc(l.refCode) + '</strong></td><td>' + esc(l.name) + '</td><td>' + l.bagKg + ' kg</td><td><strong>' + l.bags + '</strong></td><td><strong>' + l.totalKg + ' kg</strong></td></tr>';
@@ -4541,7 +4625,7 @@ h += '</tbody></table>';
 h += '<p style="font-size:12px;font-weight:bold;">TOTAL LIVRAISON : ' + totalKg + ' kg — Consignes : ' + esc(shop.deliveryNote || '') + '</p></div>';
 document.getElementById('print-sheet').innerHTML = h;
 openModal('Bon de Commande ' + sup.name, h, true);
-if (launchNow) setTimeout(function() { try { window.print(); } catch (e) { showToast('Ouvrez le fichier .html dans votre navigateur pour lancer l\'impression.', 'warn'); } }, 180);
+if (launchNow) setTimeout(function() { try { window.print(); } catch (e) { showToast('Ouvrez le fichier .html dans votre navigateur pour lancer l'impression.', 'warn'); } }, 180);
 }
 function renderTabFT() {
 const isAdmin = session.role === 'direction';
