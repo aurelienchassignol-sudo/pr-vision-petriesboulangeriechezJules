@@ -2709,6 +2709,48 @@ stage.classList.remove('baking-launch');
 completeLoginSession(profile, customAcc);
 }, 1420);
 }
+const SESSION_PERSIST_KEY = 'chez_jules_active_session_v1';
+function persistActiveSession() {
+try {
+if (!session.loggedIn || !session.role) {
+window.sessionStorage.removeItem(SESSION_PERSIST_KEY);
+return;
+}
+window.sessionStorage.setItem(SESSION_PERSIST_KEY, JSON.stringify({
+role: session.role,
+activeShopId: session.activeShopId,
+tab: session.tab,
+weekMondayISO: session.weekMondayISO,
+selectedPetrieDate: session.selectedPetrieDate,
+customAccessId: session.customAccessId || null,
+allowedTabs: session.allowedTabs || null,
+ts: Date.now()
+}));
+} catch (ignore) {}
+}
+function restorePersistedSessionIfAny() {
+try {
+const raw = window.sessionStorage.getItem(SESSION_PERSIST_KEY);
+if (!raw) return false;
+const p = JSON.parse(raw);
+if (!p || !p.role || !p.ts || (Date.now() - Number(p.ts) > 12 * 3600 * 1000)) return false;
+if (p.role === 'custom' && p.customAccessId) {
+const acc = (state.customAccesses || []).find(function(a) { return a.id === p.customAccessId && a.active !== false; });
+if (!acc) return false;
+session.customAccessId = acc.id;
+session.allowedTabs = p.allowedTabs || acc.tabs || ['forecast', 'petries', 'flour', 'ft', 'vph'];
+}
+if (p.activeShopId) session.activeShopId = p.activeShopId;
+if (p.tab) session.tab = p.tab;
+if (p.weekMondayISO) session.weekMondayISO = p.weekMondayISO;
+if (p.selectedPetrieDate) session.selectedPetrieDate = p.selectedPetrieDate;
+completeLoginSession(p.role);
+return true;
+} catch (e) {
+return false;
+}
+}
+
 function completeLoginSession(profile, customAcc) {
 session.loggedIn = true;
 session.loggedInAt = Date.now();
@@ -2774,6 +2816,7 @@ b.classList.remove('hidden');
 fetchWeatherForShop(session.activeShopId);
 updateAdminAlertBadge();
 updateBackupFooterLabel();
+persistActiveSession();
 pushCloudDelta('lock');
 switchTab(session.tab);
 }
@@ -2799,6 +2842,7 @@ return false;
 }
 
 function logoutSession() {
+try { window.sessionStorage.removeItem(SESSION_PERSIST_KEY); } catch (ignore) {}
 if (session.role && state.locks[session.role] && state.locks[session.role].deviceId === DEVICE_ID) {
 state.locks[session.role] = { deviceId: DEVICE_ID, ts: 0 };
 pushCloudDelta('unlock');
@@ -5806,7 +5850,12 @@ reader.onload = async function(ev) {
 try {
 showToast('🚀 Déploiement direct vers GitHub → Vercel en cours...');
 await githubPutFile(cfg, cfg.htmlPath, ev.target.result, '🚀 Mise à jour directe du portail Chez Jules depuis le site');
-showToast('✅ Nouveau site déployé sur GitHub ! Vercel le met en ligne automatiquement.');
+saveLocal(false);
+persistActiveSession();
+showToast('✅ Index mis à jour — rechargement automatique sans déconnexion...');
+setTimeout(function() {
+try { window.location.reload(); } catch (ignore) {}
+}, 700);
 } catch (err) {
 const exp = explainGithubErrorPlainly(err && err.message ? err.message : '');
 setGhDiagnostic('err', exp.title, exp.meaning, exp.action);
@@ -6287,6 +6336,7 @@ const hideNet = (bTab === 'network' && session.role !== 'direction') ? ' hidden'
 const flexCls = bTab === 'network' ? ' flex items-center gap-1.5' : '';
 b.className = 'tab-btn rounded-lg px-3 py-1.5 whitespace-nowrap ' + (active ? 'bg-amber-600 text-white' : 'text-stone-300 hover:bg-stone-700') + flexCls + hideNet;
 });
+persistActiveSession();
 renderActiveTab();
 }
 function renderActiveTab() {
@@ -6427,6 +6477,7 @@ if (session.loggedIn) renderActiveTab();
 });
 } catch (stErr) {}
 updateBackupFooterLabel();
+restorePersistedSessionIfAny();
 setTimeout(function() { checkMidnightScheduler(); }, 1500);
 setInterval(checkMidnightScheduler, 25000);
 setTimeout(function() { pullCloudDeltas(false); }, 600);
