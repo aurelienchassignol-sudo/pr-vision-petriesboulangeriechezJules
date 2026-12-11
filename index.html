@@ -2700,7 +2700,7 @@ lockBox.classList.remove('hidden');
 return;
 }
 if (customAcc) session.customAccessId = customAcc.id; else session.customAccessId = null;
-state.locks[lockKey] = { deviceId: DEVICE_ID, ts: now };
+state.locks[lockKey] = { deviceId: DEVICE_ID, ts: now, revokedAt: 0 };
 inp.value = '';
 const stage = document.getElementById('oven-stage');
 stage.classList.add('baking-launch');
@@ -2755,10 +2755,10 @@ function completeLoginSession(profile, customAcc) {
 session.loggedIn = true;
 session.loggedInAt = Date.now();
 session.role = profile;
-session.weekMondayISO = getMondayISO(todayISO());
-session.flourStartDate = session.weekMondayISO;
-session.flourEndDate = addDaysISO(session.weekMondayISO, 6);
-session.selectedPetrieDate = todayISO();
+if (!session.weekMondayISO) session.weekMondayISO = getMondayISO(todayISO());
+if (!session.flourStartDate) session.flourStartDate = session.weekMondayISO;
+if (!session.flourEndDate) session.flourEndDate = addDaysISO(session.flourStartDate, 6);
+if (!session.selectedPetrieDate) session.selectedPetrieDate = todayISO();
 document.getElementById('login-screen').classList.add('hidden');
 document.getElementById('app-shell').classList.remove('hidden');
 const badge = document.getElementById('active-role-badge');
@@ -6387,7 +6387,10 @@ pwdInp.type = (pwdInp.type === 'password') ? 'text' : 'password';
 };
 document.getElementById('reset-cache-btn').onclick = function() {
 safeStorage.removeItem(STORAGE_KEY);
+try { window.localStorage.removeItem(STORAGE_KEY); } catch (ignore) {}
+try { window.sessionStorage.removeItem(SESSION_PERSIST_KEY); } catch (ignore) {}
 state = createDefaultState();
+renderLoginProfileOptions();
 showToast('Cache local réinitialisé proprement');
 };
 document.getElementById('logout-btn').onclick = logoutSession;
