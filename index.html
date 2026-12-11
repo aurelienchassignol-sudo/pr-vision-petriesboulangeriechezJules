@@ -1015,6 +1015,7 @@ sd.openDaysByDow = [true, true, true, true, true, true, true];
 if (!sd.flourOrder) sd.flourOrder = {};
 if (sd.code && !sd.codeHash) sd.codeHash = hashSecret(sd.code, true);
 if (!sd.codeHash) sd.codeHash = hashSecret(s.id, true);
+if (!sd.plainPwd) sd.plainPwd = s.id;
 delete sd.code;
 }
 });
@@ -1868,8 +1869,18 @@ if (msg.locks) {
 Object.keys(msg.locks).forEach(function(k) {
 const inc = msg.locks[k];
 const cur = state.locks[k];
-if (!cur || inc.ts > cur.ts) state.locks[k] = inc;
+if (!inc || typeof inc !== 'object') return;
+const incRev = Number(inc.revokedAt) || 0;
+const curRev = (cur && Number(cur.revokedAt)) || 0;
+const incTs = Number(inc.ts) || 0;
+const curTs = (cur && Number(cur.ts)) || 0;
+if (incRev > curRev && incRev >= incTs) {
+state.locks[k] = Object.assign({}, cur || {}, inc, { ts: 0, revokedAt: incRev });
+} else if (!cur || (incTs > curTs && incRev >= curRev)) {
+state.locks[k] = inc;
+}
 });
+if (checkAndEnforceSessionRevocation()) return false;
 }
 if (msg.caAlertSettings) {
 state.caAlertSettings = msg.caAlertSettings;
@@ -2602,6 +2613,7 @@ completeLoginSession(profile, customAcc);
 }
 function completeLoginSession(profile, customAcc) {
 session.loggedIn = true;
+session.loggedInAt = Date.now();
 session.role = profile;
 session.weekMondayISO = getMondayISO(todayISO());
 session.selectedPetrieDate = todayISO();
@@ -2665,6 +2677,27 @@ updateBackupFooterLabel();
 pushCloudDelta('lock');
 switchTab(session.tab);
 }
+function getActiveSessionLockKey() {
+if (!session.loggedIn || !session.role) return null;
+if (session.role === 'custom' && session.customAccessId) return 'custom_' + session.customAccessId;
+return session.role;
+}
+function checkAndEnforceSessionRevocation() {
+if (!session.loggedIn || session.role === 'direction') return false;
+const lkKey = getActiveSessionLockKey();
+if (!lkKey) return false;
+const lk = state.locks && state.locks[lkKey];
+if (!lk) return false;
+const revTs = Number(lk.revokedAt) || 0;
+const lockTs = Number(lk.ts) || 0;
+if (revTs > 0 && revTs >= lockTs && (!session.loggedInAt || revTs >= session.loggedInAt)) {
+logoutSession();
+showToast('🔒 Connexion coupée automatiquement : la Direction a libéré cette session.', 'warn');
+return true;
+}
+return false;
+}
+
 function logoutSession() {
 if (session.role && state.locks[session.role] && state.locks[session.role].deviceId === DEVICE_ID) {
 state.locks[session.role] = { deviceId: DEVICE_ID, ts: 0 };
@@ -4912,6 +4945,7 @@ html += '<div class="flex flex-wrap items-center justify-between gap-2">';
 html += '<h2 class="font-extrabold text-base text-stone-900">🏪 Supervision Consolidée des 9 Boutiques — Objectifs CA & VPH (Lun ' + formatShortFR(weekDates[0]) + ' → Dim ' + formatShortFR(weekDates[6]) + ')</h2>';
 html += '<div class="flex flex-wrap items-center gap-2">';
 html += '<button type="button" id="adm-import-obj-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-1.5 shadow-sm">📥 Importer Objectifs CA & VPH (CSV / PDF / JPEG)</button>';
+html += '<button type="button" id="adm-manage-pwds-btn" class="rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-bold px-3 py-1.5">🔑 Mots de passe Boutiques</button>';
 html += '<button type="button" id="adm-edit-vacations-btn" class="rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-950 text-xs font-bold px-3 py-1.5">🎒 Vacances Zone A</button>';
 html += '</div></div>';
 html += '<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="bg-stone-100 text-slate-600"><tr>';
@@ -5219,6 +5253,7 @@ const sid = inp.getAttribute('data-net-pwd');
 const v = inp.value.trim();
 if (v) {
 if (v.length < 4) { showToast('Choisissez un code d\'au moins 4 caractères', 'warn'); return; }
+state.shops[sid].plainPwd = v;
 state.shops[sid].codeHash = hashSecret(v, true);
 delete state.shops[sid].code;
 state.shops[sid].updatedAt = Date.now();
@@ -5239,12 +5274,74 @@ switchTab('forecast');
 container.querySelectorAll('[data-unlock-shop]').forEach(function(btn) {
 btn.onclick = function() {
 const sid = btn.getAttribute('data-unlock-shop');
-state.locks[sid] = { deviceId: DEVICE_ID, ts: 0 };
+const nowRev = Date.now();
+state.locks[sid] = { deviceId: DEVICE_ID, ts: 0, revokedAt: nowRev, forceKick: true };
 pushCloudDelta('unlock');
 renderTabNetwork();
-showToast('🔓 Session libérée');
+showToast('🔒 Session libérée et connexion coupée automatiquement');
 };
 });
+document.getElementById('adm-manage-pwds-btn').onclick = function() {
+let m = '<div class="space-y-3 text-xs">';
+m += '<p class="text-slate-600">Consultez ou modifiez le mot de passe d'accès de chaque boutique. Cliquez sur <strong>👁️</strong> pour afficher ou masquer un mot de passe, saisissez une nouvelle valeur pour le changer, ou cliquez sur <strong>Réinit.</strong> pour remettre le code par défaut (identifiant de la boutique).</p>';
+m += '<div class="overflow-x-auto border border-stone-200 rounded-xl"><table class="w-full text-xs"><thead class="bg-stone-100 text-slate-700"><tr>';
+m += '<th class="p-2 text-left">Boutique</th><th class="p-2 text-left">Mot de passe actuel</th><th class="p-2 text-left">Nouveau mot de passe</th><th class="p-2 text-center">Actions</th>';
+m += '</tr></thead><tbody class="divide-y divide-stone-100">';
+SHOPS.forEach(function(s) {
+const sd = state.shops[s.id] || {};
+const curPwd = sd.plainPwd || s.id;
+m += '<tr>';
+m += '<td class="p-2 font-bold text-stone-900">' + esc(s.name) + '</td>';
+m += '<td class="p-2 font-mono"><span data-pwd-disp="' + s.id + '" data-real-pwd="' + esc(curPwd) + '" class="px-2 py-0.5 rounded bg-stone-100 font-bold">••••••</span> <button type="button" data-pwd-eye="' + s.id + '" class="ml-1 px-1.5 py-0.5 rounded bg-stone-200 hover:bg-stone-300 text-[11px]" title="Afficher / Masquer">👁️</button></td>';
+m += '<td class="p-2"><input type="text" data-pwd-new-inp="' + s.id + '" placeholder="Nouveau code (min. 4 car.)" class="w-40 rounded-lg border border-stone-300 px-2 py-1 font-mono"></td>';
+m += '<td class="p-2 text-center space-x-1">';
+m += '<button type="button" data-pwd-save-btn="' + s.id + '" class="rounded-lg bg-amber-700 hover:bg-amber-800 text-white font-bold px-2.5 py-1">Enregistrer</button>';
+m += '<button type="button" data-pwd-reset-btn="' + s.id + '" class="rounded-lg bg-stone-200 hover:bg-stone-300 text-stone-800 font-semibold px-2 py-1">Réinit.</button>';
+m += '</td></tr>';
+});
+m += '</tbody></table></div></div>';
+openModal('🔑 Mots de passe des 9 Boutiques (Consultation & Modification)', m, false);
+document.querySelectorAll('[data-pwd-eye]').forEach(function(eb) {
+eb.onclick = function() {
+const sid = eb.getAttribute('data-pwd-eye');
+const sp = document.querySelector('[data-pwd-disp="' + sid + '"]');
+if (!sp) return;
+const realV = sp.getAttribute('data-real-pwd') || '';
+if (sp.textContent === '••••••') sp.textContent = realV;
+else sp.textContent = '••••••';
+};
+});
+document.querySelectorAll('[data-pwd-save-btn]').forEach(function(sb) {
+sb.onclick = function() {
+const sid = sb.getAttribute('data-pwd-save-btn');
+const inp = document.querySelector('[data-pwd-new-inp="' + sid + '"]');
+const nv = (inp && inp.value || '').trim();
+if (nv.length < 4) { showToast('Le mot de passe doit contenir au moins 4 caractères', 'warn'); return; }
+state.shops[sid].plainPwd = nv;
+state.shops[sid].codeHash = hashSecret(nv, true);
+delete state.shops[sid].code;
+state.shops[sid].updatedAt = Date.now();
+saveLocal(false);
+const sp = document.querySelector('[data-pwd-disp="' + sid + '"]');
+if (sp) { sp.setAttribute('data-real-pwd', nv); sp.textContent = nv; }
+if (inp) inp.value = '';
+showToast('🔑 Mot de passe mis à jour pour ' + sid);
+};
+});
+document.querySelectorAll('[data-pwd-reset-btn]').forEach(function(rb) {
+rb.onclick = function() {
+const sid = rb.getAttribute('data-pwd-reset-btn');
+state.shops[sid].plainPwd = sid;
+state.shops[sid].codeHash = hashSecret(sid, true);
+delete state.shops[sid].code;
+state.shops[sid].updatedAt = Date.now();
+saveLocal(false);
+const sp = document.querySelector('[data-pwd-disp="' + sid + '"]');
+if (sp) { sp.setAttribute('data-real-pwd', sid); sp.textContent = sid; }
+showToast('🔑 Mot de passe réinitialisé sur "' + sid + '"');
+};
+});
+};
 document.getElementById('adm-edit-vacations-btn').onclick = function() {
 let m = '<div class="space-y-3 text-xs"><p class="text-slate-600">Calendrier officiel des vacances scolaires <strong>Zone A (Académie de Lyon — 9 boutiques)</strong> affiché dans les feuilles de prévisions :</p>';
 m += '<div class="space-y-1.5 max-h-60 overflow-y-auto">';
@@ -5947,6 +6044,7 @@ if (selEl) selEl.value = s.id;
 }
 });
 }
+if (checkAndEnforceSessionRevocation()) return;
 updateAdminAlertBadge();
 if (session.loggedIn) renderActiveTab();
 }
@@ -5982,7 +6080,13 @@ setInterval(checkMidnightScheduler, 25000);
 setTimeout(function() { pullCloudDeltas(false); }, 600);
 setInterval(function() {
 if (session.loggedIn && session.role) {
-state.locks[session.role] = { deviceId: DEVICE_ID, ts: Date.now() };
+if (!checkAndEnforceSessionRevocation()) {
+const lkKey = getActiveSessionLockKey();
+const curLk = state.locks[lkKey] || {};
+if (!(Number(curLk.revokedAt) > (session.loggedInAt || 0))) {
+state.locks[lkKey] = { deviceId: DEVICE_ID, ts: Date.now(), revokedAt: 0 };
+}
+}
 }
 pullCloudDeltas(false);
 }, 3500);
