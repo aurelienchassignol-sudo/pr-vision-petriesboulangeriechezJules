@@ -2694,6 +2694,22 @@ el.textContent = state.lastMidnightBackupDate
 : '🕛 Sauvegarde auto 00h00 prête';
 }
 }
+
+function getChezJulesLogoSvgHtml(compact) {
+const h = compact ? '34' : '44';
+const w = compact ? '34' : '44';
+return '<div style="display:inline-flex;align-items:center;gap:8px;">' +
+'<svg width="' + w + '" height="' + h + '" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;">' +
+'<circle cx="32" cy="32" r="30" fill="#1C1917" stroke="#B45309" stroke-width="3"/>' +
+'<ellipse cx="32" cy="34" rx="18" ry="11" transform="rotate(-18 32 34)" fill="#F59E0B" stroke="#FDE68A" stroke-width="1.5"/>' +
+'<line x1="23" y1="29" x2="27" y2="35" stroke="#451A03" stroke-width="2.2" stroke-linecap="round"/>' +
+'<line x1="30" y1="27" x2="34" y2="33" stroke="#451A03" stroke-width="2.2" stroke-linecap="round"/>' +
+'<line x1="37" y1="25" x2="41" y2="31" stroke="#451A03" stroke-width="2.2" stroke-linecap="round"/>' +
+'</svg>' +
+'<div><div style="font-weight:900;font-size:' + (compact ? '13px' : '15px') + ';letter-spacing:0.4px;color:#1C1917;line-height:1.1;">CHEZ JULES</div>' +
+'<div style="font-size:9px;font-weight:700;color:#92400E;letter-spacing:0.3px;">BOULANGERIE • PÂTISSERIE • TRAITEUR</div></div></div>';
+}
+
 function esc(s) {
 return String(s == null ? '' : s)
 .replace(/&/g, '&amp;')
@@ -3082,7 +3098,8 @@ html += '<div class="flex flex-wrap items-center gap-2">';
 html += '<span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-sky-50 text-sky-900 border border-sky-200">🎒 ' + esc(shopMeta.zone) + '</span>';
 html += '<button type="button" id="open-copy-days-btn" class="rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold px-3 py-2">📋 Copier un jour → plusieurs jours</button>';
 html += '<button type="button" id="toggle-julvis-panel-btn" class="rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-3 py-2">🤖 Conseils Julius IA</button>';
-html += '<button type="button" id="print-trat-pat-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-2">🖨️ Imprimer Prévisions Traiteur / Pâtisserie</button>';
+html += '<button type="button" id="fcast-manage-prods-btn" class="rounded-xl bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold px-3 py-2">➕/🗑️ Produits & Liens</button>
+<button type="button" id="print-trat-pat-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-2">🖨️ Imprimer Prévisions Traiteur / Pâtisserie</button>';
 html += '</div></div>';
 html += '<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2.5">';
 const famColors = {
@@ -3469,6 +3486,8 @@ renderTabForecast();
 showToast('🔄 Prévisions S-1 / N-1 insérées sur la semaine (' + updatedCells + ' valeurs)');
 };
 document.getElementById('import-hist-csv-btn').onclick = openImportHistoryModal;
+const fcastProdBtn = document.getElementById('fcast-manage-prods-btn');
+if (fcastProdBtn) fcastProdBtn.onclick = function() { openAdminProductModal(); };
 document.getElementById('print-trat-pat-btn').onclick = function() { openMultiDayPrintModal(['traiteur', 'patisserie']); };
 document.getElementById('go-to-petries-tab-btn').onclick = function() {
 const targetIdx = session.dayViewFilter === 'ALL' ? 0 : (Number(session.dayViewFilter) || 0);
@@ -4033,43 +4052,62 @@ if (session.role !== 'direction') {
 showToast('Accès réservé exclusivement à la Direction', 'error');
 return;
 }
-const doughOpts = '<option value="">— Aucune pétrie fournil (ex: Pâtisserie / Viennoiserie tourée) —</option>' +
+function renderProdModalBody() {
+const doughOpts = '<option value="">— Aucune pétrie fournil —</option>' +
 state.doughBases.map(function(d) { return '<option value="' + esc(d.id) + '">' + esc(d.name) + '</option>'; }).join('');
-const supportOpts = '<option value="">— Aucun pont support pain —</option>' +
-state.products.filter(function(p) { return p.dough; }).map(function(p) {
-return '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>';
+const linkTargetOpts = '<option value="">— Aucun lien avec un autre produit —</option>' +
+state.products.map(function(p) {
+return '<option value="' + esc(p.id) + '">🔗 ' + esc(p.name) + ' (' + esc(p.family) + ')</option>';
 }).join('');
 let h = '<div class="space-y-4 text-xs">';
-h += '<div class="rounded-xl bg-stone-100 border border-stone-300 p-3 font-medium text-stone-800">🔐 <strong>Direction :</strong> Ajoutez un produit dans l\'une des 5 familles CA (Pain, Brioche, Viennoiserie, Traiteur, Pâtisserie) et reliez-le à sa pétrie.</div>';
+h += '<div class="rounded-xl bg-amber-50 border border-amber-300 p-3 font-medium text-amber-950">🥖 <strong>Pâtisserie, Boulangerie & Traiteur :</strong> Ajoutez ou supprimez un produit et reliez-le éventuellement à un autre produit (ex. support pain ou pâte de base) avec le multiplicateur souhaité.</div>';
 h += '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">';
-h += '<div><label class="block font-bold mb-1">Nom du produit</label><input id="np-name" type="text" placeholder="Ex: Tourte de Seigle 800g" class="w-full rounded-lg border p-2 font-bold"></div>';
-h += '<div><label class="block font-bold mb-1">Famille CA Prévisionnel</label><select id="np-fam" class="w-full rounded-lg border p-2 font-bold"><option value="Pain">Pain</option><option value="Brioche">Brioche</option><option value="Viennoiserie">Viennoiserie</option><option value="Traiteur">Traiteur</option><option value="Pâtisserie">Pâtisserie</option><option value="Supports Traiteur">Supports Traiteur (0€ interne)</option></select></div>';
-h += '<div><label class="block font-bold mb-1">Pétrie associée</label><select id="np-dough" class="w-full rounded-lg border p-2">' + doughOpts + '</select></div>';
-h += '<div><label class="block font-bold mb-1">Poids de pâte cru / pièce (g)</label><input id="np-weight" type="number" min="0" value="400" class="w-full rounded-lg border p-2"></div>';
+h += '<div><label class="block font-bold mb-1">Nom du produit</label><input id="np-name" type="text" placeholder="Ex: Flan Vanille / Sandwich Rosette..." class="w-full rounded-lg border p-2 font-bold"></div>';
+h += '<div><label class="block font-bold mb-1">Catégorie / Famille</label><select id="np-fam" class="w-full rounded-lg border p-2 font-bold"><option value="Pâtisserie">Pâtisserie</option><option value="Pain">Boulangerie — Pain</option><option value="Brioche">Boulangerie — Brioche</option><option value="Viennoiserie">Boulangerie — Viennoiserie</option><option value="Traiteur">Traiteur</option><option value="Supports Traiteur">Supports / Bases (0€ interne)</option></select></div>';
+h += '<div><label class="block font-bold mb-1">Pétrie associée (optionnel)</label><select id="np-dough" class="w-full rounded-lg border p-2">' + doughOpts + '</select></div>';
+h += '<div><label class="block font-bold mb-1">Poids de pâte cru / pièce (g)</label><input id="np-weight" type="number" min="0" value="0" class="w-full rounded-lg border p-2"></div>';
 h += '<div><label class="block font-bold mb-1">Prix de vente TTC (€)</label><input id="np-price" type="number" step="0.05" min="0" value="3.50" class="w-full rounded-lg border p-2 font-bold"></div>';
 h += '<div><label class="block font-bold mb-1">Qté par défaut / jour</label><input id="np-defqty" type="number" min="0" value="0" class="w-full rounded-lg border p-2"></div>';
-h += '<div><label class="block font-bold mb-1">Incorporation (optionnel : Noix, Figues...)</label><input id="np-inc-name" type="text" placeholder="Ex: Cerneaux de noix" class="w-full rounded-lg border p-2"></div>';
-h += '<div><label class="block font-bold mb-1">Grammage incorporation / pièce (g)</label><input id="np-inc-g" type="number" min="0" value="0" class="w-full rounded-lg border p-2"></div>';
-h += '<div><label class="block font-bold mb-1">Pont Support Pain (si produit Traiteur)</label><select id="np-bridge-id" class="w-full rounded-lg border p-2">' + supportOpts + '</select></div>';
-h += '<div><label class="block font-bold mb-1">Facteur Support (ex: 0.5 pour 1/2 baguette)</label><input id="np-bridge-fac" type="number" step="0.05" min="0" value="1" class="w-full rounded-lg border p-2"></div>';
+h += '<div class="rounded-xl bg-stone-50 border border-stone-200 p-2.5"><label class="flex items-center gap-1.5 font-extrabold text-stone-900 mb-1.5"><input type="checkbox" id="np-link-enabled" class="w-4 h-4 accent-amber-700"> <span>Lier à un autre produit (si souhaité)</span></label><select id="np-bridge-id" class="w-full rounded-lg border p-2 bg-white">' + linkTargetOpts + '</select></div>';
+h += '<div class="rounded-xl bg-stone-50 border border-stone-200 p-2.5"><label class="block font-bold mb-1">Coefficient de liaison (ex: 1, 0.5, 0.125)</label><input id="np-bridge-fac" type="number" step="0.05" min="0.05" value="1" class="w-full rounded-lg border p-2 bg-white font-bold"><div class="text-[10.5px] text-slate-500 mt-1">Ajoute automatiquement Qté × Coefficient sur le produit lié.</div></div>';
 h += '</div>';
-h += '<div class="flex justify-end pt-2"><button type="button" id="np-save-btn" class="rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-bold px-5 py-2.5">➕ Ajouter ce produit aux 9 boutiques</button></div>';
-const customProds = state.products.filter(function(p) { return p.isCustom; });
-if (customProds.length) {
-h += '<div class="pt-3 border-t border-stone-200 space-y-1.5"><div class="font-bold text-slate-600">Produits ajoutés par la Direction :</div><div class="flex flex-wrap gap-2">';
-customProds.forEach(function(cp) {
-h += '<span class="inline-flex items-center gap-1.5 bg-stone-100 border rounded-lg px-2.5 py-1">' + esc(cp.name) + ' (' + esc(cp.family) + ') <button type="button" data-del-cprod="' + esc(cp.id) + '" class="text-rose-600 font-bold">✕</button></span>';
+h += '<div class="flex justify-end pt-1"><button type="button" id="np-save-btn" class="rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-bold px-5 py-2.5">➕ Ajouter ce produit</button></div>';
+h += '<div class="pt-3 border-t border-stone-200 space-y-2">';
+h += '<div class="flex flex-wrap items-center justify-between gap-2"><span class="font-extrabold text-stone-900">Liste des produits actifs (' + state.products.length + ') — Supprimer un produit :</span>';
+h += '<select id="np-filter-list" class="rounded-lg border border-stone-300 px-2 py-1 text-xs font-bold"><option value="ALL">Tous</option><option value="Pâtisserie">Pâtisserie</option><option value="Pain">Boulangerie (Pain)</option><option value="Brioche">Boulangerie (Brioche)</option><option value="Viennoiserie">Boulangerie (Viennoiserie)</option><option value="Traiteur">Traiteur</option></select></div>';
+const curFilter = (document.getElementById('np-filter-list') && document.getElementById('np-filter-list').value) || 'ALL';
+const listToShow = state.products.filter(function(p) { return curFilter === 'ALL' || p.family === curFilter; });
+h += '<div class="max-h-52 overflow-y-auto border border-stone-200 rounded-xl divide-y divide-stone-100">';
+listToShow.forEach(function(pr) {
+const linkedObj = (pr.bridge && pr.bridge.prodId) ? state.products.find(function(x) { return x.id === pr.bridge.prodId; }) : null;
+h += '<div class="px-3 py-2 flex items-center justify-between gap-2 hover:bg-stone-50">';
+h += '<div><span class="font-bold text-stone-900">' + esc(pr.name) + '</span> <span class="text-[10.5px] px-2 py-0.5 rounded bg-stone-100 text-slate-700 font-semibold">' + esc(pr.family) + '</span>';
+if (linkedObj) h += ' <span class="text-[10.5px] text-emerald-800 font-bold">→ Lié à ' + esc(linkedObj.name) + ' (×' + pr.bridge.factor + ')</span>';
+h += '</div>';
+h += '<button type="button" data-del-prod-any="' + esc(pr.id) + '" class="rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold px-2.5 py-1 text-[11px]">🗑️ Enlever</button>';
+h += '</div>';
 });
-h += '</div></div>';
+h += '</div></div></div>';
+return h;
 }
-h += '</div>';
-openModal('Gestion des Produits & Liaisons Pétries (Direction)', h, false);
+openModal('Ajouter / Enlever des Produits & Liens (Pâtisserie, Boulangerie, Traiteur)', renderProdModalBody(), false);
+function bindProdModalEvents() {
+const flSel = document.getElementById('np-filter-list');
+if (flSel) {
+flSel.onchange = function() {
+const v = flSel.value;
+document.getElementById('modal-body').innerHTML = renderProdModalBody();
+const newFl = document.getElementById('np-filter-list');
+if (newFl) newFl.value = v;
+bindProdModalEvents();
+};
+}
 document.getElementById('np-save-btn').onclick = function() {
 const name = (document.getElementById('np-name').value || '').trim();
 if (!name) { showToast('Veuillez indiquer le nom du produit', 'error'); return; }
+const linkChecked = !!(document.getElementById('np-link-enabled') && document.getElementById('np-link-enabled').checked);
 const brId = document.getElementById('np-bridge-id').value;
-const incName = (document.getElementById('np-inc-name').value || '').trim();
-const incG = Math.max(0, Number(document.getElementById('np-inc-g').value) || 0);
+const brFac = Math.max(0.05, Number(document.getElementById('np-bridge-fac').value) || 1);
 const defQ = Math.max(0, Number(document.getElementById('np-defqty').value) || 0);
 const newId = 'prod_' + Date.now();
 state.products.push({
@@ -4080,27 +4118,28 @@ dough: document.getElementById('np-dough').value || null,
 weightG: Math.max(0, Number(document.getElementById('np-weight').value) || 0),
 price: Math.max(0, Number(document.getElementById('np-price').value) || 0),
 defQty: defQ,
-incorpoName: incName || undefined,
-incorpoG: incG > 0 ? incG : undefined,
-bridge: brId ? { prodId: brId, factor: Math.max(0.05, Number(document.getElementById('np-bridge-fac').value) || 1) } : null,
+bridge: (linkChecked && brId) ? { prodId: brId, factor: brFac } : null,
 isCustom: true
 });
 pushCloudDelta('catalog');
 closeModal();
 renderActiveTab();
-showToast('✅ Nouveau produit ajouté pour tout le réseau');
+showToast('✅ Produit "' + name + '" ajouté');
 };
-document.querySelectorAll('[data-del-cprod]').forEach(function(btn) {
+document.querySelectorAll('[data-del-prod-any]').forEach(function(btn) {
 btn.onclick = function() {
-const pid = btn.getAttribute('data-del-cprod');
+const pid = btn.getAttribute('data-del-prod-any');
 state.products = state.products.filter(function(p) { return p.id !== pid; });
 pushCloudDelta('catalog');
-closeModal();
+document.getElementById('modal-body').innerHTML = renderProdModalBody();
+bindProdModalEvents();
 renderActiveTab();
 showToast('🗑️ Produit retiré');
 };
 });
 }
+}
+
 function getForecastSignatureForDocs(shopData, dateISO, docTypes, includeViennoiserieInPat) {
 const map = ensureDayForecastExists(shopData, dateISO);
 const relevant = state.products.filter(function(p) {
@@ -4606,7 +4645,12 @@ let html = '';
 html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">';
 html += '<div><h2 class="font-bold text-base text-stone-900">Commandes de Farines, Période Date à Date & E-mails</h2>';
 html += '<p class="text-xs text-slate-500">Choisissez votre période exacte (Du → Au) pour cumuler les pétries & levains BioBise et préparer vos commandes minoteries.</p></div>';
+const flourDesiredDate = shop.flourDeliveryDate || addDaysISO(todayISO(), 2);
 html += '<div class="flex flex-wrap items-center gap-2">';
+html += '<div class="flex flex-wrap items-center gap-1.5 bg-emerald-50 border border-emerald-300 rounded-xl px-2.5 py-1.5 text-xs">';
+html += '<label class="font-bold text-emerald-950">📅 Livraison souhaitée :</label>';
+html += '<input id="flour-delivery-date-inp" type="date" value="' + esc(flourDesiredDate) + '" class="rounded-lg border border-emerald-400 bg-white px-2 py-1 text-xs font-extrabold text-emerald-950">';
+html += '</div>';
 html += '<div class="flex flex-wrap items-center gap-1.5 bg-amber-50 border border-amber-300 rounded-xl px-2.5 py-1.5 text-xs">';
 html += '<label class="font-bold text-amber-950">Du :</label>';
 html += '<input id="flour-start-inp" type="date" value="' + rng.startDate + '" class="rounded-lg border border-amber-300 bg-white px-2 py-1 text-xs font-bold text-stone-900">';
@@ -4683,6 +4727,13 @@ html += '</tbody></table></div></div>';
 });
 const container = document.getElementById('tab-flour');
 container.innerHTML = html;
+document.getElementById('flour-delivery-date-inp').onchange = function(e) {
+shop.flourDeliveryDate = e.target.value || addDaysISO(todayISO(), 2);
+shop.updatedAt = Date.now();
+pushCloudDelta('flour_order');
+renderTabFlour();
+showToast('📅 Date de livraison souhaitée farines enregistrée');
+};
 document.getElementById('flour-start-inp').onchange = function(e) {
 if (!e.target.value) return;
 session.flourStartDate = e.target.value;
@@ -4874,13 +4925,15 @@ const storeEmails = [shop.shopEmail || shopMeta.email || '', shop.shopEmail2 || 
 const storeEmailsStr = storeEmails.join(' / ');
 const rng = getFlourPeriodRange();
 const periodLabel = 'du ' + formatFullFR(rng.startDate) + ' au ' + formatFullFR(rng.endDate) + ' (' + rng.daysCount + 'j)';
+const flourDesired = shop.flourDeliveryDate || addDaysISO(todayISO(), 2);
 const dateStr = todayISO();
 const totalKg = lines.reduce(function(a, l) { return a + l.totalKg; }, 0);
 const totalBags = lines.reduce(function(a, l) { return a + l.bags; }, 0);
-const subject = '[COMMANDE FARINE] Chez Jules - ' + shopMeta.name + ' - Période ' + formatShortFR(rng.startDate) + ' au ' + formatShortFR(rng.endDate);
+const subject = '[COMMANDE FARINE] Chez Jules - ' + shopMeta.name + ' - Livraison ' + formatShortFR(flourDesired);
 let body = 'Bonjour,\n\nVeuillez trouver ci-dessous la commande de farine pour Chez Jules — ' + shopMeta.name + ' :\n';
 body += 'Magasin commanditaire : Chez Jules — ' + shopMeta.name + '\n';
 if (storeEmailsStr) body += 'E-mail(s) du magasin : ' + storeEmailsStr + '\n';
+body += 'Date de livraison souhaitée : ' + formatFullFR(flourDesired) + '\n';
 body += 'Période couverte : ' + periodLabel + '\n';
 body += 'Date de commande : ' + formatFullFR(dateStr) + '\n\n';
 lines.forEach(function(l) {
@@ -4906,10 +4959,14 @@ const shopMeta = SHOPS.find(function(s) { return s.id === session.activeShopId; 
 const shop = state.shops[session.activeShopId];
 const storeEmail = [shop.shopEmail || shopMeta.email || '', shop.shopEmail2 || ''].map(function(x) { return String(x || '').trim(); }).filter(Boolean).join(' / ');
 const rng = getFlourPeriodRange();
+const flourDesired = shop.flourDeliveryDate || addDaysISO(todayISO(), 2);
 const totalKg = lines.reduce(function(a, l) { return a + l.totalKg; }, 0);
 let h = '<div style="font-family:Arial,sans-serif;color:#000;">';
-h += '<h2 style="margin:0 0 4px 0;font-size:16px;">BON DE COMMANDE FARINE — CHEZ JULES (' + esc(shopMeta.name) + ')</h2>';
-h += '<p style="margin:0 0 10px 0;font-size:11px;">Fournisseur : <strong>' + esc(sup.name) + '</strong> (' + esc((sup.emails || []).join(', ')) + ') • Magasin : <strong>' + esc(storeEmail) + '</strong> • Période : <strong>' + esc(formatFullFR(rng.startDate)) + ' → ' + esc(formatFullFR(rng.endDate)) + '</strong></p>';
+h += '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1C1917;padding-bottom:8px;margin-bottom:10px;">';
+h += getChezJulesLogoSvgHtml(false);
+h += '<div style="text-align:right;"><div style="font-size:15px;font-weight:900;color:#1C1917;">BON DE COMMANDE FARINE</div><div style="font-size:10px;color:#475569;">Boutique : ' + esc(shopMeta.name) + '</div></div>';
+h += '</div>';
+h += '<p style="margin:0 0 10px 0;font-size:11px;">Fournisseur : <strong>' + esc(sup.name) + '</strong> (' + esc((sup.emails || []).join(', ')) + ') • Magasin : <strong>' + esc(storeEmail) + '</strong><br><strong>Date de livraison souhaitée :</strong> <span style="font-weight:900;color:#92400E;">' + esc(formatFullFR(flourDesired)) + '</span> • Période : <strong>' + esc(formatFullFR(rng.startDate)) + ' → ' + esc(formatFullFR(rng.endDate)) + '</strong></p>';
 h += '<table class="p-table"><thead><tr><th>Code Réf. Fournisseur</th><th>Désignation Farine</th><th>Sac (kg)</th><th>Qté Sacs</th><th>Poids Total</th></tr></thead><tbody>';
 lines.forEach(function(l) {
 h += '<tr><td><strong>' + esc(l.refCode) + '</strong></td><td>' + esc(l.name) + '</td><td>' + l.bagKg + ' kg</td><td><strong>' + l.bags + '</strong></td><td><strong>' + l.totalKg + ' kg</strong></td></tr>';
@@ -5151,28 +5208,42 @@ mountFtModal();
 }
 
 const DEFAULT_RAW_MATERIALS = [
-{ id: 'rm_levure', refCode: 'MP-LEV-10', name: 'Levure fraîche boulangerie (carton 10 kg)', unit: 'kg', packSize: 10, supplierName: 'Fournil / Grossiste Frais', autoMode: 'YEAST', orderable: true },
-{ id: 'rm_sel', refCode: 'MP-SEL-25', name: 'Sel fin de mer / Guérande (sac 25 kg)', unit: 'kg', packSize: 25, supplierName: 'Fournil / Grossiste Sec', autoMode: 'SALT', orderable: true },
-{ id: 'rm_beurre_tour', refCode: 'MP-BTR-10', name: 'Beurre de tourage AOP 84% MG (plaque 10 kg)', unit: 'kg', packSize: 10, supplierName: 'Crèmerie / Beurrier', autoMode: 'BUTTER_VIENN', orderable: true },
-{ id: 'rm_beurre_fin', refCode: 'MP-BFN-10', name: 'Beurre fin doux (brioche & pâtisserie, 10 kg)', unit: 'kg', packSize: 10, supplierName: 'Crèmerie / Beurrier', autoMode: 'BUTTER_DOUGH', orderable: true },
-{ id: 'rm_oeufs', refCode: 'MP-OEU-360', name: 'Œufs frais plein air (carton 360 œufs ≈ 21,6 kg)', unit: 'kg', packSize: 21.6, supplierName: 'Crèmerie / Ovoproduits', autoMode: 'EGGS', orderable: true },
-{ id: 'rm_lait', refCode: 'MP-LAI-12', name: 'Lait entier UHT (pack 12 L)', unit: 'L', packSize: 12, supplierName: 'Crèmerie / Laiterie', autoMode: 'MILK', orderable: true },
-{ id: 'rm_huile_olive', refCode: 'MP-HOL-5', name: 'Huile d\'olive vierge extra (bidon 5 L)', unit: 'L', packSize: 5, supplierName: 'Épicerie / Traiteur', autoMode: 'OLIVE_OIL', orderable: true },
-{ id: 'rm_choco_bat', refCode: 'MP-CHB-5', name: 'Bâtons chocolat noir 44% (boîte 5 kg)', unit: 'kg', packSize: 5, supplierName: 'Chocolatier / Grossiste', autoMode: 'CHOCO_BATON', orderable: true },
-{ id: 'rm_noix', refCode: 'MP-NOI-5', name: 'Cerneaux de noix (carton 5 kg)', unit: 'kg', packSize: 5, supplierName: 'Fruits secs & Graines', autoMode: 'INCORPO_NOIX', orderable: true },
-{ id: 'rm_figues', refCode: 'MP-FIG-5', name: 'Figues séchées (carton 5 kg)', unit: 'kg', packSize: 5, supplierName: 'Fruits secs & Graines', autoMode: 'INCORPO_FIGUE', orderable: true },
-{ id: 'rm_olives', refCode: 'MP-OLI-5', name: 'Olives vertes/noires dénoyautées (seau 5 kg)', unit: 'kg', packSize: 5, supplierName: 'Épicerie / Traiteur', autoMode: 'INCORPO_OLIVE', orderable: true },
-{ id: 'rm_sucre', refCode: 'MP-SUC-25', name: 'Sucre semoule cristal (sac 25 kg)', unit: 'kg', packSize: 25, supplierName: 'Épicerie / Grossiste', autoMode: 'SUGAR', orderable: true },
-{ id: 'rm_sacs_pain', refCode: 'EMB-SAC-1000', name: 'Sacs à pain & baguettes Chez Jules (colis 1000)', unit: 'colis', packSize: 1, supplierName: 'Emballages & Consommables', autoMode: 'MANUAL', orderable: true }
+{ id: 'rm_levure', refCode: 'MP-LEV-10', name: 'Levure fraîche boulangerie (carton 10 kg)', unit: 'kg', packSize: 10, supplierId: 'rm_sup_1', supplierName: 'Fournisseur MP 1 — Fournil & Crèmerie', autoMode: 'YEAST', orderable: true },
+{ id: 'rm_sel', refCode: 'MP-SEL-25', name: 'Sel fin de mer / Guérande (sac 25 kg)', unit: 'kg', packSize: 25, supplierId: 'rm_sup_1', supplierName: 'Fournisseur MP 1 — Fournil & Crèmerie', autoMode: 'SALT', orderable: true },
+{ id: 'rm_beurre_tour', refCode: 'MP-BTR-10', name: 'Beurre de tourage AOP 84% MG (plaque 10 kg)', unit: 'kg', packSize: 10, supplierId: 'rm_sup_1', supplierName: 'Fournisseur MP 1 — Fournil & Crèmerie', autoMode: 'BUTTER_VIENN', orderable: true },
+{ id: 'rm_beurre_fin', refCode: 'MP-BFN-10', name: 'Beurre fin doux (brioche & pâtisserie, 10 kg)', unit: 'kg', packSize: 10, supplierId: 'rm_sup_1', supplierName: 'Fournisseur MP 1 — Fournil & Crèmerie', autoMode: 'BUTTER_DOUGH', orderable: true },
+{ id: 'rm_oeufs', refCode: 'MP-OEU-360', name: 'Œufs frais plein air (carton 360 œufs ≈ 21,6 kg)', unit: 'kg', packSize: 21.6, supplierId: 'rm_sup_1', supplierName: 'Fournisseur MP 1 — Fournil & Crèmerie', autoMode: 'EGGS', orderable: true },
+{ id: 'rm_lait', refCode: 'MP-LAI-12', name: 'Lait entier UHT (pack 12 L)', unit: 'L', packSize: 12, supplierId: 'rm_sup_1', supplierName: 'Fournisseur MP 1 — Fournil & Crèmerie', autoMode: 'MILK', orderable: true },
+{ id: 'rm_huile_olive', refCode: 'MP-HOL-5', name: 'Huile d\'olive vierge extra (bidon 5 L)', unit: 'L', packSize: 5, supplierId: 'rm_sup_2', supplierName: 'Fournisseur MP 2 — Épicerie, Fruits Secs & Emballages', autoMode: 'OLIVE_OIL', orderable: true },
+{ id: 'rm_choco_bat', refCode: 'MP-CHB-5', name: 'Bâtons chocolat noir 44% (boîte 5 kg)', unit: 'kg', packSize: 5, supplierId: 'rm_sup_2', supplierName: 'Fournisseur MP 2 — Épicerie, Fruits Secs & Emballages', autoMode: 'CHOCO_BATON', orderable: true },
+{ id: 'rm_noix', refCode: 'MP-NOI-5', name: 'Cerneaux de noix (carton 5 kg)', unit: 'kg', packSize: 5, supplierId: 'rm_sup_2', supplierName: 'Fournisseur MP 2 — Épicerie, Fruits Secs & Emballages', autoMode: 'INCORPO_NOIX', orderable: true },
+{ id: 'rm_figues', refCode: 'MP-FIG-5', name: 'Figues séchées (carton 5 kg)', unit: 'kg', packSize: 5, supplierId: 'rm_sup_2', supplierName: 'Fournisseur MP 2 — Épicerie, Fruits Secs & Emballages', autoMode: 'INCORPO_FIGUE', orderable: true },
+{ id: 'rm_olives', refCode: 'MP-OLI-5', name: 'Olives vertes/noires dénoyautées (seau 5 kg)', unit: 'kg', packSize: 5, supplierId: 'rm_sup_2', supplierName: 'Fournisseur MP 2 — Épicerie, Fruits Secs & Emballages', autoMode: 'INCORPO_OLIVE', orderable: true },
+{ id: 'rm_sucre', refCode: 'MP-SUC-25', name: 'Sucre semoule cristal (sac 25 kg)', unit: 'kg', packSize: 25, supplierId: 'rm_sup_2', supplierName: 'Fournisseur MP 2 — Épicerie, Fruits Secs & Emballages', autoMode: 'SUGAR', orderable: true },
+{ id: 'rm_sacs_pain', refCode: 'EMB-SAC-1000', name: 'Sacs à pain & baguettes Chez Jules (colis 1000)', unit: 'colis', packSize: 1, supplierId: 'rm_sup_2', supplierName: 'Fournisseur MP 2 — Épicerie, Fruits Secs & Emballages', autoMode: 'MANUAL', orderable: true }
+];
+
+const DEFAULT_RAW_MAT_SUPPLIERS = [
+{ id: 'rm_sup_1', name: 'Fournisseur Matières Premières 1 (Fournil & Crèmerie)', email: 'commandes.mp1@chezjules-fournisseurs.fr' },
+{ id: 'rm_sup_2', name: 'Fournisseur Matières Premières 2 (Épicerie, Fruits Secs & Emballages)', email: 'commandes.mp2@chezjules-fournisseurs.fr' }
 ];
 
 function ensureRawMaterialsState() {
 if (!Array.isArray(state.rawMaterials) || !state.rawMaterials.length) {
 state.rawMaterials = JSON.parse(JSON.stringify(DEFAULT_RAW_MATERIALS));
 }
+if (!Array.isArray(state.rawMaterialSuppliers) || state.rawMaterialSuppliers.length < 2) {
+state.rawMaterialSuppliers = JSON.parse(JSON.stringify(DEFAULT_RAW_MAT_SUPPLIERS));
+}
+state.rawMaterials.forEach(function(rm, idx) {
+if (!rm.supplierId) rm.supplierId = (idx < 6) ? 'rm_sup_1' : 'rm_sup_2';
+const supObj = state.rawMaterialSuppliers.find(function(s) { return s.id === rm.supplierId; });
+if (supObj && !rm.supplierName) rm.supplierName = supObj.name;
+});
 SHOPS.forEach(function(s) {
-if (state.shops[s.id] && (!state.shops[s.id].rawMatOrder || typeof state.shops[s.id].rawMatOrder !== 'object')) {
-state.shops[s.id].rawMatOrder = {};
+if (state.shops[s.id]) {
+if (!state.shops[s.id].rawMatOrder || typeof state.shops[s.id].rawMatOrder !== 'object') state.shops[s.id].rawMatOrder = {};
+if (!state.shops[s.id].rawMatDeliveryDate) state.shops[s.id].rawMatDeliveryDate = addDaysISO(todayISO(), 2);
 }
 });
 }
@@ -5237,6 +5308,93 @@ totals.CHOCO_BATON += (qPchoc * 10) / 1000;
 return totals;
 }
 
+function getRawMatSupplierLines(supId) {
+const shop = state.shops[session.activeShopId];
+const lines = [];
+(state.rawMaterials || []).forEach(function(rm) {
+const rid = rm.supplierId || 'rm_sup_1';
+if (supId && rid !== supId) return;
+const ord = shop.rawMatOrder[rm.id] || { stock: 0, packs: 0 };
+const packs = Number(ord.packs) || 0;
+if (packs > 0) {
+lines.push({
+supplierName: rm.supplierName || '',
+refCode: rm.refCode || '—',
+name: rm.name,
+packSize: Number(rm.packSize) || 1,
+unit: rm.unit || 'u',
+packs: packs,
+totalVol: Math.round(packs * (Number(rm.packSize) || 1) * 10) / 10
+});
+}
+});
+return lines;
+}
+
+function printRawMaterialsPdf(supId, launchNow) {
+ensureRawMaterialsState();
+const shop = state.shops[session.activeShopId];
+const shopMeta = SHOPS.find(function(s) { return s.id === session.activeShopId; }) || SHOPS[0];
+const rng = getRawMatPeriodRange();
+const storeEmails = [shop.shopEmail || shopMeta.email || '', shop.shopEmail2 || ''].map(function(x){return String(x||'').trim();}).filter(Boolean).join(' / ');
+const desiredDate = shop.rawMatDeliveryDate || addDaysISO(todayISO(), 2);
+const supObj = supId ? (state.rawMaterialSuppliers || []).find(function(x) { return x.id === supId; }) : null;
+const lines = getRawMatSupplierLines(supId || null);
+if (!lines.length) { showToast('Aucun colis (> 0) saisi pour ce bon de commande', 'warn'); return; }
+
+let h = '<div style="font-family:Arial,sans-serif;color:#000;">';
+h += '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1C1917;padding-bottom:8px;margin-bottom:10px;">';
+h += getChezJulesLogoSvgHtml(false);
+h += '<div style="text-align:right;"><div style="font-size:15px;font-weight:900;color:#1C1917;">BON DE COMMANDE MATIÈRES PREMIÈRES</div><div style="font-size:10px;color:#475569;">Émis le ' + esc(formatFullFR(todayISO())) + '</div></div>';
+h += '</div>';
+h += '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;background:#FFFBEB;border:1px solid #FCD34D;border-radius:6px;padding:7px 9px;font-size:10.5px;margin-bottom:10px;">';
+h += '<div><strong>Boutique :</strong> ' + esc(shopMeta.name) + '<br><strong>Mail(s) magasin :</strong> ' + esc(storeEmails || '—') + '</div>';
+h += '<div><strong>Fournisseur :</strong> ' + esc(supObj ? supObj.name : 'Tous fournisseurs MP') + '<br><strong>Mail fournisseur :</strong> ' + esc(supObj ? (supObj.email || '—') : (state.rawMaterialSuppliers || []).map(function(x){return x.email;}).filter(Boolean).join(' / ')) + '</div>';
+h += '<div><strong>Date de livraison souhaitée :</strong> <span style="font-weight:900;color:#92400E;">' + esc(formatFullFR(desiredDate)) + '</span><br><strong>Période :</strong> ' + esc(formatShortFR(rng.startDate)) + ' → ' + esc(formatShortFR(rng.endDate)) + '</div>';
+h += '</div>';
+h += '<table class="p-table"><thead><tr><th>Fournisseur</th><th>Réf.</th><th>Matière Première</th><th>Conditionnement</th><th style="text-align:center;">Colis</th><th style="text-align:right;">Volume Total</th></tr></thead><tbody>';
+lines.forEach(function(l) {
+h += '<tr><td>' + esc(l.supplierName) + '</td><td><strong>' + esc(l.refCode) + '</strong></td><td>' + esc(l.name) + '</td><td>' + l.packSize + ' ' + esc(l.unit) + '</td><td style="text-align:center;font-weight:800;">' + l.packs + '</td><td style="text-align:right;font-weight:800;">' + l.totalVol + ' ' + esc(l.unit) + '</td></tr>';
+});
+h += '</tbody></table></div>';
+document.getElementById('print-sheet').innerHTML = h;
+openModal('Bon de Commande Matières Premières — Chez Jules', h, true);
+if (launchNow) setTimeout(function() { try { window.print(); } catch (e) {} }, 180);
+}
+
+function sendRawMaterialsEmail(supId) {
+ensureRawMaterialsState();
+const shop = state.shops[session.activeShopId];
+const shopMeta = SHOPS.find(function(s) { return s.id === session.activeShopId; }) || SHOPS[0];
+const supObj = (state.rawMaterialSuppliers || []).find(function(x) { return x.id === supId; });
+const lines = getRawMatSupplierLines(supId);
+if (!lines.length) { showToast('Aucun colis (> 0) saisi pour ce fournisseur', 'warn'); return; }
+const supEmail = (supObj && supObj.email || '').trim();
+if (!supEmail || supEmail.indexOf('@') === -1) { showToast('Renseignez l'adresse e-mail de ce fournisseur MP', 'error'); return; }
+const storeEmails = [shop.shopEmail || shopMeta.email || '', shop.shopEmail2 || ''].map(function(x){return String(x||'').trim();}).filter(function(x,i,a){return x && x.indexOf('@')!==-1 && a.indexOf(x)===i;});
+const desiredDate = shop.rawMatDeliveryDate || addDaysISO(todayISO(), 2);
+const rng = getRawMatPeriodRange();
+const subj = '[COMMANDE MATIÈRES PREMIÈRES] Chez Jules - ' + shopMeta.name + ' - Livraison souhaitée ' + formatShortFR(desiredDate);
+let body = 'Bonjour,\n\nVeuillez trouver ci-dessous la commande Matières Premières pour Chez Jules — ' + shopMeta.name + ' :\n';
+body += 'Magasin : Chez Jules — ' + shopMeta.name + '\n';
+if (storeEmails.length) body += 'E-mail(s) magasin : ' + storeEmails.join(' / ') + '\n';
+body += 'Fournisseur : ' + (supObj ? supObj.name : supId) + '\n';
+body += 'Date de livraison souhaitée : ' + formatFullFR(desiredDate) + '\n';
+body += 'Période couverte : ' + formatFullFR(rng.startDate) + ' au ' + formatFullFR(rng.endDate) + '\n\n';
+lines.forEach(function(l) {
+body += '- [' + l.refCode + '] ' + l.name + ' : ' + l.packs + ' colis (' + l.totalVol + ' ' + l.unit + ')\n';
+});
+body += '\nCordialement,\nChez Jules — ' + shopMeta.name;
+const ccParam = storeEmails.length ? ('&cc=' + encodeURIComponent(storeEmails.join(','))) : '';
+const a = document.createElement('a');
+a.href = 'mailto:' + encodeURIComponent(supEmail) + '?subject=' + encodeURIComponent(subj) + ccParam + '&body=' + encodeURIComponent(body);
+a.target = '_blank';
+document.body.appendChild(a);
+a.click();
+document.body.removeChild(a);
+showToast('✉️ Commande MP préparée pour ' + supEmail + (storeEmails.length ? (' + copie ' + storeEmails.join(', ')) : ''));
+}
+
 function renderTabRawMaterials() {
 ensureRawMaterialsState();
 const shop = state.shops[session.activeShopId];
@@ -5244,28 +5402,50 @@ const shopMeta = SHOPS.find(function(s) { return s.id === session.activeShopId; 
 const rng = getRawMatPeriodRange();
 const needsMap = computeRawMaterialsNeedForPeriod(shop, rng.startDate, rng.endDate);
 const isAdmin = session.role === 'direction';
+const storeEmail1 = shop.shopEmail || shopMeta.email || (shopMeta.id + '@boulangeriechezjules.fr');
+const storeEmail2 = (shop.shopEmail2 || '').trim();
+const desiredDate = shop.rawMatDeliveryDate || addDaysISO(todayISO(), 2);
+const sup1 = state.rawMaterialSuppliers[0] || DEFAULT_RAW_MAT_SUPPLIERS[0];
+const sup2 = state.rawMaterialSuppliers[1] || DEFAULT_RAW_MAT_SUPPLIERS[1];
 
 let html = '';
 html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">';
-html += '<div><h2 class="font-extrabold text-base text-stone-900">📦 Commandes Matières Premières (Fournil, Crèmerie, Fruits Secs & Emballages)</h2>';
-html += '<p class="text-xs text-slate-500">Estimez vos besoins en levure, beurre, œufs, lait, fruits secs et consommables à partir de vos prévisions du <strong>' + esc(formatShortFR(rng.startDate)) + '</strong> au <strong>' + esc(formatShortFR(rng.endDate)) + '</strong>.</p></div>';
+html += '<div class="flex items-center gap-3">' + getChezJulesLogoSvgHtml(true) + '<div><h2 class="font-extrabold text-base text-stone-900">📦 Commandes Matières Premières (2 Fournisseurs, Livraison & PDF Logo)</h2>';
+html += '<p class="text-xs text-slate-500">Besoins estimés du <strong>' + esc(formatShortFR(rng.startDate)) + '</strong> au <strong>' + esc(formatShortFR(rng.endDate)) + '</strong> • Livraison souhaitée : <strong>' + esc(formatShortFR(desiredDate)) + '</strong>.</p></div></div>';
 html += '<div class="flex flex-wrap items-center gap-2">';
+html += '<div class="flex flex-wrap items-center gap-1.5 bg-emerald-50 border border-emerald-300 rounded-xl px-2.5 py-1.5 text-xs">';
+html += '<label class="font-bold text-emerald-950">📅 Livraison souhaitée :</label><input id="rm-delivery-date-inp" type="date" value="' + esc(desiredDate) + '" class="rounded-lg border border-emerald-400 bg-white px-2 py-1 text-xs font-extrabold text-emerald-950">';
+html += '</div>';
 html += '<div class="flex flex-wrap items-center gap-1.5 bg-amber-50 border border-amber-300 rounded-xl px-2.5 py-1.5 text-xs">';
 html += '<label class="font-bold text-amber-950">Du :</label><input id="rm-start-inp" type="date" value="' + rng.startDate + '" class="rounded-lg border border-amber-300 bg-white px-2 py-1 text-xs font-bold">';
 html += '<label class="font-bold text-amber-950">Au :</label><input id="rm-end-inp" type="date" value="' + rng.endDate + '" class="rounded-lg border border-amber-300 bg-white px-2 py-1 text-xs font-bold">';
 html += '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 font-extrabold text-[11px]">' + rng.daysCount + ' j</span>';
 html += '</div>';
-html += '<button type="button" id="rm-autofill-btn" class="rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold px-3 py-2">⚡ Calculer Besoins (' + rng.daysCount + 'j)</button>';
-html += '<button type="button" id="rm-print-btn" class="rounded-xl bg-stone-800 hover:bg-stone-700 text-white text-xs font-bold px-3 py-2">📄 Bon PDF A4</button>';
-html += '<button type="button" id="rm-csv-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-2">📊 Export Excel (.CSV)</button>';
+html += '<button type="button" id="rm-autofill-btn" class="rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold px-3 py-2">⚡ Calculer (' + rng.daysCount + 'j)</button>';
+html += '<button type="button" id="rm-print-btn" class="rounded-xl bg-stone-800 hover:bg-stone-700 text-white text-xs font-bold px-3 py-2">📄 Bon PDF Logo</button>';
+html += '<button type="button" id="rm-csv-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-2">📊 CSV</button>';
 if (isAdmin) {
-html += '<button type="button" id="rm-add-item-btn" class="rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-3 py-2">+ Ajouter Référence</button>';
+html += '<button type="button" id="rm-add-item-btn" class="rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-3 py-2">+ Référence</button>';
 }
+html += '</div></div>';
+
+html += '<div class="bg-amber-50/70 rounded-2xl border border-amber-200 p-3.5 grid grid-cols-1 lg:grid-cols-3 gap-3 text-xs">';
+html += '<div class="bg-white rounded-xl border border-stone-200 p-2.5 space-y-1.5">';
+html += '<div class="flex items-center justify-between gap-1"><span class="font-extrabold text-amber-950">🏭 ' + esc(sup1.name) + '</span><div class="flex gap-1"><button type="button" data-rm-pdf-sup="rm_sup_1" class="rounded bg-stone-800 text-white font-bold px-2 py-0.5 text-[10px]">PDF</button><button type="button" data-rm-mail-sup="rm_sup_1" class="rounded bg-amber-700 text-white font-bold px-2 py-0.5 text-[10px]">✉️ Mail</button></div></div>';
+html += '<div class="flex items-center gap-1.5"><label class="font-semibold text-slate-600 shrink-0">Mail commande :</label><input id="rm-sup1-email" type="email" value="' + esc(sup1.email || '') + '" class="flex-1 rounded-lg border border-stone-300 px-2 py-1 text-xs font-semibold"></div>';
+html += '</div>';
+html += '<div class="bg-white rounded-xl border border-stone-200 p-2.5 space-y-1.5">';
+html += '<div class="flex items-center justify-between gap-1"><span class="font-extrabold text-amber-950">🏭 ' + esc(sup2.name) + '</span><div class="flex gap-1"><button type="button" data-rm-pdf-sup="rm_sup_2" class="rounded bg-stone-800 text-white font-bold px-2 py-0.5 text-[10px]">PDF</button><button type="button" data-rm-mail-sup="rm_sup_2" class="rounded bg-amber-700 text-white font-bold px-2 py-0.5 text-[10px]">✉️ Mail</button></div></div>';
+html += '<div class="flex items-center gap-1.5"><label class="font-semibold text-slate-600 shrink-0">Mail commande :</label><input id="rm-sup2-email" type="email" value="' + esc(sup2.email || '') + '" class="flex-1 rounded-lg border border-stone-300 px-2 py-1 text-xs font-semibold"></div>';
+html += '</div>';
+html += '<div class="bg-white rounded-xl border border-stone-200 p-2.5 space-y-1.5">';
+html += '<div class="font-extrabold text-stone-900">📧 E-mails Boutique (' + esc(shopMeta.name) + ')</div>';
+html += '<div class="flex items-center gap-1.5"><input id="rm-shop-mail1" type="email" value="' + esc(storeEmail1) + '" placeholder="Mail magasin principal" class="flex-1 rounded-lg border border-stone-300 px-2 py-1 text-xs font-semibold"><input id="rm-shop-mail2" type="email" value="' + esc(storeEmail2) + '" placeholder="Mail copie (optionnel)" class="flex-1 rounded-lg border border-stone-300 px-2 py-1 text-xs"></div>';
 html += '</div></div>';
 
 html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">';
 html += '<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="bg-stone-100 text-slate-700 border-b border-stone-200"><tr>';
-html += '<th class="p-2.5 text-left">Famille / Fournisseur</th>';
+html += '<th class="p-2.5 text-left">Fournisseur MP</th>';
 html += '<th class="p-2.5 text-left">Réf.</th>';
 html += '<th class="p-2.5 text-left">Matière Première / Consommable</th>';
 html += '<th class="p-2.5 text-center">Conditionnement</th>';
@@ -5280,8 +5460,9 @@ html += '</tr></thead><tbody class="divide-y divide-stone-100">';
 const ord = shop.rawMatOrder[rm.id] || { stock: 0, packs: 0 };
 const rawNeed = (rm.autoMode && needsMap[rm.autoMode] !== undefined) ? needsMap[rm.autoMode] : 0;
 const totalVol = Math.round((Number(ord.packs) || 0) * (Number(rm.packSize) || 1) * 10) / 10;
+const supBadge = (rm.supplierId === 'rm_sup_2') ? 'Fournisseur MP 2' : 'Fournisseur MP 1';
 html += '<tr class="hover:bg-amber-50/30">';
-html += '<td class="p-2.5 font-semibold text-slate-600">' + esc(rm.supplierName || 'Fournil') + '</td>';
+html += '<td class="p-2.5 font-semibold text-slate-600">' + esc(supBadge) + '</td>';
 html += '<td class="p-2.5 font-mono font-bold text-amber-900">' + esc(rm.refCode || '—') + '</td>';
 html += '<td class="p-2.5 font-bold text-stone-900">' + esc(rm.name) + '</td>';
 html += '<td class="p-2.5 text-center text-slate-600">' + (Number(rm.packSize) || 1) + ' ' + esc(rm.unit || 'u') + '</td>';
@@ -5299,6 +5480,39 @@ html += '</tbody></table></div></div>';
 const container = document.getElementById('tab-raw_materials');
 container.innerHTML = html;
 
+document.getElementById('rm-delivery-date-inp').onchange = function(e) {
+shop.rawMatDeliveryDate = e.target.value || addDaysISO(todayISO(), 2);
+shop.updatedAt = Date.now();
+pushCloudDelta('flour_order');
+renderTabRawMaterials();
+showToast('📅 Date de livraison souhaitée MP enregistrée');
+};
+document.getElementById('rm-sup1-email').onchange = function(e) {
+state.rawMaterialSuppliers[0].email = e.target.value.trim();
+pushCloudDelta('catalog');
+showToast('✉️ Mail Fournisseur MP 1 enregistré');
+};
+document.getElementById('rm-sup2-email').onchange = function(e) {
+state.rawMaterialSuppliers[1].email = e.target.value.trim();
+pushCloudDelta('catalog');
+showToast('✉️ Mail Fournisseur MP 2 enregistré');
+};
+document.getElementById('rm-shop-mail1').onchange = function(e) {
+shop.shopEmail = e.target.value.trim();
+shop.updatedAt = Date.now();
+pushCloudDelta('flour_order');
+};
+document.getElementById('rm-shop-mail2').onchange = function(e) {
+shop.shopEmail2 = e.target.value.trim();
+shop.updatedAt = Date.now();
+pushCloudDelta('flour_order');
+};
+container.querySelectorAll('[data-rm-pdf-sup]').forEach(function(btn) {
+btn.onclick = function() { printRawMaterialsPdf(btn.getAttribute('data-rm-pdf-sup'), true); };
+});
+container.querySelectorAll('[data-rm-mail-sup]').forEach(function(btn) {
+btn.onclick = function() { sendRawMaterialsEmail(btn.getAttribute('data-rm-mail-sup')); };
+});
 document.getElementById('rm-start-inp').onchange = function(e) {
 if (!e.target.value) return;
 session.rawMatStartDate = e.target.value;
@@ -5325,7 +5539,7 @@ totPacks += (Number(cur.packs) || 0);
 shop.updatedAt = Date.now();
 pushCloudDelta('flour_order');
 renderTabRawMaterials();
-showToast('📦 ' + totPacks + ' colis de matières premières calculés sur ' + rng.daysCount + ' jour(s)');
+showToast('📦 ' + totPacks + ' colis calculés sur ' + rng.daysCount + ' jour(s)');
 };
 container.querySelectorAll('[data-rm-stock]').forEach(function(inp) {
 inp.onchange = function() {
@@ -5358,39 +5572,22 @@ showToast('🗑️ Référence retirée');
 };
 });
 document.getElementById('rm-csv-btn').onclick = function() {
-let csv = '\uFEFFFournisseur;Réf;Matière Première;Colisage;Unité;Stock;Colis Commandés;Volume Total\n';
+let csv = '\uFEFFFournisseur;Réf;Matière Première;Colisage;Unité;Stock;Colis Commandés;Volume Total;Livraison Souhaitée\n';
 (state.rawMaterials || []).forEach(function(rm) {
 const ord = shop.rawMatOrder[rm.id] || { stock: 0, packs: 0 };
 const packs = Number(ord.packs) || 0;
 if (packs <= 0) return;
-csv += [rm.supplierName, rm.refCode, rm.name, rm.packSize, rm.unit, ord.stock || 0, packs, packs * (rm.packSize || 1)].map(safeCsvCell).join(';') + '\n';
+csv += [rm.supplierName, rm.refCode, rm.name, rm.packSize, rm.unit, ord.stock || 0, packs, packs * (rm.packSize || 1), desiredDate].map(safeCsvCell).join(';') + '\n';
 });
 downloadCSV('Chez_Jules_Matieres_Premieres_' + shopMeta.id + '_' + todayISO() + '.csv', csv);
 };
-document.getElementById('rm-print-btn').onclick = function() {
-const lines = (state.rawMaterials || []).filter(function(rm) {
-const ord = shop.rawMatOrder[rm.id];
-return ord && Number(ord.packs) > 0;
-});
-if (!lines.length) { showToast('Aucun colis (> 0) à imprimer', 'warn'); return; }
-let h = '<div style="font-family:Arial,sans-serif;color:#000;">';
-h += '<h2 style="margin:0 0 4px 0;font-size:15px;">BON DE COMMANDE MATIÈRES PREMIÈRES — CHEZ JULES (' + esc(shopMeta.name) + ')</h2>';
-h += '<p style="margin:0 0 8px 0;font-size:10.5px;">Période couverte : <strong>' + esc(formatFullFR(rng.startDate)) + ' → ' + esc(formatFullFR(rng.endDate)) + '</strong></p>';
-h += '<table class="p-table"><thead><tr><th>Fournisseur</th><th>Réf.</th><th>Désignation</th><th>Colisage</th><th>Qté Colis</th><th>Volume Total</th></tr></thead><tbody>';
-lines.forEach(function(rm) {
-const ord = shop.rawMatOrder[rm.id];
-h += '<tr><td>' + esc(rm.supplierName) + '</td><td><strong>' + esc(rm.refCode) + '</strong></td><td>' + esc(rm.name) + '</td><td>' + rm.packSize + ' ' + esc(rm.unit) + '</td><td><strong>' + ord.packs + '</strong></td><td><strong>' + (ord.packs * rm.packSize) + ' ' + esc(rm.unit) + '</strong></td></tr>';
-});
-h += '</tbody></table></div>';
-document.getElementById('print-sheet').innerHTML = h;
-openModal('Bon de Commande Matières Premières', h, true);
-};
+document.getElementById('rm-print-btn').onclick = function() { printRawMaterialsPdf(null, false); };
 const addRmBtn = document.getElementById('rm-add-item-btn');
 if (addRmBtn) {
 addRmBtn.onclick = function() {
 let m = '<div class="space-y-3 text-xs">';
 m += '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">';
-m += '<div><label class="block font-bold mb-1">Fournisseur / Famille</label><input id="nrm-sup" type="text" value="Fournil / Grossiste" class="w-full rounded-lg border p-2"></div>';
+m += '<div><label class="block font-bold mb-1">Fournisseur MP</label><select id="nrm-sup-id" class="w-full rounded-lg border p-2 font-bold"><option value="rm_sup_1">' + esc(sup1.name) + '</option><option value="rm_sup_2">' + esc(sup2.name) + '</option></select></div>';
 m += '<div><label class="block font-bold mb-1">Code Réf.</label><input id="nrm-ref" type="text" placeholder="MP-XXX-01" class="w-full rounded-lg border p-2 font-mono"></div>';
 m += '<div class="sm:col-span-2"><label class="block font-bold mb-1">Nom de la matière première</label><input id="nrm-name" type="text" placeholder="Ex: Pépites chocolat noir 5 kg" class="w-full rounded-lg border p-2 font-bold"></div>';
 m += '<div><label class="block font-bold mb-1">Taille du colis</label><input id="nrm-pack" type="number" step="0.1" min="0.1" value="5" class="w-full rounded-lg border p-2"></div>';
@@ -5400,13 +5597,16 @@ openModal('Nouvelle Matière Première', m, false);
 document.getElementById('nrm-save-btn').onclick = function() {
 const nm = (document.getElementById('nrm-name').value || '').trim();
 if (!nm) { showToast('Indiquez le nom de la matière première', 'warn'); return; }
+const chosenSupId = document.getElementById('nrm-sup-id').value || 'rm_sup_1';
+const chosenSup = (state.rawMaterialSuppliers || []).find(function(x){return x.id===chosenSupId;}) || sup1;
 state.rawMaterials.push({
 id: 'rm_' + Date.now(),
 refCode: (document.getElementById('nrm-ref').value || '').trim() || 'MP-' + Math.floor(100 + Math.random() * 900),
 name: nm,
 unit: (document.getElementById('nrm-unit').value || 'kg').trim(),
 packSize: Math.max(0.1, Number(document.getElementById('nrm-pack').value) || 1),
-supplierName: (document.getElementById('nrm-sup').value || 'Fournil').trim(),
+supplierId: chosenSupId,
+supplierName: chosenSup.name,
 autoMode: 'MANUAL',
 orderable: true
 });
