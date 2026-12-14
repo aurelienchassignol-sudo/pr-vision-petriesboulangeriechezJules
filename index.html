@@ -6914,8 +6914,7 @@ document.getElementById('print-sheet').innerHTML = htmlOut;
 openModal('Récapitulatif PDF Direction Engagements', htmlOut, true);
 };
 document.getElementById('eng-export-csv-btn').onclick = function() {
-let csv = '﻿Engagement;Début;Fin;Produit;Colisage;Engagement Ferme;' + SHOPS.map(function(s){return s.name;}).join(';') + ';Total Validé
-';
+let csv = '﻿Engagement;Début;Fin;Produit;Colisage;Engagement Ferme;' + SHOPS.map(function(s){return s.name;}).join(';') + ';Total Validé\n';
 const fEngs = allEngs.filter(function(e) {
 if (session.engRecapStart && e.endDate < session.engRecapStart) return false;
 if (session.engRecapEnd && e.startDate > session.engRecapEnd) return false;
@@ -6932,8 +6931,7 @@ const q = computeShopItemCommittedQty(r, it.id);
 totV += q;
 return String(q);
 });
-csv += [e.title, e.startDate, e.endDate, it.productName, it.packaging || '', Number(it.firmQty) || 0].concat(shopVals).concat([String(totV)]).map(safeCsvCell).join(';') + '
-';
+csv += [e.title, e.startDate, e.endDate, it.productName, it.packaging || '', Number(it.firmQty) || 0].concat(shopVals).concat([String(totV)]).map(safeCsvCell).join(';') + '\n';
 });
 });
 downloadCSV('Chez_Jules_Engagements_' + todayISO() + '.csv', csv);
