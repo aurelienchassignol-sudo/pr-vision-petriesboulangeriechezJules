@@ -3098,8 +3098,7 @@ html += '<div class="flex flex-wrap items-center gap-2">';
 html += '<span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-sky-50 text-sky-900 border border-sky-200">🎒 ' + esc(shopMeta.zone) + '</span>';
 html += '<button type="button" id="open-copy-days-btn" class="rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold px-3 py-2">📋 Copier un jour → plusieurs jours</button>';
 html += '<button type="button" id="toggle-julvis-panel-btn" class="rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-3 py-2">🤖 Conseils Julius IA</button>';
-html += '<button type="button" id="fcast-manage-prods-btn" class="rounded-xl bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold px-3 py-2">➕/🗑️ Produits & Liens</button>
-<button type="button" id="print-trat-pat-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-2">🖨️ Imprimer Prévisions Traiteur / Pâtisserie</button>';
+html += '<button type="button" id="fcast-manage-prods-btn" class="rounded-xl bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold px-3 py-2">➕/🗑️ Produits & Liens</button><button type="button" id="print-trat-pat-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-2">🖨️ Imprimer Prévisions Traiteur / Pâtisserie</button>';
 html += '</div></div>';
 html += '<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2.5">';
 const famColors = {
@@ -5370,7 +5369,7 @@ const supObj = (state.rawMaterialSuppliers || []).find(function(x) { return x.id
 const lines = getRawMatSupplierLines(supId);
 if (!lines.length) { showToast('Aucun colis (> 0) saisi pour ce fournisseur', 'warn'); return; }
 const supEmail = (supObj && supObj.email || '').trim();
-if (!supEmail || supEmail.indexOf('@') === -1) { showToast('Renseignez l'adresse e-mail de ce fournisseur MP', 'error'); return; }
+if (!supEmail || supEmail.indexOf('@') === -1) { showToast('Renseignez l\'adresse e-mail de ce fournisseur MP', 'error'); return; }
 const storeEmails = [shop.shopEmail || shopMeta.email || '', shop.shopEmail2 || ''].map(function(x){return String(x||'').trim();}).filter(function(x,i,a){return x && x.indexOf('@')!==-1 && a.indexOf(x)===i;});
 const desiredDate = shop.rawMatDeliveryDate || addDaysISO(todayISO(), 2);
 const rng = getRawMatPeriodRange();
