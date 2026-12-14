@@ -6514,13 +6514,13 @@ itemsHtml += '</div></div>';
 });
 
 let h = '<div class="space-y-4 text-xs">';
-h += '<datalist id="deng-prod-datalist">' + prodOptions + '</datalist>';
+h += '<datalist id="deng-prod-datalist">\' + prodOptions + \'</datalist>';
 h += '<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">';
-h += '<div><label class="block font-bold mb-1">Titre de l'engagement</label><input id="deng-title" type="text" value="' + esc(draft.title || '') + '" class="w-full rounded-lg border border-stone-300 p-2 font-bold"></div>';
-h += '<div><label class="block font-bold mb-1">Début de la période</label><input id="deng-start" type="date" value="' + esc(draft.startDate) + '" class="w-full rounded-lg border border-stone-300 p-2 font-bold"></div>';
-h += '<div><label class="block font-bold mb-1">Fin de la période</label><input id="deng-end" type="date" value="' + esc(draft.endDate) + '" class="w-full rounded-lg border border-stone-300 p-2 font-bold"></div>';
+h += '<div><label class="block font-bold mb-1">Titre de l\'engagement</label><input id="deng-title" type="text" value="\' + esc(draft.title || \'\') + \'" class="w-full rounded-lg border border-stone-300 p-2 font-bold"></div>';
+h += '<div><label class="block font-bold mb-1">Début de la période</label><input id="deng-start" type="date" value="\' + esc(draft.startDate) + \'" class="w-full rounded-lg border border-stone-300 p-2 font-bold"></div>';
+h += '<div><label class="block font-bold mb-1">Fin de la période</label><input id="deng-end" type="date" value="\' + esc(draft.endDate) + \'" class="w-full rounded-lg border border-stone-300 p-2 font-bold"></div>';
 h += '</div>';
-h += '<div class="space-y-2.5">' + itemsHtml + '</div>';
+h += '<div class="space-y-2.5">\' + itemsHtml + \'</div>';
 h += '<div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-stone-200">';
 h += '<button type="button" id="deng-add-item-btn" class="rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-900 font-bold px-3.5 py-2">+ Ajouter un produit</button>';
 h += '<button type="button" id="deng-save-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-5 py-2.5">💾 Enregistrer & Publier aux Boutiques</button>';
@@ -6604,17 +6604,17 @@ return true;
 });
 let h = '<div style="font-family:Arial,sans-serif;color:#000;">';
 h += '<h2 style="margin:0 0 4px 0;font-size:15px;">CHEZ JULES — RÉCAPITULATIF DES ENGAGEMENTS PRODUITS</h2>';
-h += '<p style="margin:0 0 8px 0;font-size:10.5px;">Période : <strong>' + esc(periodStart || 'Début') + ' → ' + esc(periodEnd || 'Fin') + '</strong>' + (productFilter && productFilter !== 'ALL' ? (' • Produit : <strong>' + esc(productFilter) + '</strong>') : '') + '</p>';
+h += '<p style="margin:0 0 8px 0;font-size:10.5px;">Période : <strong>\' + esc(periodStart || \'Début\') + \' → \' + esc(periodEnd || \'Fin\') + \'</strong>\' + (productFilter && productFilter !== \'ALL\' ? (\' • Produit : <strong>\' + esc(productFilter) + \'</strong>\') : \'\') + \'</p>';
 if (!list.length) {
 h += '<p style="font-size:11px;">Aucun engagement sélectionné sur ces critères.</p>';
 }
 list.forEach(function(eng) {
 h += '<div style="border:1.5px solid #000;border-radius:4px;padding:6px;margin-bottom:10px;">';
-h += '<div style="font-weight:800;font-size:12px;margin-bottom:4px;">🤝 ' + esc(eng.title) + ' (' + esc(eng.startDate) + ' → ' + esc(eng.endDate) + ')</div>';
+h += '<div style="font-weight:800;font-size:12px;margin-bottom:4px;">🤝 \' + esc(eng.title) + \' (\' + esc(eng.startDate) + \' → \' + esc(eng.endDate) + \')</div>';
 h += '<table class="p-table"><thead><tr><th>Produit</th><th>Colisage</th><th>Eng. Ferme</th>';
 SHOPS.forEach(function(s) {
 const rec = getShopEngagementRecord(s.id, eng.id);
-h += '<th style="text-align:center;">' + esc(s.name.split(' ')[0]) + '<br><span style="font-size:8px;">' + (rec.validated ? '✓ Validé' : 'Non validé') + '</span></th>';
+h += '<th style="text-align:center;">\' + esc(s.name.split(\' \')[0]) + \'<br><span style="font-size:8px;">\' + (rec.validated ? \'✓ Validé\' : \'Non validé\') + \'</span></th>';
 });
 h += '<th style="text-align:center;background:#E2E8F0;">Total Validé</th></tr></thead><tbody>';
 (eng.items || []).forEach(function(it) {
@@ -6631,7 +6631,7 @@ rowValidSum += q;
 cells += '<td style="text-align:center;font-weight:800;">' + q + '</td>';
 }
 });
-h += '<tr><td><strong>' + esc(it.productName) + '</strong></td><td>' + esc(it.packaging || '') + '</td><td style="text-align:center;font-weight:700;">' + (Number(it.firmQty) || 0) + '</td>' + cells + '<td style="text-align:center;font-weight:800;background:#F8FAFC;">' + rowValidSum + '</td></tr>';
+h += '<tr><td><strong>\' + esc(it.productName) + \'</strong></td><td>\' + esc(it.packaging || \'\') + \'</td><td style="text-align:center;font-weight:700;">\' + (Number(it.firmQty) || 0) + \'</td>\' + cells + \'<td style="text-align:center;font-weight:800;background:#F8FAFC;">\' + rowValidSum + \'</td></tr>';
 });
 h += '</tbody></table></div>';
 });
@@ -6663,7 +6663,7 @@ let html = '';
 // Bandeau supérieur : titre + actions Direction & Impression PDF multi-engagements
 html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">';
 html += '<div><h2 class="font-extrabold text-base text-stone-900">🤝 Engagements Produits, Colisages & Dates de Livraison</h2>';
-html += '<p class="text-xs text-slate-500">Visible par tous. Chaque saisie en cours est conservée en mémoire (Cloud) ; la Direction n'accède aux engagements d'une boutique qu'après validation de celle-ci.</p></div>';
+html += '<p class="text-xs text-slate-500">Visible par tous. Chaque saisie en cours est conservée en mémoire (Cloud) ; la Direction n\'accède aux engagements d\'une boutique qu\'après validation de celle-ci.</p></div>';
 html += '<div class="flex flex-wrap items-center gap-2">';
 if (isAdmin) {
 html += '<button type="button" id="eng-create-btn" class="rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-extrabold px-3.5 py-2 shadow-sm">➕ Nouvel Engagement (Période, Produits, Colisage & Dates)</button>';
@@ -6814,7 +6814,7 @@ html += '<tr><td class="p-2 font-semibold text-slate-700">' + esc(e.title) + '</
 });
 });
 if (!hasAnyRow) {
-html += '<tr><td colspan="' + (5 + SHOPS.length) + '" class="p-4 text-center text-slate-400">Aucune ligne d'engagement correspondant aux filtres.</td></tr>';
+html += '<tr><td colspan="\' + (5 + SHOPS.length) + \'" class="p-4 text-center text-slate-400">Aucune ligne d\'engagement correspondant aux filtres.</td></tr>';
 }
 html += '</tbody></table></div></div>';
 }
