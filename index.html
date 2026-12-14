@@ -243,17 +243,17 @@ table{border-collapse:collapse}ul{list-style:none;padding:0;margin:0}h1,h2,h3,p{
 </div>
 </div>
 <nav class="bg-stone-800 border-t border-stone-700/80">
-<div class="max-w-[1440px] mx-auto px-3 sm:px-6 flex overflow-x-auto gap-1 py-1.5 text-xs font-semibold">
-<button type="button" data-tab="forecast" class="tab-btn rounded-lg px-3 py-1.5 bg-amber-600 text-white whitespace-nowrap">1. Prévisions (Lun → Dim)</button>
-<button type="button" data-tab="petries" class="tab-btn rounded-lg px-3 py-1.5 text-stone-300 hover:bg-stone-700 whitespace-nowrap">2. Pétries & Levain</button>
-<button type="button" data-tab="flour" class="tab-btn rounded-lg px-3 py-1.5 text-stone-300 hover:bg-stone-700 whitespace-nowrap">3. Commandes Farines</button>
-<button type="button" data-tab="ft" class="tab-btn rounded-lg px-3 py-1.5 text-stone-300 hover:bg-stone-700 whitespace-nowrap">4. 39 Fiches Techniques</button>
-<button type="button" data-tab="commitments" class="tab-btn rounded-lg px-3 py-1.5 text-stone-300 hover:bg-stone-700 whitespace-nowrap">🤝 Engagements</button>
-<button type="button" data-tab="vph" class="tab-btn rounded-lg px-3 py-1.5 text-stone-300 hover:bg-stone-700 whitespace-nowrap">5. VPH, SOS & MAD</button>
-<button type="button" data-tab="network" id="nav-tab-network" class="tab-btn hidden rounded-lg px-3 py-1.5 text-stone-300 hover:bg-stone-700 whitespace-nowrap flex items-center gap-1.5">
-<span>6. Supervision, Alertes CA, Sauvegardes & MAJ Site</span>
+<div id="main-tabs-bar" class="max-w-[1440px] mx-auto px-3 sm:px-6 flex overflow-x-auto gap-1.5 py-1.5 text-xs font-extrabold">
+<button type="button" data-maintab="production" class="main-tab-btn rounded-lg px-3.5 py-1.5 bg-amber-600 text-white whitespace-nowrap">🥖 Production</button>
+<button type="button" data-maintab="commerce_engagements" class="main-tab-btn rounded-lg px-3.5 py-1.5 text-stone-300 hover:bg-stone-700 whitespace-nowrap">📊 Commerce & Engagements</button>
+<button type="button" data-maintab="vph_rh" class="main-tab-btn rounded-lg px-3.5 py-1.5 text-stone-300 hover:bg-stone-700 whitespace-nowrap">⏱️ VPH, MAD & Renforts</button>
+<button type="button" data-maintab="network" id="nav-tab-network" class="main-tab-btn hidden rounded-lg px-3.5 py-1.5 text-stone-300 hover:bg-stone-700 whitespace-nowrap flex items-center gap-1.5">
+<span>🔐 Admin & Supervision</span>
 <span id="admin-alert-pill" class="hidden px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">0</span>
 </button>
+</div>
+<div id="sub-tabs-bar" class="bg-stone-900/95 border-t border-stone-700/70">
+<div id="sub-tabs-inner" class="max-w-[1440px] mx-auto px-3 sm:px-6 flex overflow-x-auto gap-1.5 py-1.5 text-xs font-bold"></div>
 </div>
 </nav>
 </header>
@@ -261,9 +261,14 @@ table{border-collapse:collapse}ul{list-style:none;padding:0;margin:0}h1,h2,h3,p{
 <section id="tab-forecast" class="tab-panel space-y-4"></section>
 <section id="tab-petries" class="tab-panel hidden space-y-4"></section>
 <section id="tab-flour" class="tab-panel hidden space-y-4"></section>
+<section id="tab-raw_materials" class="tab-panel hidden space-y-4"></section>
 <section id="tab-ft" class="tab-panel hidden space-y-4"></section>
+<section id="tab-commerce" class="tab-panel hidden space-y-4"></section>
 <section id="tab-commitments" class="tab-panel hidden space-y-4"></section>
-<section id="tab-vph" class="tab-panel hidden space-y-4"></section>
+<section id="tab-vph_calc" class="tab-panel hidden space-y-4"></section>
+<section id="tab-mad_list" class="tab-panel hidden space-y-4"></section>
+<section id="tab-sos_list" class="tab-panel hidden space-y-4"></section>
+<section id="tab-rh_validation" class="tab-panel hidden space-y-4"></section>
 <section id="tab-network" class="tab-panel hidden space-y-5"></section>
 </main>
 <footer class="bg-white border-t border-stone-200 py-2.5 px-4 text-xs text-slate-600">
@@ -1248,6 +1253,7 @@ let session = {
 loggedIn: false,
 role: null,
 activeShopId: 'beynost',
+mainTab: 'production',
 tab: 'forecast',
 weekMondayISO: getMondayISO(todayISO()),
 selectedPetrieDate: todayISO(),
@@ -1262,8 +1268,11 @@ flourStartDate: getMondayISO(todayISO()),
 flourEndDate: addDaysISO(getMondayISO(todayISO()), 6),
 flourCoverDays: 7,
 flourUseWeekSum: true,
+rawMatStartDate: getMondayISO(todayISO()),
+rawMatEndDate: addDaysISO(getMondayISO(todayISO()), 6),
 customAccessId: null,
-allowedTabs: null
+allowedTabs: null,
+allowedSubTabs: null
 };
 let bc = null;
 let lastCloudPush = 0;
@@ -1378,14 +1387,123 @@ return filtered.length ? filtered : SHOPS.slice(0, 1);
 }
 return SHOPS.filter(function(s) { return s.id === session.role; });
 }
-function canAccessTab(tabId) {
-if (tabId === 'commitments') return true;
-if (session.role === 'direction') return true;
-if (tabId === 'network') return false;
-if (session.role === 'custom' && Array.isArray(session.allowedTabs) && session.allowedTabs.length) {
-return session.allowedTabs.indexOf(tabId) !== -1;
+const NAV_STRUCTURE = [
+{
+id: 'production',
+label: '🥖 Production',
+subTabs: [
+{ id: 'forecast', label: '1. Prévisions (Lun → Dim)' },
+{ id: 'petries', label: '2. Pétries & Levains' },
+{ id: 'flour', label: '3. Commandes Farines' },
+{ id: 'raw_materials', label: '4. Commandes Matières Premières' },
+{ id: 'ft', label: '5. 39 Fiches Techniques' }
+]
+},
+{
+id: 'commerce_engagements',
+label: '📊 Commerce & Engagements',
+subTabs: [
+{ id: 'commerce', label: 'Commerce & Objectifs CA' },
+{ id: 'commitments', label: '🤝 Engagements' }
+]
+},
+{
+id: 'vph_rh',
+label: '⏱️ VPH, MAD & Renforts',
+subTabs: [
+{ id: 'vph_calc', label: 'Calcul & Suivi VPH' },
+{ id: 'mad_list', label: '🤝 Mises à Disposition (MAD)' },
+{ id: 'sos_list', label: '🆘 Demandes de Renfort (SOS)' },
+{ id: 'rh_validation', label: '🔐 Validation MAD / Renfort', adminOnly: true }
+]
+},
+{
+id: 'network',
+label: '🔐 Admin & Supervision',
+adminOnly: true,
+subTabs: [
+{ id: 'network', label: 'Supervision, Droits Profils, Alertes & MAJ Site', adminOnly: true }
+]
 }
-return true;
+];
+
+const DEFAULT_SHOP_ALLOWED_MAIN = ['production', 'commerce_engagements', 'vph_rh'];
+const DEFAULT_SHOP_ALLOWED_SUB = ['forecast', 'petries', 'flour', 'raw_materials', 'ft', 'commerce', 'commitments', 'vph_calc', 'mad_list', 'sos_list'];
+
+function getMainTabForSubTab(subId) {
+for (let i = 0; i < NAV_STRUCTURE.length; i++) {
+const mt = NAV_STRUCTURE[i];
+if (mt.subTabs.some(function(st) { return st.id === subId; })) return mt.id;
+}
+return 'production';
+}
+
+function getProfilePermissionsForSession() {
+if (session.role === 'direction') {
+return {
+isAdmin: true,
+mainTabs: ['production', 'commerce_engagements', 'vph_rh', 'network'],
+subTabs: ['forecast', 'petries', 'flour', 'raw_materials', 'ft', 'commerce', 'commitments', 'vph_calc', 'mad_list', 'sos_list', 'rh_validation', 'network']
+};
+}
+if (session.role === 'custom' && session.customAccessId) {
+const acc = (state.customAccesses || []).find(function(a) { return a.id === session.customAccessId && a.active !== false; });
+if (acc) {
+const mTabs = (Array.isArray(acc.tabs) && acc.tabs.length) ? acc.tabs.filter(function(t) { return t !== 'network'; }) : DEFAULT_SHOP_ALLOWED_MAIN.slice();
+const sTabs = (Array.isArray(acc.subTabs) && acc.subTabs.length)
+? acc.subTabs.filter(function(st) { return st !== 'network' && st !== 'rh_validation'; })
+: DEFAULT_SHOP_ALLOWED_SUB.filter(function(st) { return mTabs.indexOf(getMainTabForSubTab(st)) !== -1; });
+return { isAdmin: false, mainTabs: mTabs, subTabs: sTabs };
+}
+}
+const sd = state.shops && state.shops[session.role];
+if (sd && (Array.isArray(sd.allowedMainTabs) || Array.isArray(sd.allowedSubTabs))) {
+const mTabs = Array.isArray(sd.allowedMainTabs) ? sd.allowedMainTabs.filter(function(t) { return t !== 'network'; }) : DEFAULT_SHOP_ALLOWED_MAIN.slice();
+const sTabs = Array.isArray(sd.allowedSubTabs) ? sd.allowedSubTabs.filter(function(st) { return st !== 'network' && st !== 'rh_validation'; }) : DEFAULT_SHOP_ALLOWED_SUB.slice();
+return { isAdmin: false, mainTabs: mTabs, subTabs: sTabs };
+}
+return {
+isAdmin: false,
+mainTabs: DEFAULT_SHOP_ALLOWED_MAIN.slice(),
+subTabs: DEFAULT_SHOP_ALLOWED_SUB.slice()
+};
+}
+
+function canAccessMainTab(mainTabId) {
+const perms = getProfilePermissionsForSession();
+if (perms.isAdmin) return true;
+if (mainTabId === 'network') return false;
+if (perms.mainTabs.indexOf(mainTabId) === -1) return false;
+const mt = NAV_STRUCTURE.find(function(m) { return m.id === mainTabId; });
+if (!mt) return false;
+return mt.subTabs.some(function(st) { return !st.adminOnly && perms.subTabs.indexOf(st.id) !== -1; });
+}
+
+function canAccessTab(subTabId) {
+const perms = getProfilePermissionsForSession();
+if (perms.isAdmin) return true;
+if (subTabId === 'network' || subTabId === 'rh_validation') return false;
+const parentMain = getMainTabForSubTab(subTabId);
+if (perms.mainTabs.indexOf(parentMain) === -1) return false;
+return perms.subTabs.indexOf(subTabId) !== -1;
+}
+
+function getFirstAllowedSubTab(preferredMainId) {
+const perms = getProfilePermissionsForSession();
+if (preferredMainId && canAccessMainTab(preferredMainId)) {
+const mt = NAV_STRUCTURE.find(function(m) { return m.id === preferredMainId; });
+if (mt) {
+const found = mt.subTabs.find(function(st) { return canAccessTab(st.id); });
+if (found) return found.id;
+}
+}
+for (let i = 0; i < NAV_STRUCTURE.length; i++) {
+const mt = NAV_STRUCTURE[i];
+if (!canAccessMainTab(mt.id)) continue;
+const found = mt.subTabs.find(function(st) { return canAccessTab(st.id); });
+if (found) return found.id;
+}
+return 'forecast';
 }
 function isReadOnlyCustomSession() {
 if (session.role === 'custom' && session.customAccessId) {
@@ -1895,7 +2013,10 @@ marginPct: rawShop.marginPct,
 days: daysObj,
 validated: valObj,
 weather: wObj,
-flourOrder: rawShop.flourOrder
+flourOrder: rawShop.flourOrder,
+rawMatOrder: rawShop.rawMatOrder,
+allowedMainTabs: rawShop.allowedMainTabs,
+allowedSubTabs: rawShop.allowedSubTabs
 };
 }
 
@@ -2014,6 +2135,9 @@ if (d.hoursProd !== undefined) targetShop.hoursProd = d.hoursProd;
 if (d.hoursSale !== undefined) targetShop.hoursSale = d.hoursSale;
 if (d.marginPct !== undefined) targetShop.marginPct = d.marginPct;
 if (d.flourOrder && typeof d.flourOrder === 'object') targetShop.flourOrder = d.flourOrder;
+if (d.rawMatOrder && typeof d.rawMatOrder === 'object') targetShop.rawMatOrder = d.rawMatOrder;
+if (Array.isArray(d.allowedMainTabs)) targetShop.allowedMainTabs = d.allowedMainTabs;
+if (Array.isArray(d.allowedSubTabs)) targetShop.allowedSubTabs = d.allowedSubTabs;
 if (d.days && typeof d.days === 'object') {
 if (!targetShop.dailyForecasts) targetShop.dailyForecasts = {};
 Object.keys(d.days).forEach(function(dIso) {
@@ -2741,11 +2865,13 @@ return;
 window.sessionStorage.setItem(SESSION_PERSIST_KEY, JSON.stringify({
 role: session.role,
 activeShopId: session.activeShopId,
+mainTab: session.mainTab,
 tab: session.tab,
 weekMondayISO: session.weekMondayISO,
 selectedPetrieDate: session.selectedPetrieDate,
 customAccessId: session.customAccessId || null,
 allowedTabs: session.allowedTabs || null,
+allowedSubTabs: session.allowedSubTabs || null,
 ts: Date.now()
 }));
 } catch (ignore) {}
@@ -2760,9 +2886,11 @@ if (p.role === 'custom' && p.customAccessId) {
 const acc = (state.customAccesses || []).find(function(a) { return a.id === p.customAccessId && a.active !== false; });
 if (!acc) return false;
 session.customAccessId = acc.id;
-session.allowedTabs = p.allowedTabs || acc.tabs || ['forecast', 'petries', 'flour', 'ft', 'vph'];
+session.allowedTabs = p.allowedTabs || acc.tabs || DEFAULT_SHOP_ALLOWED_MAIN.slice();
+session.allowedSubTabs = p.allowedSubTabs || acc.subTabs || DEFAULT_SHOP_ALLOWED_SUB.slice();
 }
 if (p.activeShopId) session.activeShopId = p.activeShopId;
+if (p.mainTab) session.mainTab = p.mainTab;
 if (p.tab) session.tab = p.tab;
 if (p.weekMondayISO) session.weekMondayISO = p.weekMondayISO;
 if (p.selectedPetrieDate) session.selectedPetrieDate = p.selectedPetrieDate;
@@ -2780,6 +2908,8 @@ session.role = profile;
 if (!session.weekMondayISO) session.weekMondayISO = getMondayISO(todayISO());
 if (!session.flourStartDate) session.flourStartDate = session.weekMondayISO;
 if (!session.flourEndDate) session.flourEndDate = addDaysISO(session.flourStartDate, 6);
+if (!session.rawMatStartDate) session.rawMatStartDate = session.weekMondayISO;
+if (!session.rawMatEndDate) session.rawMatEndDate = addDaysISO(session.rawMatStartDate, 6);
 if (!session.selectedPetrieDate) session.selectedPetrieDate = todayISO();
 document.getElementById('login-screen').classList.add('hidden');
 document.getElementById('app-shell').classList.remove('hidden');
@@ -2789,6 +2919,7 @@ const netTab = document.getElementById('nav-tab-network');
 if (profile === 'direction') {
 session.customAccessId = null;
 session.allowedTabs = null;
+session.allowedSubTabs = null;
 session.activeShopId = session.activeShopId || 'beynost';
 badge.textContent = 'Direction Réseau (Accès Total)';
 adminSelect.classList.remove('hidden');
@@ -2799,7 +2930,8 @@ netTab.classList.remove('hidden');
 } else if (profile === 'custom') {
 const acc = customAcc || (state.customAccesses || []).find(function(a) { return a.id === session.customAccessId; });
 session.customAccessId = acc ? acc.id : null;
-session.allowedTabs = (acc && Array.isArray(acc.tabs) && acc.tabs.length) ? acc.tabs.filter(function(t) { return t !== 'network'; }) : ['forecast', 'petries', 'flour', 'ft', 'vph'];
+session.allowedTabs = (acc && Array.isArray(acc.tabs) && acc.tabs.length) ? acc.tabs.filter(function(t) { return t !== 'network'; }) : DEFAULT_SHOP_ALLOWED_MAIN.slice();
+session.allowedSubTabs = (acc && Array.isArray(acc.subTabs) && acc.subTabs.length) ? acc.subTabs.filter(function(st) { return st !== 'network' && st !== 'rh_validation'; }) : DEFAULT_SHOP_ALLOWED_SUB.slice();
 const allowedShops = getAccessibleShopsForSession();
 if (!allowedShops.some(function(s) { return s.id === session.activeShopId; })) {
 session.activeShopId = allowedShops[0].id;
@@ -2814,35 +2946,23 @@ return '<option value="' + s.id + '"' + (s.id === session.activeShopId ? ' selec
 adminSelect.classList.add('hidden');
 }
 netTab.classList.add('hidden');
-if (session.allowedTabs.indexOf(session.tab) === -1) session.tab = session.allowedTabs[0] || 'forecast';
 } else {
 session.customAccessId = null;
 session.allowedTabs = null;
+session.allowedSubTabs = null;
 session.activeShopId = profile;
 const shopObj = SHOPS.find(function(s) { return s.id === profile; });
 badge.textContent = 'Boutique ' + (shopObj ? shopObj.name : profile);
 adminSelect.classList.add('hidden');
 netTab.classList.add('hidden');
-if (session.tab === 'network') session.tab = 'forecast';
 }
-document.querySelectorAll('.tab-btn').forEach(function(b) {
-const bTab = b.getAttribute('data-tab');
-if (bTab === 'network') return;
-if (bTab === 'commitments') {
-b.classList.remove('hidden');
-} else if (session.role === 'custom' && Array.isArray(session.allowedTabs)) {
-if (session.allowedTabs.indexOf(bTab) === -1) b.classList.add('hidden');
-else b.classList.remove('hidden');
-} else {
-b.classList.remove('hidden');
-}
-});
+const targetSub = canAccessTab(session.tab) ? session.tab : getFirstAllowedSubTab(session.mainTab);
 fetchWeatherForShop(session.activeShopId);
 updateAdminAlertBadge();
 updateBackupFooterLabel();
 persistActiveSession();
 pushCloudDelta('lock');
-switchTab(session.tab);
+switchTab(targetSub);
 }
 function getActiveSessionLockKey() {
 if (!session.loggedIn || !session.role) return null;
@@ -5027,7 +5147,347 @@ mountFtModal();
 };
 });
 }
-function renderTabVPH() {
+
+const DEFAULT_RAW_MATERIALS = [
+{ id: 'rm_levure', refCode: 'MP-LEV-10', name: 'Levure fraîche boulangerie (carton 10 kg)', unit: 'kg', packSize: 10, supplierName: 'Fournil / Grossiste Frais', autoMode: 'YEAST', orderable: true },
+{ id: 'rm_sel', refCode: 'MP-SEL-25', name: 'Sel fin de mer / Guérande (sac 25 kg)', unit: 'kg', packSize: 25, supplierName: 'Fournil / Grossiste Sec', autoMode: 'SALT', orderable: true },
+{ id: 'rm_beurre_tour', refCode: 'MP-BTR-10', name: 'Beurre de tourage AOP 84% MG (plaque 10 kg)', unit: 'kg', packSize: 10, supplierName: 'Crèmerie / Beurrier', autoMode: 'BUTTER_VIENN', orderable: true },
+{ id: 'rm_beurre_fin', refCode: 'MP-BFN-10', name: 'Beurre fin doux (brioche & pâtisserie, 10 kg)', unit: 'kg', packSize: 10, supplierName: 'Crèmerie / Beurrier', autoMode: 'BUTTER_DOUGH', orderable: true },
+{ id: 'rm_oeufs', refCode: 'MP-OEU-360', name: 'Œufs frais plein air (carton 360 œufs ≈ 21,6 kg)', unit: 'kg', packSize: 21.6, supplierName: 'Crèmerie / Ovoproduits', autoMode: 'EGGS', orderable: true },
+{ id: 'rm_lait', refCode: 'MP-LAI-12', name: 'Lait entier UHT (pack 12 L)', unit: 'L', packSize: 12, supplierName: 'Crèmerie / Laiterie', autoMode: 'MILK', orderable: true },
+{ id: 'rm_huile_olive', refCode: 'MP-HOL-5', name: 'Huile d\'olive vierge extra (bidon 5 L)', unit: 'L', packSize: 5, supplierName: 'Épicerie / Traiteur', autoMode: 'OLIVE_OIL', orderable: true },
+{ id: 'rm_choco_bat', refCode: 'MP-CHB-5', name: 'Bâtons chocolat noir 44% (boîte 5 kg)', unit: 'kg', packSize: 5, supplierName: 'Chocolatier / Grossiste', autoMode: 'CHOCO_BATON', orderable: true },
+{ id: 'rm_noix', refCode: 'MP-NOI-5', name: 'Cerneaux de noix (carton 5 kg)', unit: 'kg', packSize: 5, supplierName: 'Fruits secs & Graines', autoMode: 'INCORPO_NOIX', orderable: true },
+{ id: 'rm_figues', refCode: 'MP-FIG-5', name: 'Figues séchées (carton 5 kg)', unit: 'kg', packSize: 5, supplierName: 'Fruits secs & Graines', autoMode: 'INCORPO_FIGUE', orderable: true },
+{ id: 'rm_olives', refCode: 'MP-OLI-5', name: 'Olives vertes/noires dénoyautées (seau 5 kg)', unit: 'kg', packSize: 5, supplierName: 'Épicerie / Traiteur', autoMode: 'INCORPO_OLIVE', orderable: true },
+{ id: 'rm_sucre', refCode: 'MP-SUC-25', name: 'Sucre semoule cristal (sac 25 kg)', unit: 'kg', packSize: 25, supplierName: 'Épicerie / Grossiste', autoMode: 'SUGAR', orderable: true },
+{ id: 'rm_sacs_pain', refCode: 'EMB-SAC-1000', name: 'Sacs à pain & baguettes Chez Jules (colis 1000)', unit: 'colis', packSize: 1, supplierName: 'Emballages & Consommables', autoMode: 'MANUAL', orderable: true }
+];
+
+function ensureRawMaterialsState() {
+if (!Array.isArray(state.rawMaterials) || !state.rawMaterials.length) {
+state.rawMaterials = JSON.parse(JSON.stringify(DEFAULT_RAW_MATERIALS));
+}
+SHOPS.forEach(function(s) {
+if (state.shops[s.id] && (!state.shops[s.id].rawMatOrder || typeof state.shops[s.id].rawMatOrder !== 'object')) {
+state.shops[s.id].rawMatOrder = {};
+}
+});
+}
+
+function getRawMatPeriodRange() {
+let dStart = session.rawMatStartDate || session.weekMondayISO || getMondayISO(todayISO());
+let dEnd = session.rawMatEndDate || addDaysISO(dStart, 6);
+if (dEnd < dStart) dEnd = dStart;
+const dates = [];
+let cur = dStart, guard = 0;
+while (cur <= dEnd && guard < 62) {
+dates.push(cur);
+cur = addDaysISO(cur, 1);
+guard++;
+}
+return { startDate: dStart, endDate: dEnd, dates: dates, daysCount: dates.length || 1 };
+}
+
+function computeRawMaterialsNeedForPeriod(shopData, startDate, endDate) {
+const rng = getRawMatPeriodRange();
+const dates = (startDate && endDate) ? (function() {
+const arr = []; let c = startDate, g = 0;
+while (c <= endDate && g < 62) { arr.push(c); c = addDaysISO(c, 1); g++; }
+return arr;
+})() : rng.dates;
+
+const totals = {
+YEAST: 0, SALT: 0, BUTTER_DOUGH: 0, BUTTER_VIENN: 0, EGGS: 0, MILK: 0,
+OLIVE_OIL: 0, CHOCO_BATON: 0, INCORPO_NOIX: 0, INCORPO_FIGUE: 0, INCORPO_OLIVE: 0, SUGAR: 0
+};
+
+dates.forEach(function(dIso) {
+const c = computeDateProduction(shopData, dIso);
+(c.petries || []).forEach(function(pet) {
+(pet.ings || []).forEach(function(ing) {
+const nm = String(ing.name || '').toLowerCase();
+const kg = (Number(ing.grams) || 0) / 1000;
+if (nm.indexOf('levure') !== -1) totals.YEAST += kg;
+else if (nm.indexOf('sel') !== -1) totals.SALT += kg;
+else if (nm.indexOf('beurre') !== -1) totals.BUTTER_DOUGH += kg;
+else if (nm.indexOf('œuf') !== -1 || nm.indexOf('oeuf') !== -1) totals.EGGS += kg;
+else if (nm.indexOf('lait') !== -1) totals.MILK += kg;
+else if (nm.indexOf('huile') !== -1 && nm.indexOf('olive') !== -1) totals.OLIVE_OIL += kg;
+else if (nm.indexOf('sucre') !== -1) totals.SUGAR += kg;
+});
+Object.keys(pet.incorpos || {}).forEach(function(incName) {
+const low = incName.toLowerCase();
+const kg = (Number(pet.incorpos[incName]) || 0) / 1000;
+if (low.indexOf('noix') !== -1) totals.INCORPO_NOIX += kg;
+else if (low.indexOf('figue') !== -1) totals.INCORPO_FIGUE += kg;
+else if (low.indexOf('olive') !== -1) totals.INCORPO_OLIVE += kg;
+});
+});
+const mapDay = ensureDayForecastExists(shopData, dIso);
+const qCrois = Number(mapDay['croissant']) || 0;
+const qPchoc = Number(mapDay['pain_choc']) || 0;
+const qRais = Number(mapDay['pain_raisin_suisse']) || 0;
+const qChaus = Number(mapDay['chausson_pommes']) || 0;
+totals.BUTTER_VIENN += ((qCrois + qPchoc + qRais + qChaus) * 24) / 1000;
+totals.CHOCO_BATON += (qPchoc * 10) / 1000;
+});
+return totals;
+}
+
+function renderTabRawMaterials() {
+ensureRawMaterialsState();
+const shop = state.shops[session.activeShopId];
+const shopMeta = SHOPS.find(function(s) { return s.id === session.activeShopId; }) || SHOPS[0];
+const rng = getRawMatPeriodRange();
+const needsMap = computeRawMaterialsNeedForPeriod(shop, rng.startDate, rng.endDate);
+const isAdmin = session.role === 'direction';
+
+let html = '';
+html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">';
+html += '<div><h2 class="font-extrabold text-base text-stone-900">📦 Commandes Matières Premières (Fournil, Crèmerie, Fruits Secs & Emballages)</h2>';
+html += '<p class="text-xs text-slate-500">Estimez vos besoins en levure, beurre, œufs, lait, fruits secs et consommables à partir de vos prévisions du <strong>' + esc(formatShortFR(rng.startDate)) + '</strong> au <strong>' + esc(formatShortFR(rng.endDate)) + '</strong>.</p></div>';
+html += '<div class="flex flex-wrap items-center gap-2">';
+html += '<div class="flex flex-wrap items-center gap-1.5 bg-amber-50 border border-amber-300 rounded-xl px-2.5 py-1.5 text-xs">';
+html += '<label class="font-bold text-amber-950">Du :</label><input id="rm-start-inp" type="date" value="' + rng.startDate + '" class="rounded-lg border border-amber-300 bg-white px-2 py-1 text-xs font-bold">';
+html += '<label class="font-bold text-amber-950">Au :</label><input id="rm-end-inp" type="date" value="' + rng.endDate + '" class="rounded-lg border border-amber-300 bg-white px-2 py-1 text-xs font-bold">';
+html += '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 font-extrabold text-[11px]">' + rng.daysCount + ' j</span>';
+html += '</div>';
+html += '<button type="button" id="rm-autofill-btn" class="rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold px-3 py-2">⚡ Calculer Besoins (' + rng.daysCount + 'j)</button>';
+html += '<button type="button" id="rm-print-btn" class="rounded-xl bg-stone-800 hover:bg-stone-700 text-white text-xs font-bold px-3 py-2">📄 Bon PDF A4</button>';
+html += '<button type="button" id="rm-csv-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-2">📊 Export Excel (.CSV)</button>';
+if (isAdmin) {
+html += '<button type="button" id="rm-add-item-btn" class="rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-3 py-2">+ Ajouter Référence</button>';
+}
+html += '</div></div>';
+
+html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">';
+html += '<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="bg-stone-100 text-slate-700 border-b border-stone-200"><tr>';
+html += '<th class="p-2.5 text-left">Famille / Fournisseur</th>';
+html += '<th class="p-2.5 text-left">Réf.</th>';
+html += '<th class="p-2.5 text-left">Matière Première / Consommable</th>';
+html += '<th class="p-2.5 text-center">Conditionnement</th>';
+html += '<th class="p-2.5 text-center">Besoin Est. (' + rng.daysCount + 'j)</th>';
+html += '<th class="p-2.5 text-center">Stock Actuel</th>';
+html += '<th class="p-2.5 text-center">Colis à Commander</th>';
+html += '<th class="p-2.5 text-right">Volume Total</th>';
+if (isAdmin) html += '<th class="p-2.5 text-center w-12">Suppr.</th>';
+html += '</tr></thead><tbody class="divide-y divide-stone-100">';
+
+(state.rawMaterials || []).forEach(function(rm) {
+const ord = shop.rawMatOrder[rm.id] || { stock: 0, packs: 0 };
+const rawNeed = (rm.autoMode && needsMap[rm.autoMode] !== undefined) ? needsMap[rm.autoMode] : 0;
+const totalVol = Math.round((Number(ord.packs) || 0) * (Number(rm.packSize) || 1) * 10) / 10;
+html += '<tr class="hover:bg-amber-50/30">';
+html += '<td class="p-2.5 font-semibold text-slate-600">' + esc(rm.supplierName || 'Fournil') + '</td>';
+html += '<td class="p-2.5 font-mono font-bold text-amber-900">' + esc(rm.refCode || '—') + '</td>';
+html += '<td class="p-2.5 font-bold text-stone-900">' + esc(rm.name) + '</td>';
+html += '<td class="p-2.5 text-center text-slate-600">' + (Number(rm.packSize) || 1) + ' ' + esc(rm.unit || 'u') + '</td>';
+html += '<td class="p-2.5 text-center font-semibold text-slate-700">' + (rm.autoMode === 'MANUAL' ? 'Manuel' : (rawNeed.toFixed(1) + ' ' + esc(rm.unit || 'kg'))) + '</td>';
+html += '<td class="p-2.5 text-center"><input type="number" step="0.5" min="0" data-rm-stock="' + esc(rm.id) + '" value="' + (Number(ord.stock) || 0) + '" class="w-16 rounded-lg border border-stone-300 px-1.5 py-1 text-center"></td>';
+html += '<td class="p-2.5 text-center"><input type="number" min="0" data-rm-packs="' + esc(rm.id) + '" value="' + (Number(ord.packs) || 0) + '" class="w-16 rounded-lg border border-amber-400 bg-amber-50 px-1.5 py-1 text-center font-extrabold text-stone-900"></td>';
+html += '<td class="p-2.5 text-right font-extrabold ' + (totalVol > 0 ? 'text-emerald-700' : 'text-slate-400') + '">' + totalVol + ' ' + esc(rm.unit || 'u') + '</td>';
+if (isAdmin) {
+html += '<td class="p-2.5 text-center"><button type="button" data-rm-del="' + esc(rm.id) + '" class="text-rose-600 font-bold">✕</button></td>';
+}
+html += '</tr>';
+});
+html += '</tbody></table></div></div>';
+
+const container = document.getElementById('tab-raw_materials');
+container.innerHTML = html;
+
+document.getElementById('rm-start-inp').onchange = function(e) {
+if (!e.target.value) return;
+session.rawMatStartDate = e.target.value;
+if (!session.rawMatEndDate || session.rawMatEndDate < session.rawMatStartDate) session.rawMatEndDate = session.rawMatStartDate;
+renderTabRawMaterials();
+};
+document.getElementById('rm-end-inp').onchange = function(e) {
+if (!e.target.value) return;
+session.rawMatEndDate = e.target.value;
+if (!session.rawMatStartDate || session.rawMatEndDate < session.rawMatStartDate) session.rawMatStartDate = session.rawMatEndDate;
+renderTabRawMaterials();
+};
+document.getElementById('rm-autofill-btn').onclick = function() {
+let totPacks = 0;
+(state.rawMaterials || []).forEach(function(rm) {
+const cur = shop.rawMatOrder[rm.id] || { stock: 0, packs: 0 };
+if (rm.autoMode && needsMap[rm.autoMode] !== undefined) {
+const net = Math.max(0, needsMap[rm.autoMode] - (Number(cur.stock) || 0));
+cur.packs = net > 0 ? Math.ceil(net / (Number(rm.packSize) || 1)) : 0;
+}
+shop.rawMatOrder[rm.id] = cur;
+totPacks += (Number(cur.packs) || 0);
+});
+shop.updatedAt = Date.now();
+pushCloudDelta('flour_order');
+renderTabRawMaterials();
+showToast('📦 ' + totPacks + ' colis de matières premières calculés sur ' + rng.daysCount + ' jour(s)');
+};
+container.querySelectorAll('[data-rm-stock]').forEach(function(inp) {
+inp.onchange = function() {
+const id = inp.getAttribute('data-rm-stock');
+const cur = shop.rawMatOrder[id] || { stock: 0, packs: 0 };
+cur.stock = Math.max(0, Number(inp.value) || 0);
+shop.rawMatOrder[id] = cur;
+shop.updatedAt = Date.now();
+pushCloudDelta('flour_order');
+};
+});
+container.querySelectorAll('[data-rm-packs]').forEach(function(inp) {
+inp.onchange = function() {
+const id = inp.getAttribute('data-rm-packs');
+const cur = shop.rawMatOrder[id] || { stock: 0, packs: 0 };
+cur.packs = Math.max(0, Number(inp.value) || 0);
+shop.rawMatOrder[id] = cur;
+shop.updatedAt = Date.now();
+pushCloudDelta('flour_order');
+renderTabRawMaterials();
+};
+});
+container.querySelectorAll('[data-rm-del]').forEach(function(btn) {
+btn.onclick = function() {
+const id = btn.getAttribute('data-rm-del');
+state.rawMaterials = (state.rawMaterials || []).filter(function(x) { return x.id !== id; });
+pushCloudDelta('catalog');
+renderTabRawMaterials();
+showToast('🗑️ Référence retirée');
+};
+});
+document.getElementById('rm-csv-btn').onclick = function() {
+let csv = '\uFEFFFournisseur;Réf;Matière Première;Colisage;Unité;Stock;Colis Commandés;Volume Total\n';
+(state.rawMaterials || []).forEach(function(rm) {
+const ord = shop.rawMatOrder[rm.id] || { stock: 0, packs: 0 };
+const packs = Number(ord.packs) || 0;
+if (packs <= 0) return;
+csv += [rm.supplierName, rm.refCode, rm.name, rm.packSize, rm.unit, ord.stock || 0, packs, packs * (rm.packSize || 1)].map(safeCsvCell).join(';') + '\n';
+});
+downloadCSV('Chez_Jules_Matieres_Premieres_' + shopMeta.id + '_' + todayISO() + '.csv', csv);
+};
+document.getElementById('rm-print-btn').onclick = function() {
+const lines = (state.rawMaterials || []).filter(function(rm) {
+const ord = shop.rawMatOrder[rm.id];
+return ord && Number(ord.packs) > 0;
+});
+if (!lines.length) { showToast('Aucun colis (> 0) à imprimer', 'warn'); return; }
+let h = '<div style="font-family:Arial,sans-serif;color:#000;">';
+h += '<h2 style="margin:0 0 4px 0;font-size:15px;">BON DE COMMANDE MATIÈRES PREMIÈRES — CHEZ JULES (' + esc(shopMeta.name) + ')</h2>';
+h += '<p style="margin:0 0 8px 0;font-size:10.5px;">Période couverte : <strong>' + esc(formatFullFR(rng.startDate)) + ' → ' + esc(formatFullFR(rng.endDate)) + '</strong></p>';
+h += '<table class="p-table"><thead><tr><th>Fournisseur</th><th>Réf.</th><th>Désignation</th><th>Colisage</th><th>Qté Colis</th><th>Volume Total</th></tr></thead><tbody>';
+lines.forEach(function(rm) {
+const ord = shop.rawMatOrder[rm.id];
+h += '<tr><td>' + esc(rm.supplierName) + '</td><td><strong>' + esc(rm.refCode) + '</strong></td><td>' + esc(rm.name) + '</td><td>' + rm.packSize + ' ' + esc(rm.unit) + '</td><td><strong>' + ord.packs + '</strong></td><td><strong>' + (ord.packs * rm.packSize) + ' ' + esc(rm.unit) + '</strong></td></tr>';
+});
+h += '</tbody></table></div>';
+document.getElementById('print-sheet').innerHTML = h;
+openModal('Bon de Commande Matières Premières', h, true);
+};
+const addRmBtn = document.getElementById('rm-add-item-btn');
+if (addRmBtn) {
+addRmBtn.onclick = function() {
+let m = '<div class="space-y-3 text-xs">';
+m += '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">';
+m += '<div><label class="block font-bold mb-1">Fournisseur / Famille</label><input id="nrm-sup" type="text" value="Fournil / Grossiste" class="w-full rounded-lg border p-2"></div>';
+m += '<div><label class="block font-bold mb-1">Code Réf.</label><input id="nrm-ref" type="text" placeholder="MP-XXX-01" class="w-full rounded-lg border p-2 font-mono"></div>';
+m += '<div class="sm:col-span-2"><label class="block font-bold mb-1">Nom de la matière première</label><input id="nrm-name" type="text" placeholder="Ex: Pépites chocolat noir 5 kg" class="w-full rounded-lg border p-2 font-bold"></div>';
+m += '<div><label class="block font-bold mb-1">Taille du colis</label><input id="nrm-pack" type="number" step="0.1" min="0.1" value="5" class="w-full rounded-lg border p-2"></div>';
+m += '<div><label class="block font-bold mb-1">Unité (kg, L, colis...)</label><input id="nrm-unit" type="text" value="kg" class="w-full rounded-lg border p-2"></div>';
+m += '</div><button type="button" id="nrm-save-btn" class="rounded-xl bg-amber-700 text-white font-bold px-4 py-2">Ajouter au catalogue</button></div>';
+openModal('Nouvelle Matière Première', m, false);
+document.getElementById('nrm-save-btn').onclick = function() {
+const nm = (document.getElementById('nrm-name').value || '').trim();
+if (!nm) { showToast('Indiquez le nom de la matière première', 'warn'); return; }
+state.rawMaterials.push({
+id: 'rm_' + Date.now(),
+refCode: (document.getElementById('nrm-ref').value || '').trim() || 'MP-' + Math.floor(100 + Math.random() * 900),
+name: nm,
+unit: (document.getElementById('nrm-unit').value || 'kg').trim(),
+packSize: Math.max(0.1, Number(document.getElementById('nrm-pack').value) || 1),
+supplierName: (document.getElementById('nrm-sup').value || 'Fournil').trim(),
+autoMode: 'MANUAL',
+orderable: true
+});
+pushCloudDelta('catalog');
+closeModal();
+renderTabRawMaterials();
+showToast('✅ Matière première ajoutée');
+};
+};
+}
+}
+
+function renderTabCommerce() {
+const shopId = session.activeShopId;
+const shop = state.shops[shopId];
+const shopMeta = SHOPS.find(function(s) { return s.id === shopId; }) || SHOPS[0];
+const weekDates = getWeekDatesFromMonday(session.weekMondayISO);
+const dayCalcs = weekDates.map(function(dIso) { return computeDateProduction(shop, dIso); });
+
+let weekCA = 0, weekObj = 0;
+const famTotals = { 'Pain': 0, 'Brioche': 0, 'Viennoiserie': 0, 'Traiteur': 0, 'Pâtisserie': 0 };
+dayCalcs.forEach(function(c) {
+weekCA += c.estimatedCA;
+weekObj += c.targetCA;
+CA_FAMILIES.forEach(function(f) { famTotals[f] += (c.caByFamily[f] || 0); });
+});
+const diffEur = weekCA - weekObj;
+const diffPct = weekObj > 0 ? Math.round((diffEur / weekObj) * 1000) / 10 : 0;
+
+let html = '';
+html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">';
+html += '<div><h2 class="font-extrabold text-base text-stone-900">📊 Pilotage Commerce & Chiffre d\'Affaires — ' + esc(shopMeta.name) + '</h2>';
+html += '<p class="text-xs text-slate-500">Semaine du Lundi ' + formatShortFR(weekDates[0]) + ' au Dimanche ' + formatShortFR(weekDates[6]) + ' • Répartition par famille et comparaison aux objectifs.</p></div>';
+html += '<div class="flex flex-wrap items-center gap-2">';
+html += '<button type="button" id="com-prev-wk" class="rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold px-3 py-2">◀ Sem. préc.</button>';
+html += '<button type="button" id="com-next-wk" class="rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold px-3 py-2">Sem. suiv. ▶</button>';
+html += '<button type="button" id="com-go-forecast" class="rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold px-3 py-2">✏️ Ajuster les ventes prévisionnelles</button>';
+html += '<button type="button" id="com-go-commitments" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-2">🤝 Aller aux Engagements →</button>';
+html += '</div></div>';
+
+html += '<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">';
+html += '<div class="bg-white rounded-2xl border border-stone-200 p-4"><div class="text-xs text-slate-500 font-semibold">CA Prévisionnel Semaine</div><div class="text-2xl font-extrabold text-stone-900 mt-1">' + weekCA.toLocaleString('fr-FR') + ' €</div><div class="text-[11px] text-slate-500 mt-0.5">Moyenne : ' + Math.round(weekCA / 7).toLocaleString('fr-FR') + ' € / jour</div></div>';
+html += '<div class="bg-white rounded-2xl border border-stone-200 p-4"><div class="text-xs text-slate-500 font-semibold">Objectif Commercial Semaine</div><div class="text-2xl font-extrabold text-amber-900 mt-1">' + weekObj.toLocaleString('fr-FR') + ' €</div><div class="text-[11px] text-slate-500 mt-0.5">Base cible jour : ' + (shop.caTarget || shopMeta.caTarget).toLocaleString('fr-FR') + ' €</div></div>';
+html += '<div class="rounded-2xl border-2 p-4 ' + (diffEur >= 0 ? 'bg-emerald-50 border-emerald-400 text-emerald-950' : 'bg-amber-50 border-amber-400 text-amber-950') + '"><div class="text-xs font-extrabold uppercase">Écart vs Objectif</div><div class="text-2xl font-extrabold mt-1">' + (diffEur >= 0 ? '+' : '') + diffEur.toLocaleString('fr-FR') + ' € (' + (diffPct >= 0 ? '+' : '') + diffPct + '%)</div><div class="text-[11px] font-semibold mt-0.5">' + (diffEur >= 0 ? '✅ Objectif commercial atteint' : '⚠️ En dessous de l\'objectif hebdomadaire') + '</div></div>';
+html += '</div>';
+
+html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">';
+html += '<div class="px-4 py-3 bg-stone-100 border-b border-stone-200 font-extrabold text-xs text-stone-900">Détail Journalier & Mix Produits (Lundi → Dimanche)</div>';
+html += '<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="bg-stone-50 text-slate-600 border-b border-stone-200"><tr>';
+html += '<th class="p-2.5 text-left">Jour</th>';
+CA_FAMILIES.forEach(function(f) { html += '<th class="p-2.5 text-right">' + esc(f) + '</th>'; });
+html += '<th class="p-2.5 text-right font-extrabold">CA Prévu</th><th class="p-2.5 text-right">Objectif</th><th class="p-2.5 text-center">Écart</th>';
+html += '</tr></thead><tbody class="divide-y divide-stone-100">';
+weekDates.forEach(function(dIso, idx) {
+const c = dayCalcs[idx];
+html += '<tr class="hover:bg-amber-50/30"><td class="p-2.5 font-bold text-stone-900">' + WEEK_LABELS[idx] + ' ' + formatShortFR(dIso) + '</td>';
+CA_FAMILIES.forEach(function(f) {
+html += '<td class="p-2.5 text-right text-slate-700">' + Math.round(c.caByFamily[f] || 0).toLocaleString('fr-FR') + ' €</td>';
+});
+html += '<td class="p-2.5 text-right font-extrabold text-stone-900">' + c.estimatedCA.toLocaleString('fr-FR') + ' €</td>';
+html += '<td class="p-2.5 text-right text-slate-500">' + c.targetCA.toLocaleString('fr-FR') + ' €</td>';
+html += '<td class="p-2.5 text-center"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ' + (c.caStatus === 'OK' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800') + '">' + (c.diffPct >= 0 ? '+' : '') + c.diffPct + '%</span></td>';
+html += '</tr>';
+});
+html += '<tr class="bg-stone-900 text-white font-extrabold"><td class="p-2.5 text-amber-300">TOTAL SEMAINE</td>';
+CA_FAMILIES.forEach(function(f) {
+html += '<td class="p-2.5 text-right">' + Math.round(famTotals[f] || 0).toLocaleString('fr-FR') + ' €</td>';
+});
+html += '<td class="p-2.5 text-right text-amber-300">' + weekCA.toLocaleString('fr-FR') + ' €</td>';
+html += '<td class="p-2.5 text-right">' + weekObj.toLocaleString('fr-FR') + ' €</td>';
+html += '<td class="p-2.5 text-center">' + (diffPct >= 0 ? '+' : '') + diffPct + '%</td>';
+html += '</tr></tbody></table></div></div>';
+
+const container = document.getElementById('tab-commerce');
+container.innerHTML = html;
+
+document.getElementById('com-prev-wk').onclick = function() { session.weekMondayISO = addDaysISO(session.weekMondayISO, -7); renderTabCommerce(); };
+document.getElementById('com-next-wk').onclick = function() { session.weekMondayISO = addDaysISO(session.weekMondayISO, 7); renderTabCommerce(); };
+document.getElementById('com-go-forecast').onclick = function() { switchTab('forecast'); };
+document.getElementById('com-go-commitments').onclick = function() { switchTab('commitments'); };
+}
+
+function renderTabVPHCalc() {
 const shop = state.shops[session.activeShopId];
 const shopMeta = SHOPS.find(function(s) { return s.id === session.activeShopId; }) || SHOPS[0];
 const calc = computeDateProduction(shop, session.selectedPetrieDate || todayISO());
@@ -5045,6 +5505,7 @@ const diffProd = Math.round((vphProdNum - objProd) * 10) / 10;
 const diffSale = Math.round((vphSaleNum - objSale) * 10) / 10;
 const diffCommon = Math.round((vphCommonNum - objCommon) * 10) / 10;
 const isAdmin = session.role === 'direction';
+
 let html = '<div class="grid grid-cols-1 md:grid-cols-4 gap-3">';
 html += '<div class="bg-white rounded-2xl border border-stone-200 p-4 flex flex-col justify-between">';
 html += '<div><div class="text-xs text-slate-500 font-semibold">1. CA Prévisionnel Référence</div><div class="text-2xl font-extrabold text-stone-900 mt-1">' + ca.toLocaleString('fr-FR') + ' €</div></div>';
@@ -5066,6 +5527,7 @@ html += '<div class="text-2xl font-extrabold ' + (vphCommonNum >= objCommon ? 't
 html += '<div class="text-[11px] font-semibold text-stone-300 mt-2">🎯 Objectif VPH Commune : <strong class="text-white">' + objCommon + ' €/h</strong> (max ' + (ca / objCommon).toFixed(1) + 'h)</div>';
 html += '</div>';
 html += '</div>';
+
 html += '<div class="bg-white rounded-2xl border border-stone-200 p-4 flex flex-wrap items-center justify-between gap-3">';
 html += '<div class="flex flex-wrap items-center gap-3 text-xs">';
 html += '<div class="flex items-center gap-1.5 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5"><label class="font-bold text-amber-950">Heures Prod / j :</label><input id="inp-h-prod" type="number" step="0.5" min="0.5" value="' + hProd + '" class="w-16 rounded-lg border border-amber-300 bg-white px-2 py-1 text-center font-extrabold"></div>';
@@ -5080,166 +5542,26 @@ html += '</div>';
 }
 html += '</div>';
 html += '<div class="flex flex-wrap gap-2">';
-html += '<button type="button" id="exp-rh-csv-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-2">📊 Export Excel RH / MAD (.CSV)</button>';
+if (canAccessTab('mad_list')) html += '<button type="button" id="vph-go-mad" class="rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold px-3 py-2">🤝 Mises à Disposition (MAD)</button>';
+if (canAccessTab('sos_list')) html += '<button type="button" id="vph-go-sos" class="rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold px-3 py-2">🆘 Demandes de Renfort</button>';
 html += '<button type="button" id="exp-vph-csv-btn" class="rounded-xl bg-stone-800 hover:bg-stone-700 text-white text-xs font-bold px-3 py-2">📈 Export Synthèse VPH 9 Boutiques (.CSV)</button>';
 html += '</div></div>';
-html += '<div class="grid grid-cols-1 lg:grid-cols-12 gap-5">';
-const staffPool = Array.isArray(state.madStaffList) ? state.madStaffList : [];
-html += '<div class="lg:col-span-5 bg-white rounded-2xl border border-stone-200 p-4 space-y-3">';
-html += '<div class="flex flex-wrap items-center justify-between gap-1.5"><h3 class="font-bold text-sm text-stone-900">Publier en direct une demande SOS ou une MAD</h3>';
-html += '<div class="flex flex-wrap gap-1 text-[10.5px] font-bold"><span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-950">🥖 Boulange : ' + vphProdNum.toFixed(1) + ' / Obj. ' + objProd + ' €/h</span><span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-950">🛍️ Vente : ' + vphSaleNum.toFixed(1) + ' / Obj. ' + objSale + ' €/h</span></div></div>';
-html += '<div class="grid grid-cols-2 gap-2.5 text-xs">';
-html += '<div><label class="block font-semibold mb-1">Type</label><select id="sos-type" class="w-full rounded-lg border border-stone-300 p-2 font-bold"><option value="SOS">🆘 SOS Besoin Renfort</option><option value="MAD">🤝 MAD Prêt Collaborateur</option></select></div>';
-html += '<div><label class="block font-semibold mb-1">Poste</label><select id="sos-role" class="w-full rounded-lg border border-stone-300 p-2"><option>Boulanger</option><option>Pâtissier / Traiteur</option><option>Vendeur(se)</option><option>Responsable</option></select></div>';
-if (staffPool.length) {
-html += '<div class="col-span-2"><label class="block font-semibold mb-1">Collaborateur enregistré (optionnel — remplit automatiquement)</label><select id="sos-staff-pick" class="w-full rounded-lg border border-amber-300 bg-amber-50/50 p-2 font-semibold"><option value="">— Saisie libre ou choisir dans le vivier MAD —</option>';
-staffPool.forEach(function(st) {
-html += '<option value="' + esc(st.id) + '">' + esc(st.lastName + ' ' + st.firstName + ' • ' + st.role + ' (' + st.contract + ' ' + st.contractHours + ' — ' + st.transport + ')') + '</option>';
-});
-html += '</select></div>';
-}
-html += '<div class="col-span-2"><label class="block font-semibold mb-1">Nom & Prénom (si MAD)</label><input id="sos-person" type="text" placeholder="ex: Dupont Lucas" class="w-full rounded-lg border border-stone-300 p-2"></div>';
-html += '<div><label class="block font-semibold mb-1">Période : Du (Date début)</label><input id="sos-date" type="date" value="' + todayISO() + '" class="w-full rounded-lg border border-stone-300 p-2 font-semibold"></div>';
-html += '<div><label class="block font-semibold mb-1">Au (Date fin incluse)</label><input id="sos-date-end" type="date" value="' + todayISO() + '" class="w-full rounded-lg border border-stone-300 p-2 font-semibold"></div>';
-html += '<div><label class="block font-semibold mb-1">Heure début</label><input id="sos-start" type="time" value="05:00" class="w-full rounded-lg border border-stone-300 p-2"></div>';
-html += '<div><label class="block font-semibold mb-1">Heure fin</label><input id="sos-end" type="time" value="12:00" class="w-full rounded-lg border border-stone-300 p-2"></div>';
-html += '</div>';
-html += '<input id="sos-note" type="text" placeholder="Précision (ex: remplacement matin, transport, qualité...)" class="w-full rounded-lg border border-stone-300 p-2 text-xs">';
-html += '<button type="button" id="publish-sos-btn" class="w-full rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-bold text-xs py-2.5">📡 Diffuser instantanément aux 9 boutiques & Direction</button>';
-html += '</div>';
-html += '<div class="lg:col-span-7 bg-white rounded-2xl border border-stone-200 p-4 space-y-3">';
-html += '<div class="flex items-center justify-between"><h3 class="font-bold text-sm text-stone-900">Flux Temps Réel SOS Renforts & Mises à Disposition (MAD)</h3><span class="text-xs text-emerald-700 font-semibold">Synchro Multi-PC</span></div>';
-html += '<div class="space-y-2.5 max-h-[380px] overflow-y-auto">';
-if (!state.sosList.length) html += '<div class="text-xs text-slate-400 py-6 text-center">Aucune annonce SOS ou MAD en cours.</div>';
-state.sosList.forEach(function(item) {
-const sObj = SHOPS.find(function(s) { return s.id === item.shopId; });
-const sdItem = state.shops[item.shopId] || shop;
-const sName = sObj ? sObj.name : item.shopId;
-const isSOS = item.type === 'SOS';
-const reqDate = item.date || todayISO();
-const reqCalc = computeDateProduction(sdItem, reqDate);
-const reqCA = reqCalc.estimatedCA || sdItem.caTarget || 3500;
-const reqHp = Math.max(0.5, Number(sdItem.hoursProd) || 22);
-const reqHs = Math.max(0.5, Number(sdItem.hoursSale) || 24);
-const reqVp = reqCA / reqHp;
-const reqVs = reqCA / reqHs;
-const reqObjP = Number(sdItem.vphProdTarget) || (sObj && sObj.vphProdTarget) || 175;
-const reqObjS = Number(sdItem.vphSaleTarget) || (sObj && sObj.vphSaleTarget) || 165;
-const roleLow = String(item.role || '').toLowerCase();
-const isSaleRole = roleLow.indexOf('vend') !== -1 || roleLow.indexOf('resp') !== -1;
-const vphBadgeHtml = isSaleRole
-? ('<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-extrabold ' + (reqVp >= reqObjS ? 'bg-emerald-100 text-emerald-900' : 'bg-sky-100 text-sky-950') + '">🛍️ VPH Vente en cours : <strong>' + reqVs.toFixed(1) + ' €/h</strong> <span class="opacity-75">/ Obj. ' + reqObjS + ' €/h</span></span>')
-: ('<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-extrabold ' + (reqVp >= reqObjP ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-950') + '">🥖 VPH Boulange en cours : <strong>' + reqVp.toFixed(1) + ' €/h</strong> <span class="opacity-75">/ Obj. ' + reqObjP + ' €/h</span></span>');
-html += '<div class="p-3 rounded-xl border ' + (item.status === 'VALIDATED' ? 'bg-emerald-50 border-emerald-200' : (isSOS ? 'bg-rose-50/60 border-rose-200' : 'bg-sky-50/60 border-sky-200')) + ' flex flex-wrap items-center justify-between gap-2 text-xs">';
-html += '<div class="space-y-1"><div class="flex flex-wrap items-center gap-1.5 font-bold ' + (isSOS ? 'text-rose-800' : 'text-sky-900') + '"><span>' + (isSOS ? '🆘 SOS RENFORT' : '🤝 MAD DISPONIBLE') + ' — ' + esc(sName) + ' • ' + esc(item.role) + (item.person ? ' (' + esc(item.person) + ')' : '') + '</span>' + vphBadgeHtml + '</div>';
-const periodLabel = (item.dateEnd && item.dateEnd !== item.date) ? ('Du ' + formatShortFR(item.date) + ' au ' + formatShortFR(item.dateEnd) + ' (' + (item.daysCount || 1) + 'j)') : ('Le ' + esc(item.date));
-html += '<div class="text-slate-600">📅 <strong>' + periodLabel + '</strong> de ' + esc(item.start) + ' à ' + esc(item.end) + ' (' + item.hours + 'h/j' + (item.totalHours && item.daysCount > 1 ? ' • Total ' + item.totalHours + 'h' : '') + ') — ' + esc(item.note || '') + '</div></div>';
-html += '<div class="flex items-center gap-1.5">';
-if (item.status === 'VALIDATED') {
-html += '<span class="px-2.5 py-1 rounded-full bg-emerald-700 text-white font-bold text-[11px]">✓ Transfert Validé</span>';
-} else if (isAdmin) {
-html += '<button type="button" data-val-sos="' + item.id + '" class="rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-2.5 py-1.5">Valider Transfert RH</button>';
-}
-if (isAdmin || item.shopId === session.activeShopId) {
-html += '<button type="button" data-del-sos="' + item.id + '" class="rounded-lg bg-stone-200 hover:bg-stone-300 text-stone-700 px-2 py-1.5">✕</button>';
-}
-html += '</div></div>';
-});
-html += '</div></div></div>';
-const container = document.getElementById('tab-vph');
+
+const container = document.getElementById('tab-vph_calc');
 container.innerHTML = html;
-document.getElementById('inp-h-prod').onchange = function(e) { shop.hoursProd = Math.max(0.5, Number(e.target.value) || 22); shop.updatedAt = Date.now(); pushCloudDelta('vph'); renderTabVPH(); };
-document.getElementById('inp-h-sale').onchange = function(e) { shop.hoursSale = Math.max(0.5, Number(e.target.value) || 24); shop.updatedAt = Date.now(); pushCloudDelta('vph'); renderTabVPH(); };
+
+document.getElementById('inp-h-prod').onchange = function(e) { shop.hoursProd = Math.max(0.5, Number(e.target.value) || 22); shop.updatedAt = Date.now(); pushCloudDelta('vph'); renderTabVPHCalc(); };
+document.getElementById('inp-h-sale').onchange = function(e) { shop.hoursSale = Math.max(0.5, Number(e.target.value) || 24); shop.updatedAt = Date.now(); pushCloudDelta('vph'); renderTabVPHCalc(); };
 const elObjP = document.getElementById('inp-obj-vph-prod');
-if (elObjP) elObjP.onchange = function(e) { shop.vphProdTarget = Math.max(1, Number(e.target.value) || 175); shop.updatedAt = Date.now(); pushCloudDelta('admin'); renderTabVPH(); showToast('🎯 Objectif VPH Prod mis à jour (' + shop.vphProdTarget + ' €/h)'); };
+if (elObjP) elObjP.onchange = function(e) { shop.vphProdTarget = Math.max(1, Number(e.target.value) || 175); shop.updatedAt = Date.now(); pushCloudDelta('admin'); renderTabVPHCalc(); showToast('🎯 Objectif VPH Prod mis à jour'); };
 const elObjS = document.getElementById('inp-obj-vph-sale');
-if (elObjS) elObjS.onchange = function(e) { shop.vphSaleTarget = Math.max(1, Number(e.target.value) || 165); shop.updatedAt = Date.now(); pushCloudDelta('admin'); renderTabVPH(); showToast('🎯 Objectif VPH Vente mis à jour (' + shop.vphSaleTarget + ' €/h)'); };
+if (elObjS) elObjS.onchange = function(e) { shop.vphSaleTarget = Math.max(1, Number(e.target.value) || 165); shop.updatedAt = Date.now(); pushCloudDelta('admin'); renderTabVPHCalc(); showToast('🎯 Objectif VPH Vente mis à jour'); };
 const elObjC = document.getElementById('inp-obj-vph-common');
-if (elObjC) elObjC.onchange = function(e) { shop.vphTarget = Math.max(1, Number(e.target.value) || 85); shop.updatedAt = Date.now(); pushCloudDelta('admin'); renderTabVPH(); showToast('🎯 Objectif VPH Commune mis à jour (' + shop.vphTarget + ' €/h)'); };
-const pickStaffEl = document.getElementById('sos-staff-pick');
-if (pickStaffEl) {
-pickStaffEl.onchange = function() {
-const stObj = (state.madStaffList || []).find(function(x) { return x.id === pickStaffEl.value; });
-if (!stObj) return;
-document.getElementById('sos-type').value = 'MAD';
-document.getElementById('sos-person').value = (stObj.lastName + ' ' + stObj.firstName).trim();
-const roleSel = document.getElementById('sos-role');
-for (let i = 0; i < roleSel.options.length; i++) {
-if (stObj.role && roleSel.options[i].value.toLowerCase().indexOf(stObj.role.toLowerCase().slice(0, 5)) !== -1) {
-roleSel.selectedIndex = i;
-break;
-}
-}
-document.getElementById('sos-note').value = stObj.contract + ' ' + stObj.contractHours + ' • Dépl. : ' + stObj.transport + (stObj.quality ? ' • Qualité : ' + stObj.quality : '');
-};
-}
-document.getElementById('publish-sos-btn').onclick = function() {
-const st = document.getElementById('sos-start').value || '05:00';
-const en = document.getElementById('sos-end').value || '12:00';
-const sp = st.split(':'), ep = en.split(':');
-const hrs = Math.max(1, Math.round(((Number(ep[0]) * 60 + Number(ep[1])) - (Number(sp[0]) * 60 + Number(sp[1]))) / 60 * 10) / 10);
-const dStart = document.getElementById('sos-date').value || todayISO();
-let dEnd = document.getElementById('sos-date-end').value || dStart;
-if (dEnd < dStart) dEnd = dStart;
-const daysCount = Math.max(1, Math.round((parseISODate(dEnd) - parseISODate(dStart)) / 86400000) + 1);
-const totalHrs = Math.round(hrs * daysCount * 10) / 10;
-state.sosList.unshift({
-id: 'ev_' + Date.now(),
-type: document.getElementById('sos-type').value,
-shopId: session.activeShopId,
-person: document.getElementById('sos-person').value.trim(),
-role: document.getElementById('sos-role').value,
-date: dStart,
-dateEnd: dEnd,
-daysCount: daysCount,
-start: st,
-end: en,
-hours: hrs,
-totalHours: totalHrs,
-note: document.getElementById('sos-note').value.trim(),
-status: 'OPEN',
-createdAt: Date.now()
-});
-state.lastSosTs = Date.now();
-pushCloudDelta('sos');
-renderTabVPH();
-showToast('📡 Annonce diffusée en direct sur le réseau');
-};
-container.querySelectorAll('[data-del-sos]').forEach(function(btn) {
-btn.onclick = function() {
-state.sosList = state.sosList.filter(function(x) { return x.id !== btn.getAttribute('data-del-sos'); });
-state.lastSosTs = Date.now();
-pushCloudDelta('sos');
-renderTabVPH();
-};
-});
-container.querySelectorAll('[data-val-sos]').forEach(function(btn) {
-btn.onclick = function() {
-const item = state.sosList.find(function(x) { return x.id === btn.getAttribute('data-val-sos'); });
-if (!item) return;
-const partner = state.sosList.find(function(x) { return x.status === 'OPEN' && x.type !== item.type && x.shopId !== item.shopId; });
-const fromShop = item.type === 'MAD' ? item.shopId : (partner ? partner.shopId : 'zola');
-const toShop = item.type === 'SOS' ? item.shopId : (partner ? partner.shopId : 'vitton');
-item.status = 'VALIDATED';
-if (partner) partner.status = 'VALIDATED';
-const effHours = Number(item.totalHours) || Number(item.hours) || 7;
-const isSale = item.role.toLowerCase().indexOf('vend') !== -1;
-const key = isSale ? 'hoursSale' : 'hoursProd';
-if (state.shops[fromShop]) state.shops[fromShop][key] = Math.max(1, (Number(state.shops[fromShop][key]) || 20) - effHours);
-if (state.shops[toShop]) state.shops[toShop][key] = (Number(state.shops[toShop][key]) || 20) + effHours;
-const periodStr = (item.dateEnd && item.dateEnd !== item.date) ? (item.date + ' -> ' + item.dateEnd) : item.date;
-state.rhLedger.unshift({ date: periodStr, fromShop: fromShop, toShop: toShop, person: item.person || (partner && partner.person) || 'Collaborateur', role: item.role, hours: effHours });
-state.lastSosTs = Date.now();
-pushCloudDelta('sos');
-renderTabVPH();
-showToast('✅ Transfert RH validé');
-};
-});
-document.getElementById('exp-rh-csv-btn').onclick = function() {
-let csv = '\uFEFFDate;Boutique Prêteuse (MAD);Boutique Receveuse (SOS);Collaborateur;Poste;Heures\n';
-state.rhLedger.forEach(function(r) { csv += [r.date, r.fromShop, r.toShop, r.person, r.role, String(r.hours).replace('.', ',')].map(safeCsvCell).join(';') + '\n'; });
-downloadCSV('Chez_Jules_RH_MAD_' + todayISO() + '.csv', csv);
-};
+if (elObjC) elObjC.onchange = function(e) { shop.vphTarget = Math.max(1, Number(e.target.value) || 85); shop.updatedAt = Date.now(); pushCloudDelta('admin'); renderTabVPHCalc(); showToast('🎯 Objectif VPH Commune mis à jour'); };
+const goMad = document.getElementById('vph-go-mad');
+if (goMad) goMad.onclick = function() { switchTab('mad_list'); };
+const goSos = document.getElementById('vph-go-sos');
+if (goSos) goSos.onclick = function() { switchTab('sos_list'); };
 document.getElementById('exp-vph-csv-btn').onclick = function() {
 let csv = '\uFEFFBoutique;Objectif CA (€);CA Prévisionnel (€);Heures Prod;VPH Prod (€/h);Obj. VPH Prod (€/h);Heures Vente;VPH Vente (€/h);Obj. VPH Vente (€/h);Heures Communes;VPH Commune (€/h);Obj. VPH Commune (€/h)\n';
 SHOPS.forEach(function(s) {
@@ -5252,6 +5574,325 @@ const vc = (c / (hp + hs)).toFixed(1).replace('.', ',');
 csv += [s.name, sd.caTarget, c, hp, vp, sd.vphProdTarget || s.vphProdTarget || 175, hs, vs, sd.vphSaleTarget || s.vphSaleTarget || 165, hp + hs, vc, sd.vphTarget || s.vphTarget || 85].map(safeCsvCell).join(';') + '\n';
 });
 downloadCSV('Chez_Jules_Synthese_VPH_' + todayISO() + '.csv', csv);
+};
+}
+
+function buildVphBadgeForSosItem(item, fallbackShop) {
+const sObj = SHOPS.find(function(s) { return s.id === item.shopId; });
+const sdItem = state.shops[item.shopId] || fallbackShop;
+const reqDate = item.date || todayISO();
+const reqCalc = computeDateProduction(sdItem, reqDate);
+const reqCA = reqCalc.estimatedCA || sdItem.caTarget || 3500;
+const reqHp = Math.max(0.5, Number(sdItem.hoursProd) || 22);
+const reqHs = Math.max(0.5, Number(sdItem.hoursSale) || 24);
+const reqVp = reqCA / reqHp;
+const reqVs = reqCA / reqHs;
+const reqObjP = Number(sdItem.vphProdTarget) || (sObj && sObj.vphProdTarget) || 175;
+const reqObjS = Number(sdItem.vphSaleTarget) || (sObj && sObj.vphSaleTarget) || 165;
+const roleLow = String(item.role || '').toLowerCase();
+const isSaleRole = roleLow.indexOf('vend') !== -1 || roleLow.indexOf('resp') !== -1;
+return isSaleRole
+? ('<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-extrabold ' + (reqVs >= reqObjS ? 'bg-emerald-100 text-emerald-900' : 'bg-sky-100 text-sky-950') + '">🛍️ VPH Vente : <strong>' + reqVs.toFixed(1) + ' €/h</strong> <span class="opacity-75">/ Obj. ' + reqObjS + ' €/h</span></span>')
+: ('<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-extrabold ' + (reqVp >= reqObjP ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-950') + '">🥖 VPH Boulange : <strong>' + reqVp.toFixed(1) + ' €/h</strong> <span class="opacity-75">/ Obj. ' + reqObjP + ' €/h</span></span>');
+}
+
+function renderTabMadList() {
+const shop = state.shops[session.activeShopId];
+const isAdmin = session.role === 'direction';
+const staffPool = Array.isArray(state.madStaffList) ? state.madStaffList : [];
+const madItems = (state.sosList || []).filter(function(x) { return x.type === 'MAD'; });
+
+let html = '<div class="grid grid-cols-1 lg:grid-cols-12 gap-5">';
+html += '<div class="lg:col-span-5 bg-white rounded-2xl border-2 border-sky-200 p-4 space-y-3">';
+html += '<h3 class="font-extrabold text-sm text-sky-950">🤝 Proposer une Mise à Disposition (MAD)</h3>';
+html += '<p class="text-xs text-slate-500">Déclarez un collaborateur disponible pour aider une autre boutique du réseau.</p>';
+html += '<div class="grid grid-cols-2 gap-2.5 text-xs">';
+if (staffPool.length) {
+html += '<div class="col-span-2"><label class="block font-semibold mb-1">Choisir dans le vivier MAD (pré-remplissage)</label><select id="mad-only-staff-pick" class="w-full rounded-lg border border-sky-300 bg-sky-50/50 p-2 font-semibold"><option value="">— Saisie libre ou sélectionner un collaborateur —</option>';
+staffPool.forEach(function(st) {
+html += '<option value="' + esc(st.id) + '">' + esc(st.lastName + ' ' + st.firstName + ' • ' + st.role + ' (' + st.contract + ' ' + st.contractHours + ')') + '</option>';
+});
+html += '</select></div>';
+}
+html += '<div class="col-span-2"><label class="block font-semibold mb-1">Nom & Prénom du collaborateur</label><input id="mad-only-person" type="text" placeholder="ex: DUPONT Lucas" class="w-full rounded-lg border border-stone-300 p-2 font-semibold"></div>';
+html += '<div><label class="block font-semibold mb-1">Poste</label><select id="mad-only-role" class="w-full rounded-lg border border-stone-300 p-2"><option>Boulanger</option><option>Pâtissier / Traiteur</option><option>Vendeur(se)</option><option>Responsable</option></select></div>';
+html += '<div><label class="block font-semibold mb-1">Période : Du</label><input id="mad-only-date" type="date" value="' + todayISO() + '" class="w-full rounded-lg border border-stone-300 p-2 font-semibold"></div>';
+html += '<div><label class="block font-semibold mb-1">Au (inclus)</label><input id="mad-only-date-end" type="date" value="' + todayISO() + '" class="w-full rounded-lg border border-stone-300 p-2 font-semibold"></div>';
+html += '<div><label class="block font-semibold mb-1">Heure début</label><input id="mad-only-start" type="time" value="05:00" class="w-full rounded-lg border border-stone-300 p-2"></div>';
+html += '<div><label class="block font-semibold mb-1">Heure fin</label><input id="mad-only-end" type="time" value="12:00" class="w-full rounded-lg border border-stone-300 p-2"></div>';
+html += '</div>';
+html += '<input id="mad-only-note" type="text" placeholder="Précision (ex: mobilité TCL/Voiture, créneau, spécialité...)" class="w-full rounded-lg border border-stone-300 p-2 text-xs">';
+html += '<button type="button" id="publish-mad-only-btn" class="w-full rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-bold text-xs py-2.5">🤝 Publier cette Mise à Disposition (MAD)</button>';
+html += '</div>';
+
+html += '<div class="lg:col-span-7 bg-white rounded-2xl border border-stone-200 p-4 space-y-3">';
+html += '<div class="flex items-center justify-between"><h3 class="font-extrabold text-sm text-stone-900">🤝 Liste des Mises à Disposition (MAD) en cours (' + madItems.length + ')</h3><span class="text-xs text-sky-700 font-semibold">Réseau 9 Boutiques</span></div>';
+html += '<div class="space-y-2.5 max-h-[420px] overflow-y-auto">';
+if (!madItems.length) html += '<div class="text-xs text-slate-400 py-8 text-center">Aucune Mise à Disposition (MAD) enregistrée pour le moment.</div>';
+madItems.forEach(function(item) {
+const sObj = SHOPS.find(function(s) { return s.id === item.shopId; });
+const sName = sObj ? sObj.name : item.shopId;
+const periodLabel = (item.dateEnd && item.dateEnd !== item.date) ? ('Du ' + formatShortFR(item.date) + ' au ' + formatShortFR(item.dateEnd) + ' (' + (item.daysCount || 1) + 'j)') : ('Le ' + esc(item.date));
+html += '<div class="p-3 rounded-xl border ' + (item.status === 'VALIDATED' ? 'bg-emerald-50 border-emerald-300' : 'bg-sky-50/70 border-sky-200') + ' flex flex-wrap items-center justify-between gap-2 text-xs">';
+html += '<div class="space-y-1"><div class="flex flex-wrap items-center gap-1.5 font-bold text-sky-950"><span>🤝 MAD — ' + esc(sName) + ' • ' + esc(item.role) + (item.person ? ' (' + esc(item.person) + ')' : '') + '</span>' + buildVphBadgeForSosItem(item, shop) + '</div>';
+html += '<div class="text-slate-600">📅 <strong>' + periodLabel + '</strong> de ' + esc(item.start) + ' à ' + esc(item.end) + ' (' + item.hours + 'h/j) — ' + esc(item.note || '') + '</div></div>';
+html += '<div class="flex items-center gap-1.5">';
+html += item.status === 'VALIDATED'
+? '<span class="px-2.5 py-1 rounded-full bg-emerald-700 text-white font-bold text-[11px]">✓ Validée Direction</span>'
+: '<span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-bold text-[11px]">⏳ En attente validation</span>';
+if (isAdmin || item.shopId === session.activeShopId) {
+html += '<button type="button" data-del-mad-item="' + esc(item.id) + '" class="rounded-lg bg-stone-200 hover:bg-stone-300 text-stone-700 px-2 py-1">✕</button>';
+}
+html += '</div></div>';
+});
+html += '</div></div></div>';
+
+const container = document.getElementById('tab-mad_list');
+container.innerHTML = html;
+
+const pickEl = document.getElementById('mad-only-staff-pick');
+if (pickEl) {
+pickEl.onchange = function() {
+const stObj = (state.madStaffList || []).find(function(x) { return x.id === pickEl.value; });
+if (!stObj) return;
+document.getElementById('mad-only-person').value = (stObj.lastName + ' ' + stObj.firstName).trim();
+const roleSel = document.getElementById('mad-only-role');
+for (let i = 0; i < roleSel.options.length; i++) {
+if (stObj.role && roleSel.options[i].value.toLowerCase().indexOf(stObj.role.toLowerCase().slice(0, 5)) !== -1) { roleSel.selectedIndex = i; break; }
+}
+document.getElementById('mad-only-note').value = stObj.contract + ' ' + stObj.contractHours + ' • Dépl. : ' + stObj.transport + (stObj.quality ? ' • ' + stObj.quality : '');
+};
+}
+document.getElementById('publish-mad-only-btn').onclick = function() {
+const st = document.getElementById('mad-only-start').value || '05:00';
+const en = document.getElementById('mad-only-end').value || '12:00';
+const sp = st.split(':'), ep = en.split(':');
+const hrs = Math.max(1, Math.round(((Number(ep[0]) * 60 + Number(ep[1])) - (Number(sp[0]) * 60 + Number(sp[1]))) / 60 * 10) / 10);
+const dStart = document.getElementById('mad-only-date').value || todayISO();
+let dEnd = document.getElementById('mad-only-date-end').value || dStart;
+if (dEnd < dStart) dEnd = dStart;
+const daysCount = Math.max(1, Math.round((parseISODate(dEnd) - parseISODate(dStart)) / 86400000) + 1);
+state.sosList.unshift({
+id: 'mad_' + Date.now(),
+type: 'MAD',
+shopId: session.activeShopId,
+person: (document.getElementById('mad-only-person').value || '').trim(),
+role: document.getElementById('mad-only-role').value,
+date: dStart,
+dateEnd: dEnd,
+daysCount: daysCount,
+start: st,
+end: en,
+hours: hrs,
+totalHours: Math.round(hrs * daysCount * 10) / 10,
+note: (document.getElementById('mad-only-note').value || '').trim(),
+status: 'OPEN',
+createdAt: Date.now()
+});
+state.lastSosTs = Date.now();
+pushCloudDelta('sos');
+renderTabMadList();
+showToast('🤝 Mise à disposition publiée');
+};
+container.querySelectorAll('[data-del-mad-item]').forEach(function(btn) {
+btn.onclick = function() {
+state.sosList = state.sosList.filter(function(x) { return x.id !== btn.getAttribute('data-del-mad-item'); });
+state.lastSosTs = Date.now();
+pushCloudDelta('sos');
+renderTabMadList();
+};
+});
+}
+
+function renderTabSosList() {
+const shop = state.shops[session.activeShopId];
+const isAdmin = session.role === 'direction';
+const sosItems = (state.sosList || []).filter(function(x) { return x.type === 'SOS'; });
+
+let html = '<div class="grid grid-cols-1 lg:grid-cols-12 gap-5">';
+html += '<div class="lg:col-span-5 bg-white rounded-2xl border-2 border-rose-200 p-4 space-y-3">';
+html += '<h3 class="font-extrabold text-sm text-rose-900">🆘 Publier une Demande de Renfort (SOS)</h3>';
+html += '<p class="text-xs text-slate-500">Signalez un besoin de renfort (absence, pic d\'activité, congés) pour votre boutique.</p>';
+html += '<div class="grid grid-cols-2 gap-2.5 text-xs">';
+html += '<div><label class="block font-semibold mb-1">Poste recherché</label><select id="sos-only-role" class="w-full rounded-lg border border-stone-300 p-2 font-bold"><option>Boulanger</option><option>Pâtissier / Traiteur</option><option>Vendeur(se)</option><option>Responsable</option></select></div>';
+html += '<div><label class="block font-semibold mb-1">Urgence / Motif</label><select id="sos-only-urgency" class="w-full rounded-lg border border-stone-300 p-2"><option>Renfort standard</option><option>Urgence arrêt maladie</option><option>Pic d\'activité / Fêtes</option></select></div>';
+html += '<div><label class="block font-semibold mb-1">Période : Du</label><input id="sos-only-date" type="date" value="' + todayISO() + '" class="w-full rounded-lg border border-stone-300 p-2 font-semibold"></div>';
+html += '<div><label class="block font-semibold mb-1">Au (inclus)</label><input id="sos-only-date-end" type="date" value="' + todayISO() + '" class="w-full rounded-lg border border-stone-300 p-2 font-semibold"></div>';
+html += '<div><label class="block font-semibold mb-1">Heure début</label><input id="sos-only-start" type="time" value="05:00" class="w-full rounded-lg border border-stone-300 p-2"></div>';
+html += '<div><label class="block font-semibold mb-1">Heure fin</label><input id="sos-only-end" type="time" value="12:00" class="w-full rounded-lg border border-stone-300 p-2"></div>';
+html += '</div>';
+html += '<input id="sos-only-note" type="text" placeholder="Détail du besoin (ex: pétrissage matin, fermeture caisse...)" class="w-full rounded-lg border border-stone-300 p-2 text-xs">';
+html += '<button type="button" id="publish-sos-only-btn" class="w-full rounded-xl bg-rose-700 hover:bg-rose-800 text-white font-bold text-xs py-2.5">🆘 Diffuser la Demande de Renfort</button>';
+html += '</div>';
+
+html += '<div class="lg:col-span-7 bg-white rounded-2xl border border-stone-200 p-4 space-y-3">';
+html += '<div class="flex items-center justify-between"><h3 class="font-extrabold text-sm text-stone-900">🆘 Demandes de Renfort en cours (' + sosItems.length + ')</h3><span class="text-xs text-rose-700 font-semibold">Suivi Temps Réel</span></div>';
+html += '<div class="space-y-2.5 max-h-[420px] overflow-y-auto">';
+if (!sosItems.length) html += '<div class="text-xs text-slate-400 py-8 text-center">Aucune demande de renfort en cours.</div>';
+sosItems.forEach(function(item) {
+const sObj = SHOPS.find(function(s) { return s.id === item.shopId; });
+const sName = sObj ? sObj.name : item.shopId;
+const periodLabel = (item.dateEnd && item.dateEnd !== item.date) ? ('Du ' + formatShortFR(item.date) + ' au ' + formatShortFR(item.dateEnd) + ' (' + (item.daysCount || 1) + 'j)') : ('Le ' + esc(item.date));
+html += '<div class="p-3 rounded-xl border ' + (item.status === 'VALIDATED' ? 'bg-emerald-50 border-emerald-300' : 'bg-rose-50/70 border-rose-200') + ' flex flex-wrap items-center justify-between gap-2 text-xs">';
+html += '<div class="space-y-1"><div class="flex flex-wrap items-center gap-1.5 font-bold text-rose-900"><span>🆘 RENFORT — ' + esc(sName) + ' • ' + esc(item.role) + '</span>' + buildVphBadgeForSosItem(item, shop) + '</div>';
+html += '<div class="text-slate-600">📅 <strong>' + periodLabel + '</strong> de ' + esc(item.start) + ' à ' + esc(item.end) + ' (' + item.hours + 'h/j) — ' + esc(item.note || '') + '</div></div>';
+html += '<div class="flex items-center gap-1.5">';
+html += item.status === 'VALIDATED'
+? '<span class="px-2.5 py-1 rounded-full bg-emerald-700 text-white font-bold text-[11px]">✓ Renfort Validé</span>'
+: '<span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-bold text-[11px]">⏳ En attente validation</span>';
+if (isAdmin || item.shopId === session.activeShopId) {
+html += '<button type="button" data-del-sos-item="' + esc(item.id) + '" class="rounded-lg bg-stone-200 hover:bg-stone-300 text-stone-700 px-2 py-1">✕</button>';
+}
+html += '</div></div>';
+});
+html += '</div></div></div>';
+
+const container = document.getElementById('tab-sos_list');
+container.innerHTML = html;
+
+document.getElementById('publish-sos-only-btn').onclick = function() {
+const st = document.getElementById('sos-only-start').value || '05:00';
+const en = document.getElementById('sos-only-end').value || '12:00';
+const sp = st.split(':'), ep = en.split(':');
+const hrs = Math.max(1, Math.round(((Number(ep[0]) * 60 + Number(ep[1])) - (Number(sp[0]) * 60 + Number(sp[1]))) / 60 * 10) / 10);
+const dStart = document.getElementById('sos-only-date').value || todayISO();
+let dEnd = document.getElementById('sos-only-date-end').value || dStart;
+if (dEnd < dStart) dEnd = dStart;
+const daysCount = Math.max(1, Math.round((parseISODate(dEnd) - parseISODate(dStart)) / 86400000) + 1);
+const urg = document.getElementById('sos-only-urgency').value;
+const rawNote = (document.getElementById('sos-only-note').value || '').trim();
+state.sosList.unshift({
+id: 'sos_' + Date.now(),
+type: 'SOS',
+shopId: session.activeShopId,
+person: '',
+role: document.getElementById('sos-only-role').value,
+date: dStart,
+dateEnd: dEnd,
+daysCount: daysCount,
+start: st,
+end: en,
+hours: hrs,
+totalHours: Math.round(hrs * daysCount * 10) / 10,
+note: '[' + urg + '] ' + rawNote,
+status: 'OPEN',
+createdAt: Date.now()
+});
+state.lastSosTs = Date.now();
+pushCloudDelta('sos');
+renderTabSosList();
+showToast('🆘 Demande de renfort publiée');
+};
+container.querySelectorAll('[data-del-sos-item]').forEach(function(btn) {
+btn.onclick = function() {
+state.sosList = state.sosList.filter(function(x) { return x.id !== btn.getAttribute('data-del-sos-item'); });
+state.lastSosTs = Date.now();
+pushCloudDelta('sos');
+renderTabSosList();
+};
+});
+}
+
+function renderTabRhValidation() {
+if (session.role !== 'direction') return;
+const shop = state.shops[session.activeShopId];
+const openMad = (state.sosList || []).filter(function(x) { return x.type === 'MAD' && x.status !== 'VALIDATED'; });
+const openSos = (state.sosList || []).filter(function(x) { return x.type === 'SOS' && x.status !== 'VALIDATED'; });
+const validatedAll = (state.sosList || []).filter(function(x) { return x.status === 'VALIDATED'; });
+
+let html = '';
+html += '<div class="bg-stone-900 text-white rounded-2xl border border-stone-700 p-4 flex flex-wrap items-center justify-between gap-3">';
+html += '<div><h2 class="font-extrabold text-base text-amber-300">🔐 Validation Direction — Mises à Disposition (MAD) & Demandes de Renfort</h2>';
+html += '<p class="text-xs text-stone-300">Espace réservé exclusivement à la Direction. Approuvez ou refusez les transferts d\'heures entre boutiques et exportez le journal RH.</p></div>';
+html += '<button type="button" id="val-exp-rh-csv" class="rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold px-3.5 py-2">📊 Export Excel RH / MAD (.CSV)</button>';
+html += '</div>';
+
+html += '<div class="grid grid-cols-1 lg:grid-cols-2 gap-5">';
+// Colonne 1 : Demandes de renfort (SOS) à valider
+html += '<div class="bg-white rounded-2xl border-2 border-rose-200 p-4 space-y-3">';
+html += '<h3 class="font-extrabold text-sm text-rose-900">🆘 Demandes de Renfort (SOS) en attente (' + openSos.length + ')</h3>';
+if (!openSos.length) html += '<div class="text-xs text-slate-400 py-4 text-center">Aucune demande SOS en attente de validation.</div>';
+openSos.forEach(function(item) {
+const sObj = SHOPS.find(function(s) { return s.id === item.shopId; });
+const periodLabel = (item.dateEnd && item.dateEnd !== item.date) ? ('Du ' + formatShortFR(item.date) + ' au ' + formatShortFR(item.dateEnd)) : ('Le ' + esc(item.date));
+html += '<div class="p-3 rounded-xl bg-rose-50/70 border border-rose-200 flex flex-wrap items-center justify-between gap-2 text-xs">';
+html += '<div class="space-y-1"><div class="flex flex-wrap items-center gap-1.5 font-extrabold text-rose-950"><span>' + esc(sObj ? sObj.name : item.shopId) + ' • ' + esc(item.role) + '</span>' + buildVphBadgeForSosItem(item, shop) + '</div>';
+html += '<div class="text-slate-600">' + periodLabel + ' (' + esc(item.start) + '→' + esc(item.end) + ', ' + item.hours + 'h/j) — ' + esc(item.note || '') + '</div></div>';
+html += '<div class="flex items-center gap-1.5">';
+html += '<button type="button" data-dir-val-item="' + esc(item.id) + '" class="rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-3 py-1.5">✓ Valider</button>';
+html += '<button type="button" data-dir-rej-item="' + esc(item.id) + '" class="rounded-lg bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold px-2.5 py-1.5">Refuser</button>';
+html += '</div></div>';
+});
+html += '</div>';
+
+// Colonne 2 : Mises à Disposition (MAD) à valider
+html += '<div class="bg-white rounded-2xl border-2 border-sky-200 p-4 space-y-3">';
+html += '<h3 class="font-extrabold text-sm text-sky-950">🤝 Mises à Disposition (MAD) en attente (' + openMad.length + ')</h3>';
+if (!openMad.length) html += '<div class="text-xs text-slate-400 py-4 text-center">Aucune MAD en attente de validation.</div>';
+openMad.forEach(function(item) {
+const sObj = SHOPS.find(function(s) { return s.id === item.shopId; });
+const periodLabel = (item.dateEnd && item.dateEnd !== item.date) ? ('Du ' + formatShortFR(item.date) + ' au ' + formatShortFR(item.dateEnd)) : ('Le ' + esc(item.date));
+html += '<div class="p-3 rounded-xl bg-sky-50/70 border border-sky-200 flex flex-wrap items-center justify-between gap-2 text-xs">';
+html += '<div class="space-y-1"><div class="flex flex-wrap items-center gap-1.5 font-extrabold text-sky-950"><span>' + esc(sObj ? sObj.name : item.shopId) + ' • ' + esc(item.person || 'Collaborateur') + ' (' + esc(item.role) + ')</span>' + buildVphBadgeForSosItem(item, shop) + '</div>';
+html += '<div class="text-slate-600">' + periodLabel + ' (' + esc(item.start) + '→' + esc(item.end) + ', ' + item.hours + 'h/j) — ' + esc(item.note || '') + '</div></div>';
+html += '<div class="flex items-center gap-1.5">';
+html += '<button type="button" data-dir-val-item="' + esc(item.id) + '" class="rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-3 py-1.5">✓ Valider</button>';
+html += '<button type="button" data-dir-rej-item="' + esc(item.id) + '" class="rounded-lg bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold px-2.5 py-1.5">Refuser</button>';
+html += '</div></div>';
+});
+html += '</div></div>';
+
+// Historique validé
+html += '<div class="bg-white rounded-2xl border border-stone-200 p-4 space-y-2.5">';
+html += '<h3 class="font-extrabold text-sm text-stone-900">✅ Transferts Validés (' + validatedAll.length + ')</h3>';
+if (!validatedAll.length) html += '<div class="text-xs text-slate-400">Aucun transfert validé pour le moment.</div>';
+validatedAll.slice(0, 20).forEach(function(item) {
+const sObj = SHOPS.find(function(s) { return s.id === item.shopId; });
+html += '<div class="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200 flex items-center justify-between text-xs">';
+html += '<div><strong>' + (item.type === 'MAD' ? '🤝 MAD' : '🆘 SOS') + '</strong> — ' + esc(sObj ? sObj.name : item.shopId) + ' • ' + esc(item.role) + (item.person ? ' (' + esc(item.person) + ')' : '') + ' • ' + esc(item.date) + ' (' + (item.totalHours || item.hours) + 'h)</div>';
+html += '<button type="button" data-dir-rej-item="' + esc(item.id) + '" class="rounded bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold px-2 py-0.5">Annuler</button>';
+html += '</div>';
+});
+html += '</div>';
+
+const container = document.getElementById('tab-rh_validation');
+container.innerHTML = html;
+
+container.querySelectorAll('[data-dir-val-item]').forEach(function(btn) {
+btn.onclick = function() {
+const item = state.sosList.find(function(x) { return x.id === btn.getAttribute('data-dir-val-item'); });
+if (!item) return;
+const partner = state.sosList.find(function(x) { return x.status === 'OPEN' && x.type !== item.type && x.shopId !== item.shopId; });
+const fromShop = item.type === 'MAD' ? item.shopId : (partner ? partner.shopId : 'zola');
+const toShop = item.type === 'SOS' ? item.shopId : (partner ? partner.shopId : 'vitton');
+item.status = 'VALIDATED';
+if (partner) partner.status = 'VALIDATED';
+const effHours = Number(item.totalHours) || Number(item.hours) || 7;
+const isSale = String(item.role || '').toLowerCase().indexOf('vend') !== -1;
+const key = isSale ? 'hoursSale' : 'hoursProd';
+if (state.shops[fromShop]) state.shops[fromShop][key] = Math.max(1, (Number(state.shops[fromShop][key]) || 20) - effHours);
+if (state.shops[toShop]) state.shops[toShop][key] = (Number(state.shops[toShop][key]) || 20) + effHours;
+const periodStr = (item.dateEnd && item.dateEnd !== item.date) ? (item.date + ' -> ' + item.dateEnd) : item.date;
+state.rhLedger.unshift({ date: periodStr, fromShop: fromShop, toShop: toShop, person: item.person || (partner && partner.person) || 'Collaborateur', role: item.role, hours: effHours });
+state.lastSosTs = Date.now();
+pushCloudDelta('sos');
+renderTabRhValidation();
+showToast('✅ Transfert RH validé par la Direction');
+};
+});
+container.querySelectorAll('[data-dir-rej-item]').forEach(function(btn) {
+btn.onclick = function() {
+state.sosList = state.sosList.filter(function(x) { return x.id !== btn.getAttribute('data-dir-rej-item'); });
+state.lastSosTs = Date.now();
+pushCloudDelta('sos');
+renderTabRhValidation();
+showToast('🗑️ Ligne supprimée');
+};
+});
+document.getElementById('val-exp-rh-csv').onclick = function() {
+let csv = '\uFEFFDate;Boutique Prêteuse (MAD);Boutique Receveuse (SOS);Collaborateur;Poste;Heures\n';
+state.rhLedger.forEach(function(r) { csv += [r.date, r.fromShop, r.toShop, r.person, r.role, String(r.hours).replace('.', ',')].map(safeCsvCell).join(';') + '\n'; });
+downloadCSV('Chez_Jules_RH_MAD_' + todayISO() + '.csv', csv);
 };
 }
 
@@ -5519,12 +6160,47 @@ html += '</div>';
 html += '</div></div>';
 
 html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 space-y-4">';
-html += '<div><h3 class="font-extrabold text-base text-stone-900">🔑 Accès Sur Mesure (Profils Personnalisés, Périmètre Boutiques & Onglets)</h3>';
-html += '<p class="text-xs text-slate-500">Créez des codes d\'accès sur mesure (ex: responsable multi-sites, contrôleur qualité, renfort traiteur/pâtisserie, lecture seule) avec un code secret haché en SHA-256.</p></div>';
+html += '<div><h3 class="font-extrabold text-base text-stone-900">🔑 Gestion des Vues (Onglets & Sous-onglets) par Profil Existant ou à Créer</h3>';
+html += '<p class="text-xs text-slate-500">Attribuez précisément les onglets principaux et sous-onglets visibles pour chacune des 9 boutiques existantes ainsi que pour vos profils sur mesure. (Validation MAD/Renfort et Admin restent réservés uniquement à la Direction).</p></div>';
+
+// Matrix for existing 9 shop profiles
+html += '<div class="rounded-xl border border-stone-200 overflow-hidden">';
+html += '<div class="bg-stone-100 px-3.5 py-2 font-extrabold text-xs text-stone-900">1. Attribution des vues pour les 9 Profils Boutiques existants</div>';
+html += '<div class="overflow-x-auto"><table class="w-full text-[11px]"><thead class="bg-stone-50 text-slate-700 border-b border-stone-200"><tr>';
+html += '<th class="p-2 text-left min-w-[150px]">Profil Boutique</th>';
+NAV_STRUCTURE.forEach(function(mt) {
+if (mt.adminOnly) return;
+html += '<th class="p-2 text-left border-l border-stone-200">' + esc(mt.label) + '</th>';
+});
+html += '</tr></thead><tbody class="divide-y divide-stone-100">';
+SHOPS.forEach(function(s) {
+const sd = state.shops[s.id];
+const mAllowed = Array.isArray(sd.allowedMainTabs) ? sd.allowedMainTabs : DEFAULT_SHOP_ALLOWED_MAIN;
+const sAllowed = Array.isArray(sd.allowedSubTabs) ? sd.allowedSubTabs : DEFAULT_SHOP_ALLOWED_SUB;
+html += '<tr class="hover:bg-amber-50/30"><td class="p-2 font-extrabold text-stone-900">' + esc(s.name) + '</td>';
+NAV_STRUCTURE.forEach(function(mt) {
+if (mt.adminOnly) return;
+const mChecked = mAllowed.indexOf(mt.id) !== -1;
+html += '<td class="p-2 border-l border-stone-200 align-top space-y-1">';
+html += '<label class="flex items-center gap-1 font-extrabold text-amber-950 cursor-pointer"><input type="checkbox" data-shop-maintab="' + s.id + ':' + mt.id + '"' + (mChecked ? ' checked' : '') + ' class="accent-amber-700"> <span>Onglet actif</span></label>';
+html += '<div class="pl-3 space-y-0.5 ' + (mChecked ? '' : 'opacity-40') + '">';
+mt.subTabs.forEach(function(st) {
+if (st.adminOnly) return;
+const sChecked = sAllowed.indexOf(st.id) !== -1;
+html += '<label class="flex items-center gap-1 text-slate-700 cursor-pointer"><input type="checkbox" data-shop-subtab="' + s.id + ':' + st.id + '"' + (sChecked ? ' checked' : '') + ' class="accent-emerald-700"> <span>' + esc(st.label) + '</span></label>';
+});
+html += '</div></td>';
+});
+html += '</tr>';
+});
+html += '</tbody></table></div></div>';
+
+// Form to create a new custom profile with main + sub-tabs
 html += '<div class="rounded-xl bg-stone-50 border border-stone-200 p-3.5 space-y-3 text-xs">';
+html += '<div class="font-extrabold text-stone-900">2. Créer un Nouveau Profil Sur Mesure (avec choix des onglets & sous-onglets)</div>';
 html += '<div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">';
-html += '<div><label class="block font-bold mb-1">Nom du profil sur mesure</label><input id="ca-acc-name" type="text" placeholder="Ex: Responsable Zone Est / R&D" class="w-full rounded-lg border border-stone-300 bg-white p-2 font-semibold"></div>';
-html += '<div><label class="block font-bold mb-1">Code d\'accès confidentiel (min. 4 car.)</label><input id="ca-acc-code" type="password" placeholder="Saisir le code sur mesure" class="w-full rounded-lg border border-stone-300 bg-white p-2 font-mono"></div>';
+html += '<div><label class="block font-bold mb-1">Nom du profil à créer</label><input id="ca-acc-name" type="text" placeholder="Ex: Responsable Production / Renfort Vente" class="w-full rounded-lg border border-stone-300 bg-white p-2 font-semibold"></div>';
+html += '<div><label class="block font-bold mb-1">Code d\'accès confidentiel (min. 4 car.)</label><input id="ca-acc-code" type="password" placeholder="Saisir le code" class="w-full rounded-lg border border-stone-300 bg-white p-2 font-mono"></div>';
 html += '<div><label class="block font-bold mb-1">Périmètre Boutiques</label><select id="ca-acc-scope" class="w-full rounded-lg border border-stone-300 bg-white p-2 font-semibold"><option value="ALL">Toutes les 9 boutiques</option><option value="SELECTED">Boutiques sélectionnées ci-dessous</option></select></div>';
 html += '</div>';
 html += '<div><div class="font-bold mb-1">Boutiques autorisées (si périmètre "Boutiques sélectionnées") :</div>';
@@ -5533,37 +6209,59 @@ SHOPS.forEach(function(s) {
 html += '<label class="flex items-center gap-1.5 bg-white border border-stone-200 rounded-lg px-2 py-1 cursor-pointer"><input type="checkbox" value="' + s.id + '" class="ca-acc-shop-cb accent-amber-700"><span class="truncate">' + esc(s.name) + '</span></label>';
 });
 html += '</div></div>';
-html += '<div class="flex flex-wrap items-center justify-between gap-3 pt-1">';
-html += '<div class="flex flex-wrap items-center gap-3"><span class="font-bold">Onglets autorisés :</span>';
-[['forecast','1. Prévisions'],['petries','2. Pétries'],['flour','3. Farines'],['ft','4. 39 FT'],['vph','5. VPH/SOS']].forEach(function(tbPair) {
-html += '<label class="flex items-center gap-1 bg-white border border-stone-200 rounded-lg px-2 py-1 cursor-pointer"><input type="checkbox" value="' + tbPair[0] + '" class="ca-acc-tab-cb accent-amber-700" checked><span>' + tbPair[1] + '</span></label>';
+html += '<div><div class="font-bold mb-1.5">Onglets principaux & Sous-onglets autorisés pour ce nouveau profil :</div>';
+html += '<div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">';
+NAV_STRUCTURE.forEach(function(mt) {
+if (mt.adminOnly) return;
+html += '<div class="bg-white border border-stone-200 rounded-xl p-2.5 space-y-1.5">';
+html += '<label class="flex items-center gap-1.5 font-extrabold text-amber-950 cursor-pointer"><input type="checkbox" value="' + mt.id + '" class="ca-acc-tab-cb accent-amber-700" checked><span>' + esc(mt.label) + '</span></label>';
+html += '<div class="pl-4 space-y-1 border-l-2 border-amber-200">';
+mt.subTabs.forEach(function(st) {
+if (st.adminOnly) return;
+html += '<label class="flex items-center gap-1.5 text-slate-700 cursor-pointer"><input type="checkbox" value="' + st.id + '" class="ca-acc-subtab-cb accent-emerald-700" checked><span>' + esc(st.label) + '</span></label>';
 });
-html += '</div>';
+html += '</div></div>';
+});
+html += '</div></div>';
+html += '<div class="flex flex-wrap items-center justify-between gap-3 pt-1">';
 html += '<label class="flex items-center gap-1.5 font-bold text-stone-800 cursor-pointer"><input type="checkbox" id="ca-acc-readonly" class="w-4 h-4 accent-amber-700"> Mode lecture seule</label>';
-html += '</div>';
-html += '<button type="button" id="ca-acc-create-btn" class="rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-bold px-4 py-2">➕ Créer l\'accès sur mesure</button>';
-html += '</div>';
+html += '<button type="button" id="ca-acc-create-btn" class="rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-bold px-4 py-2">➕ Créer ce profil & Attribuer ses vues</button>';
+html += '</div></div>';
+
 const accList = Array.isArray(state.customAccesses) ? state.customAccesses : [];
-if (!accList.length) {
-html += '<div class="text-[11px] text-slate-400">Aucun accès sur mesure créé pour le moment.</div>';
-} else {
-html += '<div class="space-y-2">';
+if (accList.length) {
+html += '<div class="space-y-2"><div class="font-extrabold text-xs text-stone-900">3. Profils Sur Mesure existants (modification directe des vues) :</div>';
 accList.forEach(function(acc) {
 const isAct = acc.active !== false;
 const sTxt = acc.scope === 'ALL' ? '9 boutiques' : ((acc.shopIds || []).map(function(id) { const so = SHOPS.find(function(x){return x.id===id;}); return so ? so.name : id; }).join(', ') || 'Aucune');
-html += '<div class="flex flex-wrap items-center justify-between gap-2 bg-stone-50 border border-stone-200 rounded-xl p-3 text-xs">';
-html += '<div><div class="font-extrabold text-stone-900">' + esc(acc.name) + ' <span class="ml-1 px-2 py-0.5 rounded-full text-[10px] ' + (isAct ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-slate-600') + '">' + (isAct ? 'Actif' : 'Désactivé') + '</span>' + (acc.readOnly ? ' <span class="px-2 py-0.5 rounded-full text-[10px] bg-amber-100 text-amber-900">Lecture seule</span>' : '') + '</div>';
-html += '<div class="text-[11px] text-slate-600 mt-0.5">Boutiques : <strong>' + esc(sTxt) + '</strong> • Onglets : <strong>' + esc((acc.tabs || []).join(', ')) + '</strong> • Connexion : saisir le code dans le champ "Code d\'accès confidentiel"</div></div>';
+const accMain = Array.isArray(acc.tabs) ? acc.tabs : DEFAULT_SHOP_ALLOWED_MAIN;
+const accSub = Array.isArray(acc.subTabs) ? acc.subTabs : DEFAULT_SHOP_ALLOWED_SUB;
+html += '<div class="bg-stone-50 border border-stone-200 rounded-xl p-3 text-xs space-y-2">';
+html += '<div class="flex flex-wrap items-center justify-between gap-2">';
+html += '<div><span class="font-extrabold text-stone-900">' + esc(acc.name) + '</span> <span class="ml-1 px-2 py-0.5 rounded-full text-[10px] ' + (isAct ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-slate-600') + '">' + (isAct ? 'Actif' : 'Désactivé') + '</span> <span class="text-slate-500">(' + esc(sTxt) + ')</span></div>';
 html += '<div class="flex items-center gap-1.5">';
 html += '<button type="button" data-toggle-acc="' + esc(acc.id) + '" class="rounded-lg bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold px-2.5 py-1">' + (isAct ? 'Désactiver' : 'Activer') + '</button>';
 html += '<button type="button" data-del-acc="' + esc(acc.id) + '" class="rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold px-2.5 py-1">Supprimer</button>';
 html += '</div></div>';
+html += '<div class="grid grid-cols-1 md:grid-cols-3 gap-2">';
+NAV_STRUCTURE.forEach(function(mt) {
+if (mt.adminOnly) return;
+const mChk = accMain.indexOf(mt.id) !== -1;
+html += '<div class="bg-white border border-stone-200 rounded-lg p-2 space-y-1">';
+html += '<label class="flex items-center gap-1 font-bold text-amber-950 cursor-pointer"><input type="checkbox" data-acc-edit-main="' + esc(acc.id) + ':' + mt.id + '"' + (mChk ? ' checked' : '') + ' class="accent-amber-700"><span>' + esc(mt.label) + '</span></label>';
+html += '<div class="pl-3 space-y-0.5">';
+mt.subTabs.forEach(function(st) {
+if (st.adminOnly) return;
+const sChk = accSub.indexOf(st.id) !== -1;
+html += '<label class="flex items-center gap-1 text-[11px] text-slate-700 cursor-pointer"><input type="checkbox" data-acc-edit-sub="' + esc(acc.id) + ':' + st.id + '"' + (sChk ? ' checked' : '') + ' class="accent-emerald-700"><span>' + esc(st.label) + '</span></label>';
+});
+html += '</div></div>';
+});
+html += '</div></div>';
 });
 html += '</div>';
 }
-html += '</div>';
-
-
+html += '</div>\n\n';
 html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 space-y-4">';
 html += '<div class="flex flex-wrap items-center justify-between gap-2">';
 html += '<div><h3 class="font-extrabold text-base text-stone-900">👥 Vivier Collaborateurs MAD & Planning Périodes MAD / SOS Renfort</h3>';
@@ -6060,6 +6758,65 @@ renderTabNetwork();
 showToast('🗑️ Exception supprimée');
 };
 });
+container.querySelectorAll('[data-shop-maintab]').forEach(function(cb) {
+cb.onchange = function() {
+const parts = cb.getAttribute('data-shop-maintab').split(':');
+const sid = parts[0], mid = parts[1];
+const sd = state.shops[sid];
+if (!sd) return;
+if (!Array.isArray(sd.allowedMainTabs)) sd.allowedMainTabs = DEFAULT_SHOP_ALLOWED_MAIN.slice();
+const pos = sd.allowedMainTabs.indexOf(mid);
+if (cb.checked && pos === -1) sd.allowedMainTabs.push(mid);
+else if (!cb.checked && pos !== -1) sd.allowedMainTabs.splice(pos, 1);
+sd.updatedAt = Date.now();
+pushCloudDelta('admin');
+renderTabNetwork();
+showToast('🔑 Vues mises à jour pour ' + sid);
+};
+});
+container.querySelectorAll('[data-shop-subtab]').forEach(function(cb) {
+cb.onchange = function() {
+const parts = cb.getAttribute('data-shop-subtab').split(':');
+const sid = parts[0], subId = parts[1];
+const sd = state.shops[sid];
+if (!sd) return;
+if (!Array.isArray(sd.allowedSubTabs)) sd.allowedSubTabs = DEFAULT_SHOP_ALLOWED_SUB.slice();
+const pos = sd.allowedSubTabs.indexOf(subId);
+if (cb.checked && pos === -1) sd.allowedSubTabs.push(subId);
+else if (!cb.checked && pos !== -1) sd.allowedSubTabs.splice(pos, 1);
+sd.updatedAt = Date.now();
+pushCloudDelta('admin');
+showToast('🔑 Sous-onglet mis à jour pour ' + sid);
+};
+});
+container.querySelectorAll('[data-acc-edit-main]').forEach(function(cb) {
+cb.onchange = function() {
+const parts = cb.getAttribute('data-acc-edit-main').split(':');
+const aid = parts[0], mid = parts[1];
+const acc = (state.customAccesses || []).find(function(x) { return x.id === aid; });
+if (!acc) return;
+if (!Array.isArray(acc.tabs)) acc.tabs = DEFAULT_SHOP_ALLOWED_MAIN.slice();
+const pos = acc.tabs.indexOf(mid);
+if (cb.checked && pos === -1) acc.tabs.push(mid);
+else if (!cb.checked && pos !== -1) acc.tabs.splice(pos, 1);
+pushCloudDelta('catalog');
+showToast('🔑 Onglet mis à jour pour ' + acc.name);
+};
+});
+container.querySelectorAll('[data-acc-edit-sub]').forEach(function(cb) {
+cb.onchange = function() {
+const parts = cb.getAttribute('data-acc-edit-sub').split(':');
+const aid = parts[0], subId = parts[1];
+const acc = (state.customAccesses || []).find(function(x) { return x.id === aid; });
+if (!acc) return;
+if (!Array.isArray(acc.subTabs)) acc.subTabs = DEFAULT_SHOP_ALLOWED_SUB.slice();
+const pos = acc.subTabs.indexOf(subId);
+if (cb.checked && pos === -1) acc.subTabs.push(subId);
+else if (!cb.checked && pos !== -1) acc.subTabs.splice(pos, 1);
+pushCloudDelta('catalog');
+showToast('🔑 Sous-onglet mis à jour pour ' + acc.name);
+};
+});
 document.getElementById('ca-acc-create-btn').onclick = function() {
 const nm = (document.getElementById('ca-acc-name').value || '').trim();
 const rawCode = (document.getElementById('ca-acc-code').value || '').trim();
@@ -6071,7 +6828,10 @@ container.querySelectorAll('.ca-acc-shop-cb:checked').forEach(function(cb) { sho
 if (scope === 'SELECTED' && !shopIds.length) { showToast('Cochez au moins une boutique ou choisissez "Toutes les 9 boutiques"', 'warn'); return; }
 const tabs = [];
 container.querySelectorAll('.ca-acc-tab-cb:checked').forEach(function(cb) { tabs.push(cb.value); });
-if (!tabs.length) tabs.push('forecast');
+const subTabs = [];
+container.querySelectorAll('.ca-acc-subtab-cb:checked').forEach(function(cb) { subTabs.push(cb.value); });
+if (!tabs.length) tabs.push('production');
+if (!subTabs.length) subTabs.push('forecast');
 const newAcc = {
 id: 'acc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
 name: nm,
@@ -6079,6 +6839,7 @@ codeHash: hashSecret(rawCode, false),
 scope: scope,
 shopIds: shopIds,
 tabs: tabs,
+subTabs: subTabs,
 readOnly: !!document.getElementById('ca-acc-readonly').checked,
 active: true,
 createdAt: Date.now()
@@ -6088,7 +6849,7 @@ state.customAccesses.unshift(newAcc);
 renderLoginProfileOptions();
 pushCloudDelta('catalog');
 renderTabNetwork();
-showToast('🔑 Accès sur mesure "' + nm + '" créé et ajouté à la fenêtre de connexion');
+showToast('🔑 Accès sur mesure "' + nm + '" créé avec ses vues attribuées');
 };
 container.querySelectorAll('[data-toggle-acc]').forEach(function(btn) {
 btn.onclick = function() {
@@ -6979,7 +7740,7 @@ createdAt: Date.now()
 });
 state.lastSosTs = Date.now();
 pushCloudDelta('sos');
-switchTab('vph');
+switchTab('sos_list');
 inp.value = '';
 showToast('⚡ Julius IA : Annonce ' + (isMad ? 'MAD' : 'SOS') + ' diffusée !');
 return;
@@ -7012,21 +7773,41 @@ return;
 }
 showToast('Julius IA : Essayez "+30 traditions lundi", "conseil météo", "commande farine" ou "imprimer"', 'warn');
 }
+function renderSubTabsBar() {
+const subInner = document.getElementById('sub-tabs-inner');
+if (!subInner) return;
+const mt = NAV_STRUCTURE.find(function(m) { return m.id === session.mainTab; }) || NAV_STRUCTURE[0];
+let h = '';
+(mt.subTabs || []).forEach(function(st) {
+if (!canAccessTab(st.id)) return;
+const active = session.tab === st.id;
+h += '<button type="button" data-subtab="' + esc(st.id) + '" class="subtab-btn rounded-lg px-3 py-1 whitespace-nowrap transition ' + (active ? 'bg-amber-500 text-stone-950 font-extrabold shadow-sm' : 'text-stone-300 hover:bg-stone-800') + '">' + esc(st.label) + '</button>';
+});
+subInner.innerHTML = h;
+subInner.querySelectorAll('[data-subtab]').forEach(function(btn) {
+btn.onclick = function() { switchTab(btn.getAttribute('data-subtab')); };
+});
+}
+
 function switchTab(tabId) {
-if (!canAccessTab(tabId)) tabId = (session.role === 'custom' && Array.isArray(session.allowedTabs) && session.allowedTabs.length) ? session.allowedTabs[0] : 'forecast';
+if (tabId === 'vph') tabId = 'vph_calc';
+if (!canAccessTab(tabId)) tabId = getFirstAllowedSubTab(session.mainTab);
 session.tab = tabId;
+session.mainTab = getMainTabForSubTab(tabId);
 const fBar = document.getElementById('floating-days-bar');
 if (fBar && tabId !== 'forecast') fBar.classList.add('hidden');
 document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.add('hidden'); });
 const target = document.getElementById('tab-' + tabId);
 if (target) target.classList.remove('hidden');
-document.querySelectorAll('.tab-btn').forEach(function(b) {
-const bTab = b.getAttribute('data-tab');
-const active = bTab === tabId;
-const hideNet = (bTab === 'network' && session.role !== 'direction') ? ' hidden' : '';
-const flexCls = bTab === 'network' ? ' flex items-center gap-1.5' : '';
-b.className = 'tab-btn rounded-lg px-3 py-1.5 whitespace-nowrap ' + (active ? 'bg-amber-600 text-white' : 'text-stone-300 hover:bg-stone-700') + flexCls + hideNet;
+document.querySelectorAll('.main-tab-btn').forEach(function(b) {
+const mId = b.getAttribute('data-maintab');
+const allowed = canAccessMainTab(mId);
+const active = mId === session.mainTab;
+const flexCls = mId === 'network' ? ' flex items-center gap-1.5' : '';
+const hideCls = allowed ? '' : ' hidden';
+b.className = 'main-tab-btn rounded-lg px-3.5 py-1.5 whitespace-nowrap ' + (active ? 'bg-amber-600 text-white' : 'text-stone-300 hover:bg-stone-700') + flexCls + hideCls;
 });
+renderSubTabsBar();
 persistActiveSession();
 renderActiveTab();
 }
@@ -7035,9 +7816,14 @@ if (!session.loggedIn) return;
 if (session.tab === 'forecast') renderTabForecast();
 else if (session.tab === 'petries') renderTabPetries();
 else if (session.tab === 'flour') renderTabFlour();
+else if (session.tab === 'raw_materials') renderTabRawMaterials();
 else if (session.tab === 'ft') renderTabFT();
-else if (session.tab === 'vph') renderTabVPH();
+else if (session.tab === 'commerce') renderTabCommerce();
 else if (session.tab === 'commitments') renderTabCommitments();
+else if (session.tab === 'vph_calc') renderTabVPHCalc();
+else if (session.tab === 'mad_list') renderTabMadList();
+else if (session.tab === 'sos_list') renderTabSosList();
+else if (session.tab === 'rh_validation') renderTabRhValidation();
 else if (session.tab === 'network') renderTabNetwork();
 }
 function initApp() {
@@ -7086,8 +7872,12 @@ renderLoginProfileOptions();
 showToast('Cache local réinitialisé proprement');
 };
 document.getElementById('logout-btn').onclick = logoutSession;
-document.querySelectorAll('.tab-btn').forEach(function(btn) {
-btn.onclick = function() { switchTab(btn.getAttribute('data-tab')); };
+document.querySelectorAll('.main-tab-btn').forEach(function(btn) {
+btn.onclick = function() {
+const mId = btn.getAttribute('data-maintab');
+const firstSub = getFirstAllowedSubTab(mId);
+switchTab(firstSub);
+};
 });
 document.getElementById('admin-shop-select').onchange = function(e) {
 session.activeShopId = e.target.value;
