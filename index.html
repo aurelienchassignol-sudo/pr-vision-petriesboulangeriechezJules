@@ -242,18 +242,20 @@ table{border-collapse:collapse}ul{list-style:none;padding:0;margin:0}h1,h2,h3,p{
 <button type="button" id="logout-btn" class="rounded-lg bg-rose-700 hover:bg-rose-600 text-white text-xs font-semibold px-2.5 py-1.5">Déconnexion</button>
 </div>
 </div>
-<nav class="bg-stone-800 border-t border-stone-700/80">
-<div id="main-tabs-bar" class="max-w-[1440px] mx-auto px-3 sm:px-6 flex overflow-x-auto gap-1.5 py-1.5 text-xs font-extrabold">
-<button type="button" data-maintab="production" class="main-tab-btn rounded-lg px-3.5 py-1.5 bg-amber-600 text-white whitespace-nowrap">🥖 Production</button>
-<button type="button" data-maintab="commerce_engagements" class="main-tab-btn rounded-lg px-3.5 py-1.5 text-stone-300 hover:bg-stone-700 whitespace-nowrap">📊 Commerce & Engagements</button>
-<button type="button" data-maintab="vph_rh" class="main-tab-btn rounded-lg px-3.5 py-1.5 text-stone-300 hover:bg-stone-700 whitespace-nowrap">⏱️ VPH, MAD & Renforts</button>
+<nav id="top-nav-shell" class="bg-stone-800 border-t border-stone-700/80 relative">
+<div id="main-tabs-bar" class="max-w-[1440px] mx-auto px-3 sm:px-6 flex overflow-x-auto gap-1.5 py-1.5 text-xs font-extrabold items-center">
+<button type="button" data-maintab="production" class="main-tab-btn rounded-lg px-3.5 py-1.5 bg-amber-600 text-white whitespace-nowrap flex items-center gap-1.5"><span>🥖 Production</span><span class="text-[10px] opacity-80">▾</span></button>
+<button type="button" data-maintab="commerce_engagements" class="main-tab-btn rounded-lg px-3.5 py-1.5 text-stone-300 hover:bg-stone-700 whitespace-nowrap flex items-center gap-1.5"><span>📊 Commerce & Engagements</span><span class="text-[10px] opacity-80">▾</span></button>
+<button type="button" data-maintab="vph_rh" class="main-tab-btn rounded-lg px-3.5 py-1.5 text-stone-300 hover:bg-stone-700 whitespace-nowrap flex items-center gap-1.5"><span>⏱️ VPH, MAD & Renforts</span><span class="text-[10px] opacity-80">▾</span></button>
 <button type="button" data-maintab="network" id="nav-tab-network" class="main-tab-btn hidden rounded-lg px-3.5 py-1.5 text-stone-300 hover:bg-stone-700 whitespace-nowrap flex items-center gap-1.5">
 <span>🔐 Admin & Supervision</span>
 <span id="admin-alert-pill" class="hidden px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">0</span>
+<span class="text-[10px] opacity-80">▾</span>
 </button>
+<span id="active-subtab-crumb" class="ml-auto text-[11px] font-bold text-amber-300 bg-stone-900/90 border border-stone-700 px-2.5 py-1 rounded-full whitespace-nowrap">1. Prévisions (Lun → Dim)</span>
 </div>
-<div id="sub-tabs-bar" class="bg-stone-900/95 border-t border-stone-700/70">
-<div id="sub-tabs-inner" class="max-w-[1440px] mx-auto px-3 sm:px-6 flex overflow-x-auto gap-1.5 py-1.5 text-xs font-bold"></div>
+<div id="sub-tabs-bar" class="hidden bg-stone-900 border-t border-amber-500/50 shadow-xl">
+<div id="sub-tabs-inner" class="max-w-[1440px] mx-auto px-3 sm:px-6 flex flex-wrap items-center gap-1.5 py-2 text-xs font-bold"></div>
 </div>
 </nav>
 </header>
@@ -7773,20 +7775,74 @@ return;
 }
 showToast('Julius IA : Essayez "+30 traditions lundi", "conseil météo", "commande farine" ou "imprimer"', 'warn');
 }
+let hoveredOrPinnedMainTab = null;
+let navHoverCloseTimer = null;
+
+function openSubTabsDrawer(mainTabId, pinned) {
+if (navHoverCloseTimer) { clearTimeout(navHoverCloseTimer); navHoverCloseTimer = null; }
+if (!mainTabId || !canAccessMainTab(mainTabId)) return;
+hoveredOrPinnedMainTab = mainTabId;
+if (pinned) session.pinnedMainTab = mainTabId;
+renderSubTabsBar();
+const bar = document.getElementById('sub-tabs-bar');
+if (bar) bar.classList.remove('hidden');
+}
+
+function closeSubTabsDrawer(force) {
+if (!force && session.pinnedMainTab) return;
+hoveredOrPinnedMainTab = null;
+session.pinnedMainTab = null;
+const bar = document.getElementById('sub-tabs-bar');
+if (bar) bar.classList.add('hidden');
+updateMainTabButtonsVisual();
+}
+
+function updateMainTabButtonsVisual() {
+const previewMain = hoveredOrPinnedMainTab || session.mainTab;
+document.querySelectorAll('.main-tab-btn').forEach(function(b) {
+const mId = b.getAttribute('data-maintab');
+const allowed = canAccessMainTab(mId);
+const isCurrentSection = (mId === session.mainTab);
+const isDrawerOpen = (hoveredOrPinnedMainTab && mId === previewMain);
+const hideCls = allowed ? '' : ' hidden';
+let stateCls = 'text-stone-300 hover:bg-stone-700';
+if (isCurrentSection) stateCls = 'bg-amber-600 text-white shadow-sm';
+else if (isDrawerOpen) stateCls = 'bg-stone-700 text-amber-300 ring-1 ring-amber-400/60';
+b.className = 'main-tab-btn rounded-lg px-3.5 py-1.5 whitespace-nowrap flex items-center gap-1.5 transition ' + stateCls + hideCls;
+});
+}
+
 function renderSubTabsBar() {
 const subInner = document.getElementById('sub-tabs-inner');
 if (!subInner) return;
-const mt = NAV_STRUCTURE.find(function(m) { return m.id === session.mainTab; }) || NAV_STRUCTURE[0];
-let h = '';
+const targetMainId = hoveredOrPinnedMainTab || session.mainTab;
+const mt = NAV_STRUCTURE.find(function(m) { return m.id === targetMainId; }) || NAV_STRUCTURE[0];
+let h = '<span class="text-[11px] uppercase tracking-wider text-amber-400 font-extrabold mr-1.5">' + esc(mt.label) + ' :</span>';
 (mt.subTabs || []).forEach(function(st) {
 if (!canAccessTab(st.id)) return;
 const active = session.tab === st.id;
-h += '<button type="button" data-subtab="' + esc(st.id) + '" class="subtab-btn rounded-lg px-3 py-1 whitespace-nowrap transition ' + (active ? 'bg-amber-500 text-stone-950 font-extrabold shadow-sm' : 'text-stone-300 hover:bg-stone-800') + '">' + esc(st.label) + '</button>';
+h += '<button type="button" data-subtab="' + esc(st.id) + '" class="subtab-btn rounded-lg px-3 py-1.5 whitespace-nowrap transition ' + (active ? 'bg-amber-500 text-stone-950 font-extrabold shadow-sm' : 'bg-stone-800 text-stone-200 hover:bg-amber-600 hover:text-white') + '">' + esc(st.label) + '</button>';
 });
 subInner.innerHTML = h;
 subInner.querySelectorAll('[data-subtab]').forEach(function(btn) {
-btn.onclick = function() { switchTab(btn.getAttribute('data-subtab')); };
+btn.onclick = function(e) {
+e.stopPropagation();
+const chosenSub = btn.getAttribute('data-subtab');
+session.pinnedMainTab = null;
+hoveredOrPinnedMainTab = null;
+switchTab(chosenSub);
+closeSubTabsDrawer(true);
+};
 });
+updateMainTabButtonsVisual();
+}
+
+function updateActiveSubTabCrumb() {
+const crumb = document.getElementById('active-subtab-crumb');
+if (!crumb) return;
+const mt = NAV_STRUCTURE.find(function(m) { return m.id === session.mainTab; }) || NAV_STRUCTURE[0];
+const st = (mt.subTabs || []).find(function(s) { return s.id === session.tab; });
+crumb.textContent = st ? st.label : '';
 }
 
 function switchTab(tabId) {
@@ -7799,14 +7855,8 @@ if (fBar && tabId !== 'forecast') fBar.classList.add('hidden');
 document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.add('hidden'); });
 const target = document.getElementById('tab-' + tabId);
 if (target) target.classList.remove('hidden');
-document.querySelectorAll('.main-tab-btn').forEach(function(b) {
-const mId = b.getAttribute('data-maintab');
-const allowed = canAccessMainTab(mId);
-const active = mId === session.mainTab;
-const flexCls = mId === 'network' ? ' flex items-center gap-1.5' : '';
-const hideCls = allowed ? '' : ' hidden';
-b.className = 'main-tab-btn rounded-lg px-3.5 py-1.5 whitespace-nowrap ' + (active ? 'bg-amber-600 text-white' : 'text-stone-300 hover:bg-stone-700') + flexCls + hideCls;
-});
+updateMainTabButtonsVisual();
+updateActiveSubTabCrumb();
 renderSubTabsBar();
 persistActiveSession();
 renderActiveTab();
@@ -7872,12 +7922,37 @@ renderLoginProfileOptions();
 showToast('Cache local réinitialisé proprement');
 };
 document.getElementById('logout-btn').onclick = logoutSession;
+const topNavShell = document.getElementById('top-nav-shell');
 document.querySelectorAll('.main-tab-btn').forEach(function(btn) {
-btn.onclick = function() {
+btn.addEventListener('mouseenter', function() {
 const mId = btn.getAttribute('data-maintab');
-const firstSub = getFirstAllowedSubTab(mId);
-switchTab(firstSub);
+openSubTabsDrawer(mId, false);
+});
+btn.onclick = function(e) {
+e.stopPropagation();
+const mId = btn.getAttribute('data-maintab');
+if (session.pinnedMainTab === mId && hoveredOrPinnedMainTab === mId) {
+closeSubTabsDrawer(true);
+} else {
+openSubTabsDrawer(mId, true);
+}
 };
+});
+if (topNavShell) {
+topNavShell.addEventListener('mouseenter', function() {
+if (navHoverCloseTimer) { clearTimeout(navHoverCloseTimer); navHoverCloseTimer = null; }
+});
+topNavShell.addEventListener('mouseleave', function() {
+if (session.pinnedMainTab) return;
+navHoverCloseTimer = setTimeout(function() {
+closeSubTabsDrawer(false);
+}, 240);
+});
+}
+document.addEventListener('click', function(ev) {
+if (topNavShell && !topNavShell.contains(ev.target)) {
+closeSubTabsDrawer(true);
+}
 });
 document.getElementById('admin-shop-select').onchange = function(e) {
 session.activeShopId = e.target.value;
