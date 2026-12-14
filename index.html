@@ -6417,7 +6417,7 @@ sd.engagementDrafts[engId] = {
 validated: false,
 validatedAt: null,
 updatedAt: Date.now(),
-entries: {} // { [itemId]: { [deliveryDate]: qty } }
+entries: {}
 };
 }
 if (!sd.engagementDrafts[engId].entries || typeof sd.engagementDrafts[engId].entries !== 'object') {
@@ -6514,13 +6514,13 @@ itemsHtml += '</div></div>';
 });
 
 let h = '<div class="space-y-4 text-xs">';
-h += '<datalist id="deng-prod-datalist">\' + prodOptions + \'</datalist>';
+h += '<datalist id="deng-prod-datalist">' + prodOptions + '</datalist>';
 h += '<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">';
-h += '<div><label class="block font-bold mb-1">Titre de l\'engagement</label><input id="deng-title" type="text" value="\' + esc(draft.title || \'\') + \'" class="w-full rounded-lg border border-stone-300 p-2 font-bold"></div>';
-h += '<div><label class="block font-bold mb-1">Début de la période</label><input id="deng-start" type="date" value="\' + esc(draft.startDate) + \'" class="w-full rounded-lg border border-stone-300 p-2 font-bold"></div>';
-h += '<div><label class="block font-bold mb-1">Fin de la période</label><input id="deng-end" type="date" value="\' + esc(draft.endDate) + \'" class="w-full rounded-lg border border-stone-300 p-2 font-bold"></div>';
+h += '<div><label class="block font-bold mb-1">Titre de l\'engagement</label><input id="deng-title" type="text" value="' + esc(draft.title || '') + '" class="w-full rounded-lg border border-stone-300 p-2 font-bold"></div>';
+h += '<div><label class="block font-bold mb-1">Début de la période</label><input id="deng-start" type="date" value="' + esc(draft.startDate) + '" class="w-full rounded-lg border border-stone-300 p-2 font-bold"></div>';
+h += '<div><label class="block font-bold mb-1">Fin de la période</label><input id="deng-end" type="date" value="' + esc(draft.endDate) + '" class="w-full rounded-lg border border-stone-300 p-2 font-bold"></div>';
 h += '</div>';
-h += '<div class="space-y-2.5">\' + itemsHtml + \'</div>';
+h += '<div class="space-y-2.5">' + itemsHtml + '</div>';
 h += '<div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-stone-200">';
 h += '<button type="button" id="deng-add-item-btn" class="rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-900 font-bold px-3.5 py-2">+ Ajouter un produit</button>';
 h += '<button type="button" id="deng-save-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-5 py-2.5">💾 Enregistrer & Publier aux Boutiques</button>';
@@ -6593,6 +6593,8 @@ renderTabCommitments();
 showToast('✅ Engagement "' + draft.title + '" enregistré et visible par tous');
 };
 }
+mountEngModal();
+}
 
 function buildCommitmentRecapPrintHTML(selectedEngIds, periodStart, periodEnd, productFilter) {
 ensureEngagementsState();
@@ -6604,17 +6606,17 @@ return true;
 });
 let h = '<div style="font-family:Arial,sans-serif;color:#000;">';
 h += '<h2 style="margin:0 0 4px 0;font-size:15px;">CHEZ JULES — RÉCAPITULATIF DES ENGAGEMENTS PRODUITS</h2>';
-h += '<p style="margin:0 0 8px 0;font-size:10.5px;">Période : <strong>\' + esc(periodStart || \'Début\') + \' → \' + esc(periodEnd || \'Fin\') + \'</strong>\' + (productFilter && productFilter !== \'ALL\' ? (\' • Produit : <strong>\' + esc(productFilter) + \'</strong>\') : \'\') + \'</p>';
+h += '<p style="margin:0 0 8px 0;font-size:10.5px;">Période : <strong>' + esc(periodStart || 'Début') + ' → ' + esc(periodEnd || 'Fin') + '</strong>' + (productFilter && productFilter !== 'ALL' ? (' • Produit : <strong>' + esc(productFilter) + '</strong>') : '') + '</p>';
 if (!list.length) {
 h += '<p style="font-size:11px;">Aucun engagement sélectionné sur ces critères.</p>';
 }
 list.forEach(function(eng) {
 h += '<div style="border:1.5px solid #000;border-radius:4px;padding:6px;margin-bottom:10px;">';
-h += '<div style="font-weight:800;font-size:12px;margin-bottom:4px;">🤝 \' + esc(eng.title) + \' (\' + esc(eng.startDate) + \' → \' + esc(eng.endDate) + \')</div>';
+h += '<div style="font-weight:800;font-size:12px;margin-bottom:4px;">🤝 ' + esc(eng.title) + ' (' + esc(eng.startDate) + ' → ' + esc(eng.endDate) + ')</div>';
 h += '<table class="p-table"><thead><tr><th>Produit</th><th>Colisage</th><th>Eng. Ferme</th>';
 SHOPS.forEach(function(s) {
 const rec = getShopEngagementRecord(s.id, eng.id);
-h += '<th style="text-align:center;">\' + esc(s.name.split(\' \')[0]) + \'<br><span style="font-size:8px;">\' + (rec.validated ? \'✓ Validé\' : \'Non validé\') + \'</span></th>';
+h += '<th style="text-align:center;">' + esc(s.name.split(' ')[0]) + '<br><span style="font-size:8px;">' + (rec.validated ? '✓ Validé' : 'Non validé') + '</span></th>';
 });
 h += '<th style="text-align:center;background:#E2E8F0;">Total Validé</th></tr></thead><tbody>';
 (eng.items || []).forEach(function(it) {
@@ -6631,7 +6633,7 @@ rowValidSum += q;
 cells += '<td style="text-align:center;font-weight:800;">' + q + '</td>';
 }
 });
-h += '<tr><td><strong>\' + esc(it.productName) + \'</strong></td><td>\' + esc(it.packaging || \'\') + \'</td><td style="text-align:center;font-weight:700;">\' + (Number(it.firmQty) || 0) + \'</td>\' + cells + \'<td style="text-align:center;font-weight:800;background:#F8FAFC;">\' + rowValidSum + \'</td></tr>';
+h += '<tr><td><strong>' + esc(it.productName) + '</strong></td><td>' + esc(it.packaging || '') + '</td><td style="text-align:center;font-weight:700;">' + (Number(it.firmQty) || 0) + '</td>' + cells + '<td style="text-align:center;font-weight:800;background:#F8FAFC;">' + rowValidSum + '</td></tr>';
 });
 h += '</tbody></table></div>';
 });
@@ -6660,7 +6662,6 @@ if (it.productName && allProductNames.indexOf(it.productName) === -1) allProduct
 });
 
 let html = '';
-// Bandeau supérieur : titre + actions Direction & Impression PDF multi-engagements
 html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">';
 html += '<div><h2 class="font-extrabold text-base text-stone-900">🤝 Engagements Produits, Colisages & Dates de Livraison</h2>';
 html += '<p class="text-xs text-slate-500">Visible par tous. Chaque saisie en cours est conservée en mémoire (Cloud) ; la Direction n\'accède aux engagements d\'une boutique qu\'après validation de celle-ci.</p></div>';
@@ -6671,7 +6672,6 @@ html += '<button type="button" id="eng-create-btn" class="rounded-xl bg-amber-70
 html += '<button type="button" id="eng-print-selected-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold px-3.5 py-2 shadow-sm">🖨️ Générer PDF Récap (' + (session.engSelectedIds.length > 0 ? (session.engSelectedIds.length + ' sélectionné(s)') : 'Tous') + ')</button>';
 html += '</div></div>';
 
-// Tableau visuel des validations par boutique (visible de tous)
 html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 space-y-2.5">';
 html += '<div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-extrabold text-xs uppercase tracking-wider text-stone-700">👁️ Suivi des Validations par Boutique</h3><span class="text-[11px] text-slate-500">✅ Validé = visible Direction • ⏳ Non validé = brouillon sauvegardé (non visible Direction)</span></div>';
 html += '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs">';
@@ -6701,7 +6701,6 @@ html += '</div></div>';
 });
 html += '</div></div>';
 
-// Liste des engagements en cours / passés
 if (!allEngs.length) {
 html += '<div class="bg-white rounded-2xl border border-stone-200 p-6 text-center text-xs text-slate-500">Aucun engagement créé pour le moment.' + (isAdmin ? ' Cliquez sur « ➕ Nouvel Engagement » pour en créer un.' : '') + '</div>';
 } else {
@@ -6765,7 +6764,6 @@ html += '</tbody></table></div></div>';
 });
 }
 
-// Bloc Récapitulatif Direction (PDF / Excel sur période ou produits × boutiques)
 if (isAdmin) {
 html += '<div class="bg-white rounded-2xl border-2 border-stone-300 shadow-sm p-4 space-y-3">';
 html += '<div class="flex flex-wrap items-center justify-between gap-2">';
@@ -6814,7 +6812,7 @@ html += '<tr><td class="p-2 font-semibold text-slate-700">' + esc(e.title) + '</
 });
 });
 if (!hasAnyRow) {
-html += '<tr><td colspan="\' + (5 + SHOPS.length) + \'" class="p-4 text-center text-slate-400">Aucune ligne d\'engagement correspondant aux filtres.</td></tr>';
+html += '<tr><td colspan="' + (5 + SHOPS.length) + '" class="p-4 text-center text-slate-400">Aucune ligne d\'engagement correspondant aux filtres.</td></tr>';
 }
 html += '</tbody></table></div></div>';
 }
@@ -6914,7 +6912,7 @@ document.getElementById('print-sheet').innerHTML = htmlOut;
 openModal('Récapitulatif PDF Direction Engagements', htmlOut, true);
 };
 document.getElementById('eng-export-csv-btn').onclick = function() {
-let csv = '﻿Engagement;Début;Fin;Produit;Colisage;Engagement Ferme;' + SHOPS.map(function(s){return s.name;}).join(';') + ';Total Validé\n';
+let csv = '\uFEFFEngagement;Début;Fin;Produit;Colisage;Engagement Ferme;' + SHOPS.map(function(s){return s.name;}).join(';') + ';Total Validé\n';
 const fEngs = allEngs.filter(function(e) {
 if (session.engRecapStart && e.endDate < session.engRecapStart) return false;
 if (session.engRecapEnd && e.startDate > session.engRecapEnd) return false;
