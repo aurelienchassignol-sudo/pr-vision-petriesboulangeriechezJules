@@ -249,8 +249,9 @@ table{border-collapse:collapse}ul{list-style:none;padding:0;margin:0}h1,h2,h3,p{
 <button type="button" data-tab="flour" class="tab-btn rounded-lg px-3 py-1.5 text-stone-300 hover:bg-stone-700 whitespace-nowrap">3. Commandes Farines</button>
 <button type="button" data-tab="ft" class="tab-btn rounded-lg px-3 py-1.5 text-stone-300 hover:bg-stone-700 whitespace-nowrap">4. 39 Fiches Techniques</button>
 <button type="button" data-tab="vph" class="tab-btn rounded-lg px-3 py-1.5 text-stone-300 hover:bg-stone-700 whitespace-nowrap">5. VPH, SOS & MAD</button>
+<button type="button" data-tab="engagements" class="tab-btn rounded-lg px-3 py-1.5 text-stone-300 hover:bg-stone-700 whitespace-nowrap flex items-center gap-1.5"><span>6. Engagements Fermes</span><span id="engagements-nav-pill" class="hidden px-1.5 py-0.2 rounded-full bg-amber-500 text-stone-950 text-[10px] font-extrabold">0</span></button>
 <button type="button" data-tab="network" id="nav-tab-network" class="tab-btn hidden rounded-lg px-3 py-1.5 text-stone-300 hover:bg-stone-700 whitespace-nowrap flex items-center gap-1.5">
-<span>6. Supervision, Alertes CA, Sauvegardes & MAJ Site</span>
+<span>7. Supervision, Alertes CA, Sauvegardes & MAJ Site</span>
 <span id="admin-alert-pill" class="hidden px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">0</span>
 </button>
 </div>
@@ -262,6 +263,7 @@ table{border-collapse:collapse}ul{list-style:none;padding:0;margin:0}h1,h2,h3,p{
 <section id="tab-flour" class="tab-panel hidden space-y-4"></section>
 <section id="tab-ft" class="tab-panel hidden space-y-4"></section>
 <section id="tab-vph" class="tab-panel hidden space-y-4"></section>
+<section id="tab-engagements" class="tab-panel hidden space-y-4"></section>
 <section id="tab-network" class="tab-panel hidden space-y-5"></section>
 </main>
 <footer class="bg-white border-t border-stone-200 py-2.5 px-4 text-xs text-slate-600">
@@ -978,6 +980,7 @@ vacations: JSON.parse(JSON.stringify(DEFAULT_VACATIONS_ZONE_A)),
 customAccesses: [],
 exceptionalEvents: [],
 madStaffList: [],
+engagements: [],
 shops: shopsMap,
 suppliers: JSON.parse(JSON.stringify(DEFAULT_SUPPLIERS)),
 flours: JSON.parse(JSON.stringify(DEFAULT_FLOURS)),
@@ -1096,6 +1099,7 @@ if (!Array.isArray(parsed.flourHistory)) parsed.flourHistory = [];
 if (!Array.isArray(parsed.customAccesses)) parsed.customAccesses = [];
 if (!Array.isArray(parsed.exceptionalEvents)) parsed.exceptionalEvents = [];
 if (!Array.isArray(parsed.madStaffList)) parsed.madStaffList = [];
+if (!Array.isArray(parsed.engagements)) parsed.engagements = [];
 if (!parsed.locks) parsed.locks = {};
 parsed.schema = '2027.3';
 return parsed;
@@ -2080,6 +2084,40 @@ state.flours = msg.flours;
 state.suppliers = msg.suppliers || state.suppliers;
 changed = true;
 }
+if (Array.isArray(msg.engagements)) {
+const localMap = {};
+(state.engagements || []).forEach(function(e) { if (e && e.id) localMap[e.id] = e; });
+msg.engagements.forEach(function(incE) {
+if (!incE || !incE.id) return;
+const curE = localMap[incE.id];
+if (!curE) {
+localMap[incE.id] = incE;
+changed = true;
+} else {
+const curTs = Number(curE.updatedAt) || 0;
+const incTs = Number(incE.updatedAt) || 0;
+const mergedShops = Object.assign({}, curE.shopEntries || {});
+const incShops = incE.shopEntries || {};
+Object.keys(incShops).forEach(function(sid) {
+const cS = mergedShops[sid];
+const iS = incShops[sid];
+if (!iS) return;
+if (!cS || (Number(iS.updatedAt) || 0) >= (Number(cS.updatedAt) || 0)) {
+mergedShops[sid] = iS;
+}
+});
+if (incTs >= curTs) {
+localMap[incE.id] = Object.assign({}, incE, { shopEntries: mergedShops });
+} else {
+curE.shopEntries = mergedShops;
+}
+changed = true;
+}
+});
+state.engagements = Object.keys(localMap).map(function(k) { return localMap[k]; }).sort(function(a, b) {
+return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0);
+});
+}
 
 if (changed) {
 try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
@@ -2161,6 +2199,7 @@ madStaffList: tag === 'sos' ? (state.madStaffList || []).slice(0, 30) : undefine
 rhLedger: tag === 'sos' ? (state.rhLedger || []).slice(0, 25) : undefined,
 suppliers: tag === 'flour_catalog' ? state.suppliers : undefined,
 flours: tag === 'flour_catalog' ? state.flours : undefined,
+engagements: tag === 'engagements' ? state.engagements : undefined,
 shopId: session.activeShopId,
 shopDelta: shopDelta
 };
@@ -2273,13 +2312,40 @@ if (lbl) lbl.textContent = text;
 }
 function updateAdminAlertBadge() {
 const pill = document.getElementById('admin-alert-pill');
-if (!pill) return;
+if (pill) {
 const openCount = (state.caAlertsLog || []).filter(function(a) { return a.status !== 'ACK'; }).length;
 if (openCount > 0) {
 pill.textContent = String(openCount);
 pill.classList.remove('hidden');
 } else {
 pill.classList.add('hidden');
+}
+}
+const engPill = document.getElementById('engagements-nav-pill');
+if (engPill && session.loggedIn) {
+const nowD = todayISO();
+const activeEngs = (state.engagements || []).filter(function(e) { return e && (!e.endDate || e.endDate >= nowD); });
+let countBadge = 0;
+if (session.role === 'direction') {
+activeEngs.forEach(function(e) {
+SHOPS.forEach(function(s) {
+const se = (e.shopEntries && e.shopEntries[s.id]) || {};
+if (!se.validated) countBadge++;
+});
+});
+} else {
+const sid = session.activeShopId;
+activeEngs.forEach(function(e) {
+const se = (e.shopEntries && e.shopEntries[sid]) || {};
+if (!se.validated) countBadge++;
+});
+}
+if (countBadge > 0) {
+engPill.textContent = String(countBadge);
+engPill.classList.remove('hidden');
+} else {
+engPill.classList.add('hidden');
+}
 }
 }
 function registerCAAlert(shopId, datesArr, detailsText, diffPct, reason, kind) {
@@ -2745,7 +2811,7 @@ if (p.role === 'custom' && p.customAccessId) {
 const acc = (state.customAccesses || []).find(function(a) { return a.id === p.customAccessId && a.active !== false; });
 if (!acc) return false;
 session.customAccessId = acc.id;
-session.allowedTabs = p.allowedTabs || acc.tabs || ['forecast', 'petries', 'flour', 'ft', 'vph'];
+session.allowedTabs = p.allowedTabs || acc.tabs || ['forecast', 'petries', 'flour', 'ft', 'vph', 'engagements'];
 }
 if (p.activeShopId) session.activeShopId = p.activeShopId;
 if (p.tab) session.tab = p.tab;
@@ -2784,7 +2850,7 @@ netTab.classList.remove('hidden');
 } else if (profile === 'custom') {
 const acc = customAcc || (state.customAccesses || []).find(function(a) { return a.id === session.customAccessId; });
 session.customAccessId = acc ? acc.id : null;
-session.allowedTabs = (acc && Array.isArray(acc.tabs) && acc.tabs.length) ? acc.tabs.filter(function(t) { return t !== 'network'; }) : ['forecast', 'petries', 'flour', 'ft', 'vph'];
+session.allowedTabs = (acc && Array.isArray(acc.tabs) && acc.tabs.length) ? acc.tabs.filter(function(t) { return t !== 'network'; }) : ['forecast', 'petries', 'flour', 'ft', 'vph', 'engagements'];
 const allowedShops = getAccessibleShopsForSession();
 if (!allowedShops.some(function(s) { return s.id === session.activeShopId; })) {
 session.activeShopId = allowedShops[0].id;
@@ -5518,7 +5584,7 @@ html += '<label class="flex items-center gap-1.5 bg-white border border-stone-20
 html += '</div></div>';
 html += '<div class="flex flex-wrap items-center justify-between gap-3 pt-1">';
 html += '<div class="flex flex-wrap items-center gap-3"><span class="font-bold">Onglets autorisés :</span>';
-[['forecast','1. Prévisions'],['petries','2. Pétries'],['flour','3. Farines'],['ft','4. 39 FT'],['vph','5. VPH/SOS']].forEach(function(tbPair) {
+[['forecast','1. Prévisions'],['petries','2. Pétries'],['flour','3. Farines'],['ft','4. 39 FT'],['vph','5. VPH/SOS'],['engagements','6. Engagements']].forEach(function(tbPair) {
 html += '<label class="flex items-center gap-1 bg-white border border-stone-200 rounded-lg px-2 py-1 cursor-pointer"><input type="checkbox" value="' + tbPair[0] + '" class="ca-acc-tab-cb accent-amber-700" checked><span>' + tbPair[1] + '</span></label>';
 });
 html += '</div>';
@@ -6482,8 +6548,689 @@ else if (session.tab === 'petries') renderTabPetries();
 else if (session.tab === 'flour') renderTabFlour();
 else if (session.tab === 'ft') renderTabFT();
 else if (session.tab === 'vph') renderTabVPH();
+else if (session.tab === 'engagements') renderTabEngagements();
 else if (session.tab === 'network') renderTabNetwork();
 }
+
+function getEngagementProductDeliveryDates(eng, prod) {
+if (Array.isArray(prod.deliveryDates) && prod.deliveryDates.length) {
+return prod.deliveryDates.slice().sort();
+}
+if (Array.isArray(eng.deliveryDates) && eng.deliveryDates.length) {
+return eng.deliveryDates.slice().sort();
+}
+return eng.startDate ? [eng.startDate] : [todayISO()];
+}
+
+function renderTabEngagements() {
+const container = document.getElementById('tab-engagements');
+if (!container) return;
+const isAdmin = (session.role === 'direction');
+const shopId = session.activeShopId;
+const shopMeta = SHOPS.find(function(s) { return s.id === shopId; }) || SHOPS[0];
+if (!Array.isArray(state.engagements)) state.engagements = [];
+
+if (!session.engDraftProducts) {
+session.engDraftProducts = [
+{ id: 'ep_' + Date.now() + '_1', name: '', packSize: 10, unitLabel: 'colis', deliveryDates: [todayISO()] }
+];
+}
+if (!session.engSelectedCampaignId && state.engagements.length) {
+session.engSelectedCampaignId = state.engagements[0].id;
+}
+if (session.engSelectedCampaignId && !state.engagements.some(function(e) { return e.id === session.engSelectedCampaignId; })) {
+session.engSelectedCampaignId = state.engagements.length ? state.engagements[0].id : null;
+}
+
+let html = '';
+
+// EN-TÊTE & EXPLICATION DU FONCTIONNEMENT
+html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">';
+html += '<div><h2 class="font-extrabold text-base text-stone-900">📦 Engagements Fermes Boutiques (Quantités, Colisages & Dates de Livraison)</h2>';
+html += '<p class="text-xs text-slate-500">' + (isAdmin
+? 'Créez vos campagnes d'engagements fermes, définissez les produits, colisages, périodes (début → fin) et dates de livraison multiples. Suivez en direct les boutiques validées / non validées et exportez le récapitulatif PDF ou Excel.'
+: 'Consultez vos engagements fermes en cours pour <strong>' + esc(shopMeta.name) + '</strong>. Votre saisie est sauvegardée automatiquement dans le Cloud au fur et à mesure, mais <strong>vous devez cliquer sur « Valider mes engagements »</strong> pour les transmettre officiellement à la Direction.') + '</p></div>';
+if (isAdmin) {
+html += '<div class="flex flex-wrap items-center gap-2">';
+html += '<button type="button" id="eng-toggle-creator-btn" class="rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold px-3.5 py-2 shadow-sm">' + (session.engHideCreator ? '➕ Créer un nouvel engagement' : '➖ Masquer le formulaire de création') + '</button>';
+html += '</div>';
+}
+html += '</div>';
+
+// ESPACE CRÉATION DIRECTION (SI DIRECTION)
+if (isAdmin && !session.engHideCreator) {
+html += '<div class="bg-white rounded-2xl border-2 border-amber-300 shadow-sm p-4 space-y-4 text-xs">';
+html += '<div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 pb-2">';
+html += '<div class="font-extrabold text-sm text-amber-950">🔐 Direction : Paramétrer une Nouvelle Période d'Engagements Fermes</div>';
+html += '<span class="text-[11px] text-amber-800 font-semibold">Diffusion immédiate vers les 9 boutiques</span>';
+html += '</div>';
+
+html += '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">';
+html += '<div class="lg:col-span-2"><label class="block font-bold text-stone-800 mb-1">Titre de la campagne / opération</label><input id="eng-new-title" type="text" placeholder="Ex: Engagements Galettes & Brioches Rois 2027 / Fêtes..." value="' + esc(session.engDraftTitle || '') + '" class="w-full rounded-xl border border-stone-300 p-2 font-bold"></div>';
+html += '<div><label class="block font-bold text-stone-800 mb-1">📅 Début des engagements</label><input id="eng-new-start" type="date" value="' + esc(session.engDraftStart || todayISO()) + '" class="w-full rounded-xl border border-stone-300 p-2 font-bold"></div>';
+html += '<div><label class="block font-bold text-stone-800 mb-1">📅 Fin des engagements</label><input id="eng-new-end" type="date" value="' + esc(session.engDraftEnd || addDaysISO(todayISO(), 14)) + '" class="w-full rounded-xl border border-stone-300 p-2 font-bold"></div>';
+html += '</div>';
+
+html += '<div class="space-y-2.5">';
+html += '<div class="flex flex-wrap items-center justify-between gap-2">';
+html += '<span class="font-extrabold text-stone-900">Produits à engager, Colisage & Dates de livraison par produit :</span>';
+html += '<button type="button" id="eng-add-prod-row-btn" class="rounded-xl bg-stone-800 hover:bg-stone-700 text-white font-bold px-3 py-1.5">+ Ajouter un produit</button>';
+html += '</div>';
+
+(session.engDraftProducts || []).forEach(function(dp, pIdx) {
+const dDates = Array.isArray(dp.deliveryDates) && dp.deliveryDates.length ? dp.deliveryDates : [todayISO()];
+html += '<div class="rounded-xl border border-stone-300 bg-stone-50 p-3 space-y-2.5">';
+html += '<div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">';
+html += '<div class="sm:col-span-5"><label class="block font-bold text-slate-700 mb-1">Produit #' + (pIdx + 1) + ' (saisie libre ou choix catalogue)</label>';
+html += '<input type="text" list="eng-catalog-datalist" data-edp-name="' + pIdx + '" value="' + esc(dp.name || '') + '" placeholder="Ex: Galette Frangipane 6p / Bûche Chocolat..." class="w-full rounded-lg border border-stone-300 bg-white p-2 font-bold text-stone-900"></div>';
+html += '<div class="sm:col-span-3"><label class="block font-bold text-slate-700 mb-1">Colisage (pièces / colis)</label>';
+html += '<input type="number" min="1" step="1" data-edp-pack="' + pIdx + '" value="' + (Number(dp.packSize) || 1) + '" class="w-full rounded-lg border border-amber-400 bg-amber-50/60 p-2 text-center font-extrabold text-amber-950"></div>';
+html += '<div class="sm:col-span-3"><label class="block font-bold text-slate-700 mb-1">Unité de commande</label>';
+html += '<select data-edp-unit="' + pIdx + '" class="w-full rounded-lg border border-stone-300 bg-white p-2 font-semibold">';
+['colis', 'carton', 'plaque', 'lot', 'pièce'].forEach(function(u) {
+html += '<option value="' + u + '"' + ((dp.unitLabel || 'colis') === u ? ' selected' : '') + '>' + u + '</option>';
+});
+html += '</select></div>';
+html += '<div class="sm:col-span-1 text-right">';
+if (session.engDraftProducts.length > 1) {
+html += '<button type="button" data-edp-del="' + pIdx + '" class="rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold px-2.5 py-2" title="Retirer ce produit">✕</button>';
+}
+html += '</div></div>';
+
+html += '<div class="flex flex-wrap items-center gap-2 pt-1 border-t border-stone-200">';
+html += '<span class="font-bold text-slate-700">🚚 Date(s) de livraison à engager pour ce produit :</span>';
+dDates.forEach(function(dd, dIdx) {
+html += '<span class="inline-flex items-center gap-1 bg-white border border-emerald-300 rounded-lg px-2 py-1 text-xs font-bold text-emerald-950">';
+html += '📅 ' + formatFullFR(dd);
+if (dDates.length > 1) {
+html += '<button type="button" data-edp-deldate="' + pIdx + ':' + dIdx + '" class="text-rose-600 hover:text-rose-800 font-extrabold ml-1">×</button>';
+}
+html += '</span>';
+});
+html += '<input type="date" data-edp-newdate="' + pIdx + '" value="' + addDaysISO(dDates[dDates.length - 1] || todayISO(), 1) + '" class="rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs font-semibold">';
+html += '<button type="button" data-edp-adddate="' + pIdx + '" class="rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-2.5 py-1">+ Ajouter date livraison</button>';
+html += '</div></div>';
+});
+
+html += '<datalist id="eng-catalog-datalist">';
+(state.products || []).forEach(function(p) {
+html += '<option value="' + esc(p.name) + '"></option>';
+});
+html += '</datalist>';
+html += '</div>';
+
+html += '<div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-stone-200">';
+html += '<span class="text-[11px] text-slate-500">Les boutiques verront immédiatement cet engagement et devront le valider.</span>';
+html += '<button type="button" id="eng-publish-campaign-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-5 py-2.5 shadow-sm">🚀 Publier l'engagement ferme aux 9 boutiques</button>';
+html += '</div></div>';
+}
+
+// SÉLECTEUR DE CAMPAGNE D'ENGAGEMENT EN COURS
+if (!state.engagements.length) {
+html += '<div class="bg-white rounded-2xl border border-stone-200 p-8 text-center text-xs text-slate-500 space-y-2">';
+html += '<div class="text-2xl">📦</div>';
+html += '<div class="font-bold text-stone-800 text-sm">Aucune période d'engagements fermes créée pour le moment.</div>';
+html += '<div>' + (isAdmin ? 'Utilisez le formulaire ci-dessus pour publier votre première campagne d'engagements.' : 'La Direction n'a pas encore publié d'engagement ferme.') + '</div>';
+html += '</div>';
+container.innerHTML = html;
+bindEngagementCreatorEvents(container, isAdmin);
+return;
+}
+
+html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">';
+html += '<div class="flex flex-wrap items-center gap-1.5">';
+html += '<span class="font-extrabold text-stone-700 mr-1">Campagne :</span>';
+state.engagements.forEach(function(eng) {
+const isSel = eng.id === session.engSelectedCampaignId;
+let valCount = 0;
+SHOPS.forEach(function(s) {
+if (eng.shopEntries && eng.shopEntries[s.id] && eng.shopEntries[s.id].validated) valCount++;
+});
+const myEntry = (eng.shopEntries && eng.shopEntries[shopId]) || {};
+const pillTxt = isAdmin ? (valCount + '/9 validés') : (myEntry.validated ? '✓ Validé' : '⏳ À valider');
+html += '<button type="button" data-sel-eng="' + esc(eng.id) + '" class="rounded-xl px-3 py-1.5 font-bold border transition flex items-center gap-1.5 ' + (isSel ? 'bg-amber-700 text-white border-amber-800 shadow-sm' : 'bg-stone-50 text-stone-800 border-stone-300 hover:bg-stone-100') + '">';
+html += '<span>' + esc(eng.title) + '</span>';
+html += '<span class="text-[10px] px-1.5 py-0.2 rounded-full ' + (isSel ? 'bg-white/20 text-white' : (valCount === 9 || myEntry.validated ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-950')) + '">' + pillTxt + '</span>';
+html += '</button>';
+});
+html += '</div>';
+if (isAdmin && session.engSelectedCampaignId) {
+html += '<button type="button" id="eng-del-campaign-btn" class="rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold px-2.5 py-1.5">🗑️ Supprimer cette campagne</button>';
+}
+html += '</div>';
+
+const curEng = state.engagements.find(function(e) { return e.id === session.engSelectedCampaignId; }) || state.engagements[0];
+if (!curEng.shopEntries) curEng.shopEntries = {};
+
+// =========================================================================
+// VUE BOUTIQUE : SAISIE EN COURS (AUTO-SAVE CLOUD) + VALIDATION OBLIGATOIRE
+// =========================================================================
+if (!isAdmin) {
+if (!curEng.shopEntries[shopId]) {
+curEng.shopEntries[shopId] = { draft: {}, validated: false, validatedAt: null, updatedAt: Date.now() };
+}
+const sEntry = curEng.shopEntries[shopId];
+if (!sEntry.draft) sEntry.draft = {};
+const isVal = !!sEntry.validated;
+const readOnlyMode = isReadOnlyCustomSession();
+
+html += '<div class="rounded-2xl border-2 p-4 flex flex-wrap items-center justify-between gap-3 ' + (isVal ? 'border-emerald-400 bg-emerald-50/70' : 'border-amber-400 bg-amber-50/80') + '">';
+html += '<div class="space-y-1">';
+html += '<div class="flex flex-wrap items-center gap-2">';
+html += '<span class="font-extrabold text-sm text-stone-950">' + esc(curEng.title) + '</span>';
+html += '<span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white border border-stone-300 text-stone-800">📅 Période : du ' + esc(formatFullFR(curEng.startDate)) + ' au ' + esc(formatFullFR(curEng.endDate)) + '</span>';
+html += '<span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full ' + (isVal ? 'bg-emerald-700 text-white' : 'bg-amber-600 text-white') + '">' + (isVal ? ('✅ Engagements validés le ' + new Date(sEntry.validatedAt).toLocaleString('fr-FR')) : '⏳ Brouillon Cloud (Non encore visible par la Direction)') + '</span>';
+html += '</div>';
+html += '<p class="text-xs text-slate-700">☁️ <strong>Sauvegarde Cloud automatique :</strong> Chaque quantité saisie est conservée en mémoire dans le Cloud au fur et à mesure, même avant validation. La Direction n'y aura accès qu'une fois que vous aurez cliqué sur <strong>Valider mes engagements</strong>.</p>';
+html += '</div>';
+html += '<div class="flex flex-wrap items-center gap-2">';
+if (!readOnlyMode) {
+if (isVal) {
+html += '<button type="button" id="shop-eng-unlock-btn" class="rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold px-3.5 py-2">✏️ Rouvrir pour modifier</button>';
+} else {
+html += '<button type="button" id="shop-eng-validate-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold px-4 py-2.5 shadow-md">✅ Valider mes engagements fermes</button>';
+}
+}
+html += '<button type="button" id="shop-eng-print-btn" class="rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold px-3 py-2">🖨️ Imprimer ma fiche</button>';
+html += '</div></div>';
+
+html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">';
+html += '<div class="overflow-x-auto"><table class="w-full text-xs border-collapse">';
+html += '<thead class="bg-stone-100 border-b-2 border-stone-300 text-slate-700"><tr>';
+html += '<th class="p-3 text-left">Produit engagé</th>';
+html += '<th class="p-3 text-center">Colisage</th>';
+html += '<th class="p-3 text-left">Dates de livraison & Quantités engagées</th>';
+html += '<th class="p-3 text-right">Total Colis</th>';
+html += '<th class="p-3 text-right">Total Pièces</th>';
+html += '</tr></thead><tbody class="divide-y divide-stone-100">';
+
+let grandPacks = 0;
+let grandPieces = 0;
+
+(curEng.products || []).forEach(function(prod) {
+const dDates = getEngagementProductDeliveryDates(curEng, prod);
+const pSize = Math.max(1, Number(prod.packSize) || 1);
+const uLbl = prod.unitLabel || 'colis';
+let prodPacks = 0;
+
+html += '<tr class="hover:bg-amber-50/30">';
+html += '<td class="p-3 font-extrabold text-stone-900 align-top">' + esc(prod.name) + '</td>';
+html += '<td class="p-3 text-center align-top"><span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-950 font-bold">1 ' + esc(uLbl) + ' = ' + pSize + ' pces</span></td>';
+html += '<td class="p-3 space-y-2">';
+
+dDates.forEach(function(dIso) {
+const cellKey = prod.id + '__' + dIso;
+const packsVal = Math.max(0, Number(sEntry.draft[cellKey]) || 0);
+const piecesVal = packsVal * pSize;
+prodPacks += packsVal;
+html += '<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5">';
+html += '<span class="font-bold text-stone-800">🚚 Livraison du ' + esc(formatFullFR(dIso)) + '</span>';
+html += '<div class="flex items-center gap-2">';
+html += '<input type="number" min="0" step="1" data-shop-eng-cell="' + esc(cellKey) + '" value="' + packsVal + '"' + ((isVal || readOnlyMode) ? ' disabled' : '') + ' class="w-20 rounded-lg border border-amber-400 bg-white px-2 py-1 text-center font-extrabold text-stone-900 disabled:bg-stone-100 disabled:text-slate-500">';
+html += '<span class="text-slate-600 font-semibold">' + esc(uLbl) + '(s)</span>';
+html += '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 font-extrabold min-w-[75px] text-right">= ' + piecesVal + ' pces</span>';
+html += '</div></div>';
+});
+
+const prodPieces = prodPacks * pSize;
+grandPacks += prodPacks;
+grandPieces += prodPieces;
+
+html += '</td>';
+html += '<td class="p-3 text-right font-extrabold text-stone-900 align-top">' + prodPacks + ' ' + esc(uLbl) + '(s)</td>';
+html += '<td class="p-3 text-right font-extrabold text-emerald-800 align-top">' + prodPieces + ' pces</td>';
+html += '</tr>';
+});
+
+html += '<tr class="bg-stone-900 text-white font-extrabold">';
+html += '<td colspan="3" class="p-3 text-right text-amber-300">TOTAL ENGAGEMENTS FERMES — ' + esc(shopMeta.name.toUpperCase()) + ' :</td>';
+html += '<td class="p-3 text-right">' + grandPacks + ' colis/unités</td>';
+html += '<td class="p-3 text-right text-emerald-300">' + grandPieces + ' pièces</td>';
+html += '</tr>';
+html += '</tbody></table></div></div>';
+}
+
+// =========================================================================
+// VUE DIRECTION : VISU VALIDÉ / NON VALIDÉ + MASQUAGE NON VALIDÉ + EXPORT PDF/EXCEL
+// =========================================================================
+if (isAdmin) {
+let validatedShops = [];
+let pendingShops = [];
+SHOPS.forEach(function(s) {
+const se = (curEng.shopEntries && curEng.shopEntries[s.id]) || {};
+if (se.validated) validatedShops.push({ shop: s, entry: se });
+else pendingShops.push({ shop: s, entry: se });
+});
+
+// VISU STATUT VALIDATION DES 9 BOUTIQUES
+html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 space-y-3 text-xs">';
+html += '<div class="flex flex-wrap items-center justify-between gap-2">';
+html += '<div><h3 class="font-extrabold text-sm text-stone-900">👁️ Suivi des Validations Boutiques — ' + esc(curEng.title) + ' (du ' + formatShortFR(curEng.startDate) + ' au ' + formatShortFR(curEng.endDate) + ')</h3>';
+html += '<p class="text-slate-500 mt-0.5">🔒 Confidentialité de saisie : tant qu'une boutique n'a pas cliqué sur <strong>Valider mes engagements</strong>, ses quantités restent masquées pour la Direction (mais sauvegardées en Cloud pour la boutique).</p></div>';
+html += '<div class="flex items-center gap-2 font-extrabold">';
+html += '<span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300">✅ Validés : ' + validatedShops.length + ' / 9</span>';
+html += '<span class="px-3 py-1 rounded-full bg-rose-100 text-rose-900 border border-rose-300">⏳ Non validés : ' + pendingShops.length + ' / 9</span>';
+html += '</div></div>';
+
+html += '<div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-9 gap-2">';
+SHOPS.forEach(function(s) {
+const se = (curEng.shopEntries && curEng.shopEntries[s.id]) || {};
+const ok = !!se.validated;
+const hasDraftActivity = !ok && se.draft && Object.keys(se.draft).some(function(k) { return Number(se.draft[k]) > 0; });
+html += '<div class="rounded-xl border p-2.5 flex flex-col justify-between ' + (ok ? 'border-emerald-400 bg-emerald-50 text-emerald-950' : 'border-rose-300 bg-rose-50/70 text-rose-950') + '">';
+html += '<div class="font-extrabold text-[11px] truncate" title="' + esc(s.name) + '">' + esc(s.name) + '</div>';
+if (ok) {
+const dtV = se.validatedAt ? new Date(se.validatedAt).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'Validé';
+html += '<div class="mt-1 text-[10px] font-extrabold text-emerald-800">✅ VALIDÉ</div>';
+html += '<div class="text-[9.5px] opacity-75">' + esc(dtV) + '</div>';
+} else {
+html += '<div class="mt-1 text-[10px] font-extrabold text-rose-700">🔒 NON VALIDÉ</div>';
+html += '<div class="text-[9.5px] text-amber-900 font-semibold">' + (hasDraftActivity ? '✍️ Saisie en cours...' : 'En attente') + '</div>';
+}
+html += '</div>';
+});
+html += '</div></div>';
+
+// FILTRES & EXPORT RÉCAPITULATIF PDF / EXCEL (PAR PÉRIODE OU PAR PRODUITS + MAGASINS)
+const filterStart = session.engFilterStart || curEng.startDate || '';
+const filterEnd = session.engFilterEnd || curEng.endDate || '';
+const filterProdIds = Array.isArray(session.engFilterProdIds) ? session.engFilterProdIds : [];
+
+html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 space-y-3 text-xs">';
+html += '<div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 pb-2.5">';
+html += '<div class="font-extrabold text-sm text-stone-900">📊 Tableau Récapitulatif & Export PDF / Excel (Boutiques Validées)</div>';
+html += '<div class="flex flex-wrap items-center gap-2">';
+html += '<button type="button" id="eng-export-excel-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-3.5 py-2 shadow-sm">📊 Exporter Tableau Excel (.XLS)</button>';
+html += '<button type="button" id="eng-export-pdf-btn" class="rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-bold px-3.5 py-2 shadow-sm">📄 Exporter / Imprimer Récap PDF A4</button>';
+html += '</div></div>';
+
+html += '<div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end bg-stone-50 p-3 rounded-xl border border-stone-200">';
+html += '<div class="md:col-span-3"><label class="block font-bold mb-1">Filtrer livraison Du :</label><input id="eng-flt-start" type="date" value="' + esc(filterStart) + '" class="w-full rounded-lg border border-stone-300 bg-white p-1.5 font-semibold"></div>';
+html += '<div class="md:col-span-3"><label class="block font-bold mb-1">Au :</label><input id="eng-flt-end" type="date" value="' + esc(filterEnd) + '" class="w-full rounded-lg border border-stone-300 bg-white p-1.5 font-semibold"></div>';
+html += '<div class="md:col-span-4"><label class="block font-bold mb-1">Filtrer sur un produit spécifique :</label><select id="eng-flt-prod" class="w-full rounded-lg border border-stone-300 bg-white p-1.5 font-bold">';
+html += '<option value="ALL">Tous les produits de la campagne (' + (curEng.products || []).length + ')</option>';
+(curEng.products || []).forEach(function(p) {
+const isP = filterProdIds.length === 1 && filterProdIds[0] === p.id;
+html += '<option value="' + esc(p.id) + '"' + (isP ? ' selected' : '') + '>' + esc(p.name) + ' (colisage ' + (p.packSize || 1) + ')</option>';
+});
+html += '</select></div>';
+html += '<div class="md:col-span-2"><button type="button" id="eng-flt-reset-btn" class="w-full rounded-lg bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold py-1.5 px-2">Réinitialiser</button></div>';
+html += '</div>';
+
+html += buildEngagementRecapTableHTML(curEng, filterStart, filterEnd, filterProdIds, false);
+html += '</div>';
+}
+
+container.innerHTML = html;
+
+// BINDING DES ÉVÉNEMENTS
+bindEngagementCreatorEvents(container, isAdmin);
+
+container.querySelectorAll('[data-sel-eng]').forEach(function(btn) {
+btn.onclick = function() {
+session.engSelectedCampaignId = btn.getAttribute('data-sel-eng');
+session.engFilterStart = '';
+session.engFilterEnd = '';
+session.engFilterProdIds = [];
+renderTabEngagements();
+};
+});
+
+const delCampBtn = document.getElementById('eng-del-campaign-btn');
+if (delCampBtn) {
+delCampBtn.onclick = function() {
+state.engagements = state.engagements.filter(function(e) { return e.id !== curEng.id; });
+session.engSelectedCampaignId = state.engagements.length ? state.engagements[0].id : null;
+pushCloudDelta('engagements');
+updateAdminAlertBadge();
+renderTabEngagements();
+showToast('🗑️ Campagne d'engagements supprimée');
+};
+}
+
+// Saisie boutique (sauvegarde Cloud continue même sans validation)
+container.querySelectorAll('[data-shop-eng-cell]').forEach(function(inp) {
+inp.oninput = function() {
+const cellKey = inp.getAttribute('data-shop-eng-cell');
+const val = Math.max(0, Math.floor(Number(inp.value) || 0));
+const se = curEng.shopEntries[shopId];
+if (!se || se.validated) return;
+se.draft[cellKey] = val;
+se.updatedAt = Date.now();
+curEng.updatedAt = Date.now();
+pushCloudDeltaDebounced('engagements', 350);
+};
+inp.onchange = function() {
+const cellKey = inp.getAttribute('data-shop-eng-cell');
+const val = Math.max(0, Math.floor(Number(inp.value) || 0));
+const se = curEng.shopEntries[shopId];
+if (!se || se.validated) return;
+se.draft[cellKey] = val;
+se.updatedAt = Date.now();
+curEng.updatedAt = Date.now();
+pushCloudDelta('engagements');
+renderTabEngagements();
+};
+});
+
+const valShopBtn = document.getElementById('shop-eng-validate-btn');
+if (valShopBtn) {
+valShopBtn.onclick = function() {
+const se = curEng.shopEntries[shopId];
+if (!se) return;
+se.validated = true;
+se.validatedAt = Date.now();
+se.updatedAt = Date.now();
+curEng.updatedAt = Date.now();
+pushCloudDelta('engagements');
+updateAdminAlertBadge();
+renderTabEngagements();
+showToast('✅ Engagements fermes validés et transmis à la Direction !');
+};
+}
+
+const unlockShopBtn = document.getElementById('shop-eng-unlock-btn');
+if (unlockShopBtn) {
+unlockShopBtn.onclick = function() {
+const se = curEng.shopEntries[shopId];
+if (!se) return;
+se.validated = false;
+se.updatedAt = Date.now();
+curEng.updatedAt = Date.now();
+pushCloudDelta('engagements');
+updateAdminAlertBadge();
+renderTabEngagements();
+showToast('✏️ Saisie rouverte : n'oubliez pas de re-valider après modification', 'warn');
+};
+}
+
+const shopPrintBtn = document.getElementById('shop-eng-print-btn');
+if (shopPrintBtn) {
+shopPrintBtn.onclick = function() {
+const se = curEng.shopEntries[shopId] || { draft: {} };
+let ph = '<div style="font-family:Arial,sans-serif;color:#000;">';
+ph += '<h2 style="margin:0 0 4px 0;font-size:15px;">ENGAGEMENTS FERMES — CHEZ JULES (' + esc(shopMeta.name) + ')</h2>';
+ph += '<p style="margin:0 0 8px 0;font-size:11px;">Opération : <strong>' + esc(curEng.title) + '</strong> • Période : du ' + esc(formatFullFR(curEng.startDate)) + ' au ' + esc(formatFullFR(curEng.endDate)) + ' • Statut : <strong>' + (se.validated ? 'VALIDÉ' : 'BROUILLON NON VALIDÉ') + '</strong></p>';
+ph += '<table class="p-table"><thead><tr><th>Produit</th><th>Colisage</th><th>Date de livraison</th><th>Qté Colis</th><th>Total Pièces</th></tr></thead><tbody>';
+(curEng.products || []).forEach(function(prod) {
+const dDates = getEngagementProductDeliveryDates(curEng, prod);
+const pSize = Math.max(1, Number(prod.packSize) || 1);
+dDates.forEach(function(dIso) {
+const pk = Number(se.draft[prod.id + '__' + dIso]) || 0;
+ph += '<tr><td><strong>' + esc(prod.name) + '</strong></td><td>' + pSize + ' pces/' + esc(prod.unitLabel || 'colis') + '</td><td>' + esc(formatFullFR(dIso)) + '</td><td><strong>' + pk + '</strong></td><td><strong>' + (pk * pSize) + ' pces</strong></td></tr>';
+});
+});
+ph += '</tbody></table></div>';
+document.getElementById('print-sheet').innerHTML = ph;
+openModal('Fiche Engagements — ' + shopMeta.name, ph, true);
+};
+}
+
+// Filtres & Exports Direction
+const fltStartEl = document.getElementById('eng-flt-start');
+const fltEndEl = document.getElementById('eng-flt-end');
+const fltProdEl = document.getElementById('eng-flt-prod');
+const fltResetEl = document.getElementById('eng-flt-reset-btn');
+if (fltStartEl) fltStartEl.onchange = function() { session.engFilterStart = fltStartEl.value; renderTabEngagements(); };
+if (fltEndEl) fltEndEl.onchange = function() { session.engFilterEnd = fltEndEl.value; renderTabEngagements(); };
+if (fltProdEl) fltProdEl.onchange = function() {
+session.engFilterProdIds = (fltProdEl.value && fltProdEl.value !== 'ALL') ? [fltProdEl.value] : [];
+renderTabEngagements();
+};
+if (fltResetEl) fltResetEl.onclick = function() {
+session.engFilterStart = curEng.startDate;
+session.engFilterEnd = curEng.endDate;
+session.engFilterProdIds = [];
+renderTabEngagements();
+};
+
+const expExcelBtn = document.getElementById('eng-export-excel-btn');
+if (expExcelBtn) {
+expExcelBtn.onclick = function() {
+exportEngagementExcel(curEng, session.engFilterStart || curEng.startDate, session.engFilterEnd || curEng.endDate, session.engFilterProdIds || []);
+};
+}
+const expPdfBtn = document.getElementById('eng-export-pdf-btn');
+if (expPdfBtn) {
+expPdfBtn.onclick = function() {
+const fStart = session.engFilterStart || curEng.startDate;
+const fEnd = session.engFilterEnd || curEng.endDate;
+const fProds = session.engFilterProdIds || [];
+let ph = '<div style="font-family:Arial,sans-serif;color:#000;">';
+ph += '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #000;padding-bottom:4px;margin-bottom:6px;">';
+ph += '<div><strong style="font-size:14px;">CHEZ JULES — RÉCAPITULATIF RÉSEAU ENGAGEMENTS FERMES</strong><div style="font-size:10px;">Campagne : <strong>' + esc(curEng.title) + '</strong> • Période filtrée : <strong>' + esc(formatFullFR(fStart)) + ' → ' + esc(formatFullFR(fEnd)) + '</strong></div></div>';
+ph += '<div style="font-size:10px;text-align:right;">Édité le ' + esc(formatFullFR(todayISO())) + '</div></div>';
+ph += buildEngagementRecapTableHTML(curEng, fStart, fEnd, fProds, true);
+ph += '</div>';
+document.getElementById('print-sheet').innerHTML = ph;
+openModal('Récapitulatif PDF A4 — Engagements Fermes', ph, true);
+};
+}
+}
+
+function bindEngagementCreatorEvents(container, isAdmin) {
+if (!isAdmin) return;
+const toggleBtn = document.getElementById('eng-toggle-creator-btn');
+if (toggleBtn) {
+toggleBtn.onclick = function() {
+session.engHideCreator = !session.engHideCreator;
+renderTabEngagements();
+};
+}
+function syncCreatorInputsToSession() {
+const tEl = document.getElementById('eng-new-title');
+const sEl = document.getElementById('eng-new-start');
+const eEl = document.getElementById('eng-new-end');
+if (tEl) session.engDraftTitle = tEl.value;
+if (sEl) session.engDraftStart = sEl.value;
+if (eEl) session.engDraftEnd = eEl.value;
+(session.engDraftProducts || []).forEach(function(dp, idx) {
+const nEl = container.querySelector('[data-edp-name="' + idx + '"]');
+const pEl = container.querySelector('[data-edp-pack="' + idx + '"]');
+const uEl = container.querySelector('[data-edp-unit="' + idx + '"]');
+if (nEl) dp.name = nEl.value;
+if (pEl) dp.packSize = Math.max(1, Math.floor(Number(pEl.value) || 1));
+if (uEl) dp.unitLabel = uEl.value || 'colis';
+});
+}
+const addProdBtn = document.getElementById('eng-add-prod-row-btn');
+if (addProdBtn) {
+addProdBtn.onclick = function() {
+syncCreatorInputsToSession();
+const baseDate = session.engDraftStart || todayISO();
+session.engDraftProducts.push({
+id: 'ep_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+name: '',
+packSize: 10,
+unitLabel: 'colis',
+deliveryDates: [baseDate]
+});
+renderTabEngagements();
+};
+}
+container.querySelectorAll('[data-edp-del]').forEach(function(btn) {
+btn.onclick = function() {
+syncCreatorInputsToSession();
+const idx = Number(btn.getAttribute('data-edp-del'));
+session.engDraftProducts.splice(idx, 1);
+renderTabEngagements();
+};
+});
+container.querySelectorAll('[data-edp-adddate]').forEach(function(btn) {
+btn.onclick = function() {
+syncCreatorInputsToSession();
+const idx = Number(btn.getAttribute('data-edp-adddate'));
+const dInp = container.querySelector('[data-edp-newdate="' + idx + '"]');
+const newD = dInp && dInp.value;
+if (!newD) { showToast('Choisissez une date de livraison à ajouter', 'warn'); return; }
+const dp = session.engDraftProducts[idx];
+if (!Array.isArray(dp.deliveryDates)) dp.deliveryDates = [];
+if (dp.deliveryDates.indexOf(newD) === -1) {
+dp.deliveryDates.push(newD);
+dp.deliveryDates.sort();
+}
+renderTabEngagements();
+};
+});
+container.querySelectorAll('[data-edp-deldate]').forEach(function(btn) {
+btn.onclick = function() {
+syncCreatorInputsToSession();
+const parts = btn.getAttribute('data-edp-deldate').split(':');
+const pIdx = Number(parts[0]), dIdx = Number(parts[1]);
+const dp = session.engDraftProducts[pIdx];
+if (dp && Array.isArray(dp.deliveryDates) && dp.deliveryDates.length > 1) {
+dp.deliveryDates.splice(dIdx, 1);
+renderTabEngagements();
+}
+};
+});
+const pubBtn = document.getElementById('eng-publish-campaign-btn');
+if (pubBtn) {
+pubBtn.onclick = function() {
+syncCreatorInputsToSession();
+const title = (session.engDraftTitle || '').trim();
+const startD = session.engDraftStart || todayISO();
+const endD = session.engDraftEnd || startD;
+if (!title) { showToast('Saisissez un titre pour cette campagne d'engagements', 'warn'); return; }
+if (endD < startD) { showToast('La date de fin doit être postérieure ou égale à la date de début', 'warn'); return; }
+const cleanProds = (session.engDraftProducts || []).filter(function(p) { return (p.name || '').trim(); }).map(function(p, i) {
+return {
+id: 'ep_' + Date.now() + '_' + i,
+name: p.name.trim(),
+packSize: Math.max(1, Math.floor(Number(p.packSize) || 1)),
+unitLabel: p.unitLabel || 'colis',
+deliveryDates: (Array.isArray(p.deliveryDates) && p.deliveryDates.length) ? p.deliveryDates.slice().sort() : [startD]
+};
+});
+if (!cleanProds.length) { showToast('Ajoutez au moins un produit avec son nom et colisage', 'warn'); return; }
+const shopEntries = {};
+SHOPS.forEach(function(s) {
+shopEntries[s.id] = { draft: {}, validated: false, validatedAt: null, updatedAt: Date.now() };
+});
+const newCamp = {
+id: 'eng_' + Date.now(),
+title: title,
+startDate: startD,
+endDate: endD,
+products: cleanProds,
+shopEntries: shopEntries,
+createdAt: Date.now(),
+updatedAt: Date.now()
+};
+state.engagements.unshift(newCamp);
+session.engSelectedCampaignId = newCamp.id;
+session.engDraftTitle = '';
+session.engDraftProducts = [{ id: 'ep_' + Date.now() + '_0', name: '', packSize: 10, unitLabel: 'colis', deliveryDates: [startD] }];
+session.engHideCreator = true;
+pushCloudDelta('engagements');
+updateAdminAlertBadge();
+renderTabEngagements();
+showToast('🚀 Engagement ferme "' + title + '" publié auprès des 9 boutiques !');
+};
+}
+}
+
+function buildEngagementRecapTableHTML(eng, filterStart, filterEnd, filterProdIds, isPrintMode) {
+const prods = (eng.products || []).filter(function(p) {
+if (Array.isArray(filterProdIds) && filterProdIds.length > 0 && filterProdIds.indexOf(p.id) === -1) return false;
+return true;
+});
+const tblCls = isPrintMode ? 'p-table' : 'w-full text-xs border-collapse';
+let h = '<div class="' + (isPrintMode ? '' : 'overflow-x-auto border border-stone-200 rounded-xl') + '">';
+h += '<table class="' + tblCls + '">';
+h += '<thead class="bg-stone-100 text-slate-700 border-b border-stone-300"><tr>';
+h += '<th class="p-2 text-left">Produit & Colisage</th>';
+h += '<th class="p-2 text-left">Date Livraison</th>';
+SHOPS.forEach(function(s) {
+const se = (eng.shopEntries && eng.shopEntries[s.id]) || {};
+const shortName = s.name.split(' ')[0];
+h += '<th class="p-2 text-center ' + (se.validated ? 'bg-emerald-50 text-emerald-950' : 'bg-rose-50 text-rose-800') + '" title="' + esc(s.name + (se.validated ? ' (Validé)' : ' (Non validé — masqué)')) + '">';
+h += '<div>' + esc(shortName) + '</div>';
+h += '<div class="text-[9px] font-bold">' + (se.validated ? '✅ Validé' : '🔒 Masqué') + '</div>';
+h += '</th>';
+});
+h += '<th class="p-2 text-right bg-amber-100 text-amber-950">Total Colis</th>';
+h += '<th class="p-2 text-right bg-emerald-100 text-emerald-950">Total Pièces</th>';
+h += '</tr></thead><tbody class="divide-y divide-stone-100">';
+
+let lineCount = 0;
+let grandTotalPacks = 0;
+let grandTotalPieces = 0;
+const shopColTotalsPieces = {};
+SHOPS.forEach(function(s) { shopColTotalsPieces[s.id] = 0; });
+
+prods.forEach(function(prod) {
+const pSize = Math.max(1, Number(prod.packSize) || 1);
+const uLbl = prod.unitLabel || 'colis';
+const dDates = getEngagementProductDeliveryDates(eng, prod).filter(function(dIso) {
+if (filterStart && dIso < filterStart) return false;
+if (filterEnd && dIso > filterEnd) return false;
+return true;
+});
+dDates.forEach(function(dIso) {
+lineCount++;
+let rowPacks = 0;
+h += '<tr class="hover:bg-amber-50/30">';
+h += '<td class="p-2 font-bold text-stone-900">' + esc(prod.name) + ' <span class="text-[10px] font-normal text-slate-500">(' + pSize + ' pces/' + esc(uLbl) + ')</span></td>';
+h += '<td class="p-2 font-semibold text-stone-700 whitespace-nowrap">' + esc(formatFullFR(dIso)) + '</td>';
+SHOPS.forEach(function(s) {
+const se = (eng.shopEntries && eng.shopEntries[s.id]) || {};
+if (!se.validated) {
+h += '<td class="p-2 text-center text-[10px] text-rose-600 bg-rose-50/40 font-semibold" title="Non validé par la boutique">🔒 —</td>';
+} else {
+const pk = Math.max(0, Number((se.draft && se.draft[prod.id + '__' + dIso]) || 0));
+const pcs = pk * pSize;
+rowPacks += pk;
+shopColTotalsPieces[s.id] += pcs;
+h += '<td class="p-2 text-center">' + (pk > 0 ? ('<strong>' + pk + '</strong> <span class="text-[10px] text-slate-500">(' + pcs + ')</span>') : '<span class="text-slate-300">0</span>') + '</td>';
+}
+});
+const rowPieces = rowPacks * pSize;
+grandTotalPacks += rowPacks;
+grandTotalPieces += rowPieces;
+h += '<td class="p-2 text-right font-extrabold bg-amber-50/60 text-amber-950">' + rowPacks + ' ' + esc(uLbl) + '</td>';
+h += '<td class="p-2 text-right font-extrabold bg-emerald-50/60 text-emerald-900">' + rowPieces + ' pces</td>';
+h += '</tr>';
+});
+});
+
+if (!lineCount) {
+h += '<tr><td colspan="' + (SHOPS.length + 4) + '" class="p-4 text-center text-slate-400">Aucune date de livraison ne correspond aux filtres sélectionnés.</td></tr>';
+} else {
+h += '<tr class="bg-stone-900 text-white font-extrabold">';
+h += '<td colspan="2" class="p-2 text-right text-amber-300">TOTAUX ENGAGEMENTS VALIDÉS (PIÈCES) :</td>';
+SHOPS.forEach(function(s) {
+const se = (eng.shopEntries && eng.shopEntries[s.id]) || {};
+h += '<td class="p-2 text-center">' + (se.validated ? (shopColTotalsPieces[s.id] + ' pces') : '🔒') + '</td>';
+});
+h += '<td class="p-2 text-right text-amber-300">' + grandTotalPacks + ' colis</td>';
+h += '<td class="p-2 text-right text-emerald-300">' + grandTotalPieces + ' pces</td>';
+h += '</tr>';
+}
+
+h += '</tbody></table></div>';
+return h;
+}
+
+function exportEngagementExcel(eng, filterStart, filterEnd, filterProdIds) {
+const tableHtml = buildEngagementRecapTableHTML(eng, filterStart, filterEnd, filterProdIds, true);
+const xlsDoc = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">' +
+'<head><meta charset="UTF-8"><style>table{border-collapse:collapse;font-family:Arial,sans-serif;font-size:11px;}th,td{border:1px solid #333;padding:4px 6px;}th{background:#F1F5F9;font-weight:bold;}</style></head>' +
+'<body><h3>CHEZ JULES — RÉCAPITULATIF ENGAGEMENTS FERMES : ' + esc(eng.title) + '</h3>' +
+'<p>Période filtrée : ' + esc(filterStart) + ' au ' + esc(filterEnd) + '</p>' +
+tableHtml + '</body></html>';
+const blob = new Blob(['﻿' + xlsDoc], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+const url = URL.createObjectURL(blob);
+const a = document.createElement('a');
+a.href = url;
+a.download = 'Engagements_Chez_Jules_' + todayISO() + '.xls';
+document.body.appendChild(a);
+a.click();
+document.body.removeChild(a);
+URL.revokeObjectURL(url);
+showToast('📊 Tableau Excel des engagements téléchargé !');
+}
+
 function initApp() {
 renderLoginProfileOptions();
 const pwdInp = document.getElementById('login-code');
