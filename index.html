@@ -746,10 +746,16 @@ const DEFAULT_PRODUCTS = [
 { id: 'mais_330', name: 'Pain Maïs (330g)', family: 'Pain', dough: 'mais', weightG: 330, price: 2.45, defQty: 6 },
 { id: 'sarrasin_bag', name: 'Baguette Sarrasin Bio (350g)', family: 'Pain', dough: 'sarrasin', weightG: 350, price: 2.70, defQty: 4 },
 { id: 'tourte_seigle_800', name: 'Tourte de Seigle T170 (800g)', family: 'Pain', dough: 'tourte_seigle', weightG: 800, price: 4.90, defQty: 3 },
-{ id: 'brioche_nanterre', name: 'Brioche Nanterre Nature / Sucre (300g)', family: 'Brioche', dough: 'brioche', weightG: 300, price: 5.50, defQty: 6 },
-{ id: 'brioche_nant_inc', name: 'Brioche Nanterre Chocolat ou Praline (340g)', family: 'Brioche', dough: 'brioche', weightG: 300, incorpoName: 'Chocolat / Pralines', incorpoG: 40, price: 6.20, defQty: 8 },
-{ id: 'bressane_pm', name: 'Bressane Individuelle Sucre / Praline (70g)', family: 'Brioche', dough: 'brioche', weightG: 70, price: 2.30, defQty: 16 },
-{ id: 'briochette', name: 'Briochette Nature / Sucre / Choc / Praline (75g)', family: 'Brioche', dough: 'brioche', weightG: 75, incorpoName: 'Incorpo Choc/Praline moy.', incorpoG: 5, price: 1.85, defQty: 30 },
+{ id: 'brioche_nanterre_nat', name: 'Brioche Nanterre Nature (300g)', family: 'Brioche', dough: 'brioche', weightG: 300, price: 5.50, defQty: 3 },
+{ id: 'brioche_nanterre_sucre', name: 'Brioche Nanterre Sucre (300g)', family: 'Brioche', dough: 'brioche', weightG: 300, price: 5.50, defQty: 3 },
+{ id: 'brioche_nant_choc', name: 'Brioche Nanterre Chocolat (340g)', family: 'Brioche', dough: 'brioche', weightG: 300, incorpoName: 'Chocolat', incorpoG: 40, price: 6.20, defQty: 4 },
+{ id: 'brioche_nant_praline', name: 'Brioche Nanterre Praline (340g)', family: 'Brioche', dough: 'brioche', weightG: 300, incorpoName: 'Pralines roses', incorpoG: 40, price: 6.20, defQty: 4 },
+{ id: 'bressane_sucre', name: 'Bressane Individuelle Sucre (70g)', family: 'Brioche', dough: 'brioche', weightG: 70, price: 2.30, defQty: 8 },
+{ id: 'bressane_praline', name: 'Bressane Individuelle Praline (70g)', family: 'Brioche', dough: 'brioche', weightG: 70, incorpoName: 'Pralines roses', incorpoG: 5, price: 2.30, defQty: 8 },
+{ id: 'briochette_nat', name: 'Briochette Nature (75g)', family: 'Brioche', dough: 'brioche', weightG: 75, price: 1.85, defQty: 8 },
+{ id: 'briochette_sucre', name: 'Briochette Sucre (75g)', family: 'Brioche', dough: 'brioche', weightG: 75, price: 1.85, defQty: 8 },
+{ id: 'briochette_choc', name: 'Briochette Chocolat (80g)', family: 'Brioche', dough: 'brioche', weightG: 75, incorpoName: 'Chocolat', incorpoG: 5, price: 1.85, defQty: 7 },
+{ id: 'briochette_praline', name: 'Briochette Praline (80g)', family: 'Brioche', dough: 'brioche', weightG: 75, incorpoName: 'Pralines roses', incorpoG: 5, price: 1.85, defQty: 7 },
 { id: 'pain_de_mie', name: 'Pain de Mie Artisanal (300g = 8 tr.)', family: 'Brioche', dough: 'viennois', weightG: 300, price: 3.40, defQty: 4 },
 { id: 'bonhomme_brioche', name: 'Bonhomme Brioche Fêtes (85g)', family: 'Brioche', dough: 'brioche', weightG: 85, price: 2.50, defQty: 10 },
 { id: 'viennois_nat', name: 'Viennois Nature (150g)', family: 'Viennoiserie', dough: 'viennois', weightG: 150, price: 1.65, defQty: 10 },
@@ -1089,7 +1095,59 @@ function normalizeLoadedState(parsed) {
 const def = createDefaultState();
 if (!parsed || typeof parsed !== 'object') return def;
 if (!Array.isArray(parsed.doughBases) || !parsed.doughBases.length) parsed.doughBases = def.doughBases;
-if (!Array.isArray(parsed.products) || !parsed.products.length) parsed.products = def.products;
+if (!Array.isArray(parsed.products) || !parsed.products.length) {
+parsed.products = def.products;
+} else {
+const legacyIds = ['brioche_nanterre', 'brioche_nant_inc', 'bressane_pm', 'briochette'];
+const hasLegacyBrioche = parsed.products.some(function(p) { return p && legacyIds.indexOf(p.id) !== -1; });
+if (hasLegacyBrioche) {
+const splitMap = {
+'brioche_nanterre': ['brioche_nanterre_nat', 'brioche_nanterre_sucre'],
+'brioche_nant_inc': ['brioche_nant_choc', 'brioche_nant_praline'],
+'bressane_pm': ['bressane_sucre', 'bressane_praline'],
+'briochette': ['briochette_nat', 'briochette_sucre', 'briochette_choc', 'briochette_praline']
+};
+const nextProds = [];
+parsed.products.forEach(function(p) {
+if (!p) return;
+if (splitMap[p.id]) {
+splitMap[p.id].forEach(function(newId) {
+const defP = def.products.find(function(x) { return x.id === newId; });
+if (defP && !nextProds.some(function(y) { return y.id === newId; })) {
+nextProds.push(JSON.parse(JSON.stringify(defP)));
+}
+});
+} else {
+nextProds.push(p);
+}
+});
+parsed.products = nextProds;
+if (parsed.shops) {
+Object.keys(parsed.shops).forEach(function(sid) {
+const sd = parsed.shops[sid];
+if (!sd || !sd.dailyForecasts) return;
+Object.keys(sd.dailyForecasts).forEach(function(dIso) {
+const dayMap = sd.dailyForecasts[dIso];
+if (!dayMap || typeof dayMap !== 'object') return;
+Object.keys(splitMap).forEach(function(oldId) {
+if (dayMap[oldId] !== undefined) {
+const oldQ = Math.max(0, Number(dayMap[oldId]) || 0);
+const targets = splitMap[oldId];
+const baseShare = Math.floor(oldQ / targets.length);
+const rem = oldQ - (baseShare * targets.length);
+targets.forEach(function(tId, tIdx) {
+if (dayMap[tId] === undefined) {
+dayMap[tId] = baseShare + (tIdx < rem ? 1 : 0);
+}
+});
+delete dayMap[oldId];
+}
+});
+});
+});
+}
+}
+}
 if (!Array.isArray(parsed.vacations) || !parsed.vacations.length) parsed.vacations = def.vacations;
 if (!parsed.caAlertSettings) parsed.caAlertSettings = def.caAlertSettings;
 if (!Array.isArray(parsed.caAlertsLog)) parsed.caAlertsLog = [];
@@ -3207,7 +3265,7 @@ html += '<div class="flex flex-wrap items-center gap-2">';
 html += '<span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-sky-50 text-sky-900 border border-sky-200">🎒 ' + esc(shopMeta.zone) + '</span>';
 html += '<button type="button" id="open-copy-days-btn" class="rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold px-3 py-2">📋 Copier un jour → plusieurs jours</button>';
 html += '<button type="button" id="toggle-julvis-panel-btn" class="rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-3 py-2">🤖 Conseils Julius IA</button>';
-html += '<button type="button" id="fcast-manage-prods-btn" class="rounded-xl bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold px-3 py-2">➕/🗑️ Produits & Liens</button><button type="button" id="print-trat-pat-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-2">🖨️ Imprimer Prévisions Traiteur / Pâtisserie</button>';
+html += (canManageProductDoughMargin() ? '<button type="button" id="fcast-prod-margin-btn" class="rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-3 py-2">➕ Marge Pâte / Produit</button>' : '') + '<button type="button" id="fcast-manage-prods-btn" class="rounded-xl bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold px-3 py-2">➕/🗑️ Produits & Liens</button><button type="button" id="print-trat-pat-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-2">🖨️ Imprimer Prévisions Traiteur / Pâtisserie</button>';
 html += '</div></div>';
 html += '<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2.5">';
 const famColors = {
@@ -3594,6 +3652,8 @@ renderTabForecast();
 showToast('🔄 Prévisions S-1 / N-1 insérées sur la semaine (' + updatedCells + ' valeurs)');
 };
 document.getElementById('import-hist-csv-btn').onclick = openImportHistoryModal;
+const fcastMargBtn = document.getElementById('fcast-prod-margin-btn');
+if (fcastMargBtn) fcastMargBtn.onclick = function() { openProductDoughMarginModal(shopId); };
 const fcastProdBtn = document.getElementById('fcast-manage-prods-btn');
 if (fcastProdBtn) fcastProdBtn.onclick = function() { openAdminProductModal(); };
 document.getElementById('print-trat-pat-btn').onclick = function() { openMultiDayPrintModal(['traiteur', 'patisserie']); };
