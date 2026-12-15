@@ -7722,6 +7722,9 @@ items: [
 {
 id: 'eitem_' + Date.now() + '_1',
 productName: 'Bûche Pâtissière 6 parts',
+price: 28.00,
+saleStart: todayISO(),
+saleEnd: addDaysISO(todayISO(), 14),
 firmQty: 60,
 packaging: 'Carton de 6 pces',
 unitsPerPack: 6,
@@ -7738,11 +7741,18 @@ draft.endDate = document.getElementById('deng-end').value || draft.startDate;
 if (draft.endDate < draft.startDate) draft.endDate = draft.startDate;
 draft.items.forEach(function(it, idx) {
 const pEl = document.querySelector('[data-deng-pname="' + idx + '"]');
+const prEl = document.querySelector('[data-deng-price="' + idx + '"]');
+const ssEl = document.querySelector('[data-deng-salestart="' + idx + '"]');
+const seEl = document.querySelector('[data-deng-saleend="' + idx + '"]');
 const qEl = document.querySelector('[data-deng-fqty="' + idx + '"]');
 const pkgEl = document.querySelector('[data-deng-pkg="' + idx + '"]');
 const uppEl = document.querySelector('[data-deng-upp="' + idx + '"]');
 const dAddEl = document.querySelector('[data-deng-dadd="' + idx + '"]');
 if (pEl) it.productName = pEl.value.trim();
+if (prEl) it.price = Math.max(0, Number(prEl.value) || 0);
+if (ssEl) it.saleStart = ssEl.value || draft.startDate;
+if (seEl) it.saleEnd = seEl.value || it.saleStart || draft.endDate;
+if (it.saleEnd && it.saleStart && it.saleEnd < it.saleStart) it.saleEnd = it.saleStart;
 if (qEl) it.firmQty = Math.max(0, Number(qEl.value) || 0);
 if (pkgEl) it.packaging = (pkgEl.value || '').trim() || 'Colis standard';
 if (uppEl) it.unitsPerPack = Math.max(1, Number(uppEl.value) || 1);
@@ -7764,12 +7774,20 @@ return '<option value="' + esc(p.name) + '">';
 let itemsHtml = '';
 draft.items.forEach(function(it, idx) {
 const dDates = Array.isArray(it.deliveryDates) ? it.deliveryDates : [];
+const sStart = it.saleStart || draft.startDate;
+const sEnd = it.saleEnd || draft.endDate;
+const unitPrice = Number(it.price) || 0;
 itemsHtml += '<div class="rounded-xl border border-stone-300 bg-stone-50 p-3 space-y-2.5">';
 itemsHtml += '<div class="flex items-center justify-between gap-2"><span class="font-extrabold text-stone-900">Produit #' + (idx + 1) + '</span><button type="button" data-deng-delitem="' + idx + '" class="rounded bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold px-2 py-0.5 text-[11px]">Supprimer produit</button></div>';
-itemsHtml += '<div class="grid grid-cols-1 sm:grid-cols-4 gap-2">';
+itemsHtml += '<div class="grid grid-cols-1 sm:grid-cols-6 gap-2">';
 itemsHtml += '<div class="sm:col-span-2"><label class="block font-bold mb-0.5">Produit</label><input list="deng-prod-datalist" type="text" data-deng-pname="' + idx + '" value="' + esc(it.productName || '') + '" placeholder="Nom du produit..." class="w-full rounded-lg border border-stone-300 bg-white p-1.5 font-semibold"></div>';
+itemsHtml += '<div><label class="block font-bold mb-0.5">Prix TTC (€)</label><input type="number" step="0.05" min="0" data-deng-price="' + idx + '" value="' + unitPrice.toFixed(2) + '" class="w-full rounded-lg border border-emerald-400 bg-white p-1.5 text-center font-extrabold text-emerald-950"></div>';
 itemsHtml += '<div><label class="block font-bold mb-0.5">Engagement ferme (Qté)</label><input type="number" min="0" data-deng-fqty="' + idx + '" value="' + (Number(it.firmQty) || 0) + '" class="w-full rounded-lg border border-amber-400 bg-white p-1.5 text-center font-extrabold"></div>';
-itemsHtml += '<div><label class="block font-bold mb-0.5">Colisage (ex: Colis de 12)</label><input type="text" data-deng-pkg="' + idx + '" value="' + esc(it.packaging || '') + '" placeholder="Colis de 12" class="w-full rounded-lg border border-stone-300 bg-white p-1.5 font-semibold"></div>';
+itemsHtml += '<div class="sm:col-span-2"><label class="block font-bold mb-0.5">Colisage (ex: Colis de 12)</label><input type="text" data-deng-pkg="' + idx + '" value="' + esc(it.packaging || '') + '" placeholder="Colis de 12" class="w-full rounded-lg border border-stone-300 bg-white p-1.5 font-semibold"></div>';
+itemsHtml += '</div>';
+itemsHtml += '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-stone-200">';
+itemsHtml += '<div class="flex items-center gap-2"><label class="font-bold text-sky-950 whitespace-nowrap">🛍️ Début commercialisation :</label><input type="date" data-deng-salestart="' + idx + '" value="' + esc(sStart) + '" class="flex-1 rounded-lg border border-sky-300 bg-white px-2 py-1 text-xs font-semibold"></div>';
+itemsHtml += '<div class="flex items-center gap-2"><label class="font-bold text-sky-950 whitespace-nowrap">Fin commercialisation :</label><input type="date" data-deng-saleend="' + idx + '" value="' + esc(sEnd) + '" class="flex-1 rounded-lg border border-sky-300 bg-white px-2 py-1 text-xs font-semibold"></div>';
 itemsHtml += '</div>';
 itemsHtml += '<div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-stone-200">';
 itemsHtml += '<div class="flex flex-wrap items-center gap-1.5"><span class="font-bold text-slate-700">Dates de livraison proposées :</span>';
@@ -7800,11 +7818,26 @@ h += '</div></div>';
 
 openModal(existing ? ('Modifier Engagement : ' + existing.title) : 'Nouvel Engagement Produits (Direction)', h, false);
 
+document.querySelectorAll('[data-deng-pname]').forEach(function(inp) {
+inp.onchange = function() {
+const ix = Number(inp.getAttribute('data-deng-pname'));
+const matchedProd = state.products.find(function(p) { return p.name.toLowerCase() === inp.value.trim().toLowerCase(); });
+if (matchedProd && Number(matchedProd.price) > 0) {
+const prEl = document.querySelector('[data-deng-price="' + ix + '"]');
+if (prEl && (!Number(prEl.value) || Number(prEl.value) === 0)) {
+prEl.value = Number(matchedProd.price).toFixed(2);
+}
+}
+};
+});
 document.getElementById('deng-add-item-btn').onclick = function() {
 readDraftFromDom();
 draft.items.push({
 id: 'eitem_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
 productName: '',
+price: 0,
+saleStart: draft.startDate,
+saleEnd: draft.endDate,
 firmQty: 20,
 packaging: 'Colis de 10',
 unitsPerPack: 10,
@@ -7855,6 +7888,8 @@ draft.items.forEach(function(it) {
 if (!Array.isArray(it.deliveryDates) || !it.deliveryDates.length) {
 it.deliveryDates = [draft.startDate];
 }
+if (!it.saleStart) it.saleStart = draft.startDate;
+if (!it.saleEnd) it.saleEnd = draft.endDate;
 });
 const idx = state.engagements.findIndex(function(x) { return x.id === draft.id; });
 if (idx !== -1) state.engagements[idx] = draft;
@@ -7866,6 +7901,13 @@ showToast('✅ Engagement "' + draft.title + '" enregistré et visible par tous'
 };
 }
 mountEngModal();
+}
+
+function formatSalePeriodShort(eng, it) {
+const s1 = it.saleStart || eng.startDate;
+const s2 = it.saleEnd || eng.endDate;
+if (!s1 && !s2) return '—';
+return 'Du ' + formatShortFR(s1) + ' au ' + formatShortFR(s2);
 }
 
 function buildCommitmentRecapPrintHTML(selectedEngIds, periodStart, periodEnd, productFilter) {
@@ -7885,16 +7927,17 @@ h += '<p style="font-size:11px;">Aucun engagement sélectionné sur ces critère
 list.forEach(function(eng) {
 h += '<div style="border:1.5px solid #000;border-radius:4px;padding:6px;margin-bottom:10px;">';
 h += '<div style="font-weight:800;font-size:12px;margin-bottom:4px;">🤝 ' + esc(eng.title) + ' (' + esc(eng.startDate) + ' → ' + esc(eng.endDate) + ')</div>';
-h += '<table class="p-table"><thead><tr><th>Produit</th><th>Colisage</th><th>Eng. Ferme</th>';
+h += '<table class="p-table"><thead><tr><th>Produit</th><th>Prix TTC</th><th>Commercialisation</th><th>Colisage</th><th>Eng. Ferme</th>';
 SHOPS.forEach(function(s) {
 const rec = getShopEngagementRecord(s.id, eng.id);
 h += '<th style="text-align:center;">' + esc(s.name.split(' ')[0]) + '<br><span style="font-size:8px;">' + (rec.validated ? '✓ Validé' : 'Non validé') + '</span></th>';
 });
-h += '<th style="text-align:center;background:#E2E8F0;">Total Validé</th></tr></thead><tbody>';
+h += '<th style="text-align:center;background:#E2E8F0;">Total Validé</th><th style="text-align:right;background:#E2E8F0;">CA TTC Validé</th></tr></thead><tbody>';
 (eng.items || []).forEach(function(it) {
 if (productFilter && productFilter !== 'ALL' && it.productName !== productFilter) return;
 let rowValidSum = 0;
 let cells = '';
+const pUnit = Number(it.price) || 0;
 SHOPS.forEach(function(s) {
 const rec = getShopEngagementRecord(s.id, eng.id);
 if (!rec.validated) {
@@ -7905,7 +7948,8 @@ rowValidSum += q;
 cells += '<td style="text-align:center;font-weight:800;">' + q + '</td>';
 }
 });
-h += '<tr><td><strong>' + esc(it.productName) + '</strong></td><td>' + esc(it.packaging || '') + '</td><td style="text-align:center;font-weight:700;">' + (Number(it.firmQty) || 0) + '</td>' + cells + '<td style="text-align:center;font-weight:800;background:#F8FAFC;">' + rowValidSum + '</td></tr>';
+const caValid = Math.round(rowValidSum * pUnit * 100) / 100;
+h += '<tr><td><strong>' + esc(it.productName) + '</strong></td><td style="text-align:right;font-weight:700;">' + (pUnit > 0 ? (pUnit.toFixed(2) + ' €') : '—') + '</td><td>' + esc(formatSalePeriodShort(eng, it)) + '</td><td>' + esc(it.packaging || '') + '</td><td style="text-align:center;font-weight:700;">' + (Number(it.firmQty) || 0) + '</td>' + cells + '<td style="text-align:center;font-weight:800;background:#F8FAFC;">' + rowValidSum + '</td><td style="text-align:right;font-weight:800;background:#F8FAFC;">' + (pUnit > 0 ? (caValid.toFixed(2) + ' €') : '—') + '</td></tr>';
 });
 h += '</tbody></table></div>';
 });
@@ -7935,11 +7979,11 @@ if (it.productName && allProductNames.indexOf(it.productName) === -1) allProduct
 
 let html = '';
 html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">';
-html += '<div><h2 class="font-extrabold text-base text-stone-900">🤝 Engagements Produits, Colisages & Dates de Livraison</h2>';
+html += '<div><h2 class="font-extrabold text-base text-stone-900">🤝 Engagements Produits, Prix, Périodes de Commercialisation & Livraisons</h2>';
 html += '<p class="text-xs text-slate-500">Visible par tous. Chaque saisie en cours est conservée en mémoire (Cloud) ; la Direction n\'accède aux engagements d\'une boutique qu\'après validation de celle-ci.</p></div>';
 html += '<div class="flex flex-wrap items-center gap-2">';
 if (isAdmin) {
-html += '<button type="button" id="eng-create-btn" class="rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-extrabold px-3.5 py-2 shadow-sm">➕ Nouvel Engagement (Période, Produits, Colisage & Dates)</button>';
+html += '<button type="button" id="eng-create-btn" class="rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-extrabold px-3.5 py-2 shadow-sm">➕ Nouvel Engagement (Produits, Prix, Commercialisation & Dates)</button>';
 }
 html += '<button type="button" id="eng-print-selected-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold px-3.5 py-2 shadow-sm">🖨️ Générer PDF Récap (' + (session.engSelectedIds.length > 0 ? (session.engSelectedIds.length + ' sélectionné(s)') : 'Tous') + ')</button>';
 html += '</div></div>';
@@ -8007,6 +8051,8 @@ html += '</div></div>';
 
 html += '<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="bg-stone-50 text-slate-600 border-b border-stone-200"><tr>';
 html += '<th class="p-2.5 text-left">Produit</th>';
+html += '<th class="p-2.5 text-center">Prix TTC</th>';
+html += '<th class="p-2.5 text-center">Période Commercialisation</th>';
 html += '<th class="p-2.5 text-center">Engagement Ferme</th>';
 html += '<th class="p-2.5 text-center">Colisage</th>';
 html += '<th class="p-2.5 text-left">Dates de livraison & Quantités engagées</th>';
@@ -8016,8 +8062,12 @@ html += '</tr></thead><tbody class="divide-y divide-stone-100">';
 const dDates = Array.isArray(it.deliveryDates) && it.deliveryDates.length ? it.deliveryDates : [eng.startDate];
 const itemEntries = (rec.entries && rec.entries[it.id]) ? rec.entries[it.id] : {};
 const rowTotal = computeShopItemCommittedQty(rec, it.id);
+const pUnit = Number(it.price) || 0;
+const rowCa = Math.round(rowTotal * pUnit * 100) / 100;
 html += '<tr class="hover:bg-amber-50/30">';
 html += '<td class="p-2.5 font-bold text-stone-900">' + esc(it.productName) + '</td>';
+html += '<td class="p-2.5 text-center font-extrabold text-emerald-900">' + (pUnit > 0 ? (pUnit.toFixed(2) + ' €') : '—') + '</td>';
+html += '<td class="p-2.5 text-center"><span class="px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-950 font-bold text-[11px]">🛍️ ' + esc(formatSalePeriodShort(eng, it)) + '</span></td>';
 html += '<td class="p-2.5 text-center font-extrabold text-amber-950">' + (Number(it.firmQty) || 0) + '</td>';
 html += '<td class="p-2.5 text-center"><span class="px-2 py-0.5 rounded bg-stone-100 text-stone-800 font-bold">' + esc(it.packaging || 'Colis standard') + '</span></td>';
 html += '<td class="p-2.5"><div class="flex flex-wrap gap-2">';
@@ -8029,7 +8079,7 @@ html += '<input type="number" min="0" data-eng-qty="' + esc(eng.id) + ':' + esc(
 html += '</label>';
 });
 html += '</div></td>';
-html += '<td class="p-2.5 text-center font-extrabold text-emerald-800">' + rowTotal + '</td>';
+html += '<td class="p-2.5 text-center"><div class="font-extrabold text-emerald-800">' + rowTotal + ' pces</div>' + (pUnit > 0 && rowTotal > 0 ? ('<div class="text-[10.5px] font-bold text-slate-600">' + rowCa.toFixed(2) + ' €</div>') : '') + '</td>';
 html += '</tr>';
 });
 html += '</tbody></table></div></div>';
@@ -8058,11 +8108,11 @@ if (session.engRecapEnd && e.startDate > session.engRecapEnd) return false;
 return true;
 });
 html += '<div class="overflow-x-auto"><table class="w-full text-xs border-collapse"><thead class="bg-stone-100 text-slate-700 border-b border-stone-300"><tr>';
-html += '<th class="p-2 text-left">Engagement</th><th class="p-2 text-left">Produit</th><th class="p-2 text-center">Colisage</th><th class="p-2 text-center">Ferme</th>';
+html += '<th class="p-2 text-left">Engagement</th><th class="p-2 text-left">Produit</th><th class="p-2 text-center">Prix TTC</th><th class="p-2 text-center">Commercialisation</th><th class="p-2 text-center">Colisage</th><th class="p-2 text-center">Ferme</th>';
 SHOPS.forEach(function(s) {
 html += '<th class="p-2 text-center">' + esc(s.name.split(' ')[0]) + '</th>';
 });
-html += '<th class="p-2 text-center bg-emerald-50 text-emerald-950">Total Validé</th></tr></thead><tbody class="divide-y divide-stone-100">';
+html += '<th class="p-2 text-center bg-emerald-50 text-emerald-950">Total Validé</th><th class="p-2 text-right bg-emerald-50 text-emerald-950">CA Validé</th></tr></thead><tbody class="divide-y divide-stone-100">';
 let hasAnyRow = false;
 filteredEngs.forEach(function(e) {
 (e.items || []).forEach(function(it) {
@@ -8070,6 +8120,7 @@ if (session.engRecapProduct !== 'ALL' && it.productName !== session.engRecapProd
 hasAnyRow = true;
 let totalVal = 0;
 let cells = '';
+const pUnit = Number(it.price) || 0;
 SHOPS.forEach(function(s) {
 const rec = getShopEngagementRecord(s.id, e.id);
 if (!rec.validated) {
@@ -8080,11 +8131,12 @@ totalVal += q;
 cells += '<td class="p-2 text-center font-extrabold text-stone-900">' + q + '</td>';
 }
 });
-html += '<tr><td class="p-2 font-semibold text-slate-700">' + esc(e.title) + '</td><td class="p-2 font-bold text-stone-900">' + esc(it.productName) + '</td><td class="p-2 text-center">' + esc(it.packaging || '') + '</td><td class="p-2 text-center font-bold">' + (Number(it.firmQty) || 0) + '</td>' + cells + '<td class="p-2 text-center font-extrabold bg-emerald-50 text-emerald-900">' + totalVal + '</td></tr>';
+const caValid = Math.round(totalVal * pUnit * 100) / 100;
+html += '<tr><td class="p-2 font-semibold text-slate-700">' + esc(e.title) + '</td><td class="p-2 font-bold text-stone-900">' + esc(it.productName) + '</td><td class="p-2 text-center font-bold text-emerald-900">' + (pUnit > 0 ? (pUnit.toFixed(2) + ' €') : '—') + '</td><td class="p-2 text-center text-[11px] text-sky-900 font-semibold">' + esc(formatSalePeriodShort(e, it)) + '</td><td class="p-2 text-center">' + esc(it.packaging || '') + '</td><td class="p-2 text-center font-bold">' + (Number(it.firmQty) || 0) + '</td>' + cells + '<td class="p-2 text-center font-extrabold bg-emerald-50 text-emerald-900">' + totalVal + '</td><td class="p-2 text-right font-extrabold bg-emerald-50 text-emerald-900">' + (pUnit > 0 ? (caValid.toFixed(2) + ' €') : '—') + '</td></tr>';
 });
 });
 if (!hasAnyRow) {
-html += '<tr><td colspan="' + (5 + SHOPS.length) + '" class="p-4 text-center text-slate-400">Aucune ligne d\'engagement correspondant aux filtres.</td></tr>';
+html += '<tr><td colspan="' + (8 + SHOPS.length) + '" class="p-4 text-center text-slate-400">Aucune ligne d\'engagement correspondant aux filtres.</td></tr>';
 }
 html += '</tbody></table></div></div>';
 }
@@ -8184,7 +8236,7 @@ document.getElementById('print-sheet').innerHTML = htmlOut;
 openModal('Récapitulatif PDF Direction Engagements', htmlOut, true);
 };
 document.getElementById('eng-export-csv-btn').onclick = function() {
-let csv = '\uFEFFEngagement;Début;Fin;Produit;Colisage;Engagement Ferme;' + SHOPS.map(function(s){return s.name;}).join(';') + ';Total Validé\n';
+let csv = '\uFEFFEngagement;Début Engagement;Fin Engagement;Produit;Prix TTC (€);Début Commercialisation;Fin Commercialisation;Colisage;Engagement Ferme;' + SHOPS.map(function(s){return s.name;}).join(';') + ';Total Validé;CA Validé (€)\n';
 const fEngs = allEngs.filter(function(e) {
 if (session.engRecapStart && e.endDate < session.engRecapStart) return false;
 if (session.engRecapEnd && e.startDate > session.engRecapEnd) return false;
@@ -8194,6 +8246,7 @@ fEngs.forEach(function(e) {
 (e.items || []).forEach(function(it) {
 if (session.engRecapProduct !== 'ALL' && it.productName !== session.engRecapProduct) return;
 let totV = 0;
+const pUnit = Number(it.price) || 0;
 const shopVals = SHOPS.map(function(s) {
 const r = getShopEngagementRecord(s.id, e.id);
 if (!r.validated) return 'NON_VALIDE';
@@ -8201,7 +8254,8 @@ const q = computeShopItemCommittedQty(r, it.id);
 totV += q;
 return String(q);
 });
-csv += [e.title, e.startDate, e.endDate, it.productName, it.packaging || '', Number(it.firmQty) || 0].concat(shopVals).concat([String(totV)]).map(safeCsvCell).join(';') + '\n';
+const caV = (Math.round(totV * pUnit * 100) / 100).toFixed(2).replace('.', ',');
+csv += [e.title, e.startDate, e.endDate, it.productName, pUnit.toFixed(2).replace('.', ','), it.saleStart || e.startDate, it.saleEnd || e.endDate, it.packaging || '', Number(it.firmQty) || 0].concat(shopVals).concat([String(totV), caV]).map(safeCsvCell).join(';') + '\n';
 });
 });
 downloadCSV('Chez_Jules_Engagements_' + todayISO() + '.csv', csv);
