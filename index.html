@@ -7742,7 +7742,7 @@ return {
 code: 'IMPOSED_FULL',
 badge: '🔒 Répartition intégrale obligatoire sur dates imposées',
 badgeCls: 'bg-rose-100 text-rose-900 border-rose-300',
-desc: 'La boutique doit engager une quantité pour la période ET répartir 100% de cet engagement sur les dates de livraison imposées par la Direction avant de valider.'
+desc: 'La boutique saisit son engagement ferme sur la période ET répartit 100% de cet engagement sur les dates de livraison imposées par la Direction avant de valider.'
 };
 }
 if (m === 'FIRST_ONLY_EXTERNAL') {
@@ -7750,14 +7750,14 @@ return {
 code: 'FIRST_ONLY_EXTERNAL',
 badge: '1️⃣ 1ère livraison imposée • Suite en commande externe',
 badgeCls: 'bg-indigo-100 text-indigo-950 border-indigo-300',
-desc: 'La boutique saisit son engagement global pour la période et sa 1ère commande à la date imposée, puis gère librement les commandes suivantes en externe.'
+desc: 'La boutique saisit son engagement ferme pour la période et sa 1ère commande à la date imposée, puis gère librement les commandes suivantes en externe.'
 };
 }
 return {
 code: 'FREE_OPTIONAL',
-badge: '🗓️ Engagement période + Livraisons proposées (libres)',
+badge: '🗓️ Engagement ferme période + Livraisons proposées (libres)',
 badgeCls: 'bg-sky-100 text-sky-950 border-sky-300',
-desc: 'La boutique saisit son engagement pour la période et peut remplir les livraisons par jour proposé (sans obligation de date imposée).'
+desc: 'La boutique saisit son engagement ferme pour la période et peut remplir les livraisons par jour proposé (sans obligation de date imposée).'
 };
 }
 function openDirectionEngagementModal(existingEngId) {
@@ -7780,7 +7780,6 @@ productName: 'Bûche Pâtissière 6 parts',
 price: 28.00,
 saleStart: todayISO(),
 saleEnd: addDaysISO(todayISO(), 14),
-firmQty: 60,
 packaging: 'Carton de 6 pces',
 unitsPerPack: 6,
 deliveryDates: [addDaysISO(todayISO(), 5), addDaysISO(todayISO(), 10)]
@@ -7802,7 +7801,6 @@ const pEl = document.querySelector('[data-deng-pname="' + idx + '"]');
 const prEl = document.querySelector('[data-deng-price="' + idx + '"]');
 const ssEl = document.querySelector('[data-deng-salestart="' + idx + '"]');
 const seEl = document.querySelector('[data-deng-saleend="' + idx + '"]');
-const qEl = document.querySelector('[data-deng-fqty="' + idx + '"]');
 const pkgEl = document.querySelector('[data-deng-pkg="' + idx + '"]');
 const uppEl = document.querySelector('[data-deng-upp="' + idx + '"]');
 const dAddEl = document.querySelector('[data-deng-dadd="' + idx + '"]');
@@ -7811,7 +7809,6 @@ if (prEl) it.price = Math.max(0, Number(prEl.value) || 0);
 if (ssEl) it.saleStart = ssEl.value || draft.startDate;
 if (seEl) it.saleEnd = seEl.value || it.saleStart || draft.endDate;
 if (it.saleEnd && it.saleStart && it.saleEnd < it.saleStart) it.saleEnd = it.saleStart;
-if (qEl) it.firmQty = Math.max(0, Number(qEl.value) || 0);
 if (pkgEl) it.packaging = (pkgEl.value || '').trim() || 'Colis standard';
 if (uppEl) it.unitsPerPack = Math.max(1, Number(uppEl.value) || 1);
 if (dAddEl && dAddEl.value) {
@@ -7846,10 +7843,9 @@ const dateSectionTitle = draft.deliveryMode === 'IMPOSED_FULL'
 : 'Dates de livraison proposées (optionnel) :');
 itemsHtml += '<div class="rounded-xl border border-stone-300 bg-stone-50 p-3 space-y-2.5">';
 itemsHtml += '<div class="flex items-center justify-between gap-2"><span class="font-extrabold text-stone-900">Produit #' + (idx + 1) + '</span><button type="button" data-deng-delitem="' + idx + '" class="rounded bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold px-2 py-0.5 text-[11px]">Supprimer produit</button></div>';
-itemsHtml += '<div class="grid grid-cols-1 sm:grid-cols-6 gap-2">';
+itemsHtml += '<div class="grid grid-cols-1 sm:grid-cols-5 gap-2">';
 itemsHtml += '<div class="sm:col-span-2"><label class="block font-bold mb-0.5">Produit</label><input list="deng-prod-datalist" type="text" data-deng-pname="' + idx + '" value="' + esc(it.productName || '') + '" placeholder="Nom du produit..." class="w-full rounded-lg border border-stone-300 bg-white p-1.5 font-semibold"></div>';
 itemsHtml += '<div><label class="block font-bold mb-0.5">Prix TTC (€)</label><input type="number" step="0.05" min="0" data-deng-price="' + idx + '" value="' + unitPrice.toFixed(2) + '" class="w-full rounded-lg border border-emerald-400 bg-white p-1.5 text-center font-extrabold text-emerald-950"></div>';
-itemsHtml += '<div><label class="block font-bold mb-0.5">Engagement ferme (Qté)</label><input type="number" min="0" data-deng-fqty="' + idx + '" value="' + (Number(it.firmQty) || 0) + '" class="w-full rounded-lg border border-amber-400 bg-white p-1.5 text-center font-extrabold"></div>';
 itemsHtml += '<div class="sm:col-span-2"><label class="block font-bold mb-0.5">Colisage (ex: Colis de 12)</label><input type="text" data-deng-pkg="' + idx + '" value="' + esc(it.packaging || '') + '" placeholder="Colis de 12" class="w-full rounded-lg border border-stone-300 bg-white p-1.5 font-semibold"></div>';
 itemsHtml += '</div>';
 itemsHtml += '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-stone-200">';
@@ -7859,7 +7855,7 @@ itemsHtml += '</div>';
 itemsHtml += '<div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-stone-200">';
 itemsHtml += '<div class="flex flex-wrap items-center gap-1.5"><span class="font-bold text-slate-700">' + dateSectionTitle + '</span>';
 if (!dDates.length) {
-itemsHtml += '<span class="text-slate-400 italic">' + (draft.deliveryMode === 'FREE_OPTIONAL' ? 'Aucune date imposée (saisie période libre)' : 'Aucune date définie') + '</span>';
+itemsHtml += '<span class="text-slate-400 italic">' + (draft.deliveryMode === 'FREE_OPTIONAL' ? 'Aucune date imposée (engagement ferme période par boutique)' : 'Aucune date définie') + '</span>';
 } else {
 dDates.forEach(function(dd, dIdx) {
 itemsHtml += '<span class="inline-flex items-center gap-1 rounded-full bg-amber-100 border border-amber-300 text-amber-950 font-bold px-2.5 py-0.5 text-[11px]">' + esc(formatFullFR(dd)) + ' <button type="button" data-deng-deldate="' + idx + ':' + dIdx + '" class="text-rose-700 font-extrabold ml-0.5">×</button></span>';
@@ -7874,6 +7870,7 @@ itemsHtml += '</div></div>';
 
 let h = '<div class="space-y-4 text-xs">';
 h += '<datalist id="deng-prod-datalist">' + prodOptions + '</datalist>';
+h += '<div class="rounded-xl bg-amber-50 border border-amber-300 p-2.5 text-amber-950 font-medium">🤝 <strong>Engagements fermes saisis par les boutiques :</strong> Chaque boutique renseigne librement sa quantité d\'engagement ferme sur la période et reste isolée des saisies des autres magasins.</div>';
 h += '<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">';
 h += '<div><label class="block font-bold mb-1">Titre de l\'engagement</label><input id="deng-title" type="text" value="' + esc(draft.title || '') + '" class="w-full rounded-lg border border-stone-300 p-2 font-bold"></div>';
 h += '<div><label class="block font-bold mb-1">Début de la période</label><input id="deng-start" type="date" value="' + esc(draft.startDate) + '" class="w-full rounded-lg border border-stone-300 p-2 font-bold"></div>';
@@ -7882,8 +7879,8 @@ h += '</div>';
 h += '<div class="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 space-y-1.5">';
 h += '<label class="block font-extrabold text-indigo-950">🚚 Mode de gestion des commandes & dates de livraison pour les boutiques :</label>';
 h += '<select id="deng-deliv-mode" class="w-full rounded-lg border border-indigo-300 bg-white p-2 font-bold text-indigo-950">';
-h += '<option value="FREE_OPTIONAL"' + (draft.deliveryMode === 'FREE_OPTIONAL' ? ' selected' : '') + '>1. Engagement période + Livraisons proposées par jour (sans obligation)</option>';
-h += '<option value="IMPOSED_FULL"' + (draft.deliveryMode === 'IMPOSED_FULL' ? ' selected' : '') + '>2. Obliger les boutiques à répartir 100% de leur engagement sur les dates imposées</option>';
+h += '<option value="FREE_OPTIONAL"' + (draft.deliveryMode === 'FREE_OPTIONAL' ? ' selected' : '') + '>1. Engagement ferme période + Livraisons proposées par jour (sans obligation)</option>';
+h += '<option value="IMPOSED_FULL"' + (draft.deliveryMode === 'IMPOSED_FULL' ? ' selected' : '') + '>2. Obliger les boutiques à répartir 100% de leur engagement ferme sur les dates imposées</option>';
 h += '<option value="FIRST_ONLY_EXTERNAL"' + (draft.deliveryMode === 'FIRST_ONLY_EXTERNAL' ? ' selected' : '') + '>3. Une seule date imposée pour la 1ère commande, puis gestion libre en externe</option>';
 h += '</select>';
 h += '<div class="text-[11px] text-indigo-900">' + esc(modeMeta.desc) + '</div>';
@@ -7920,7 +7917,6 @@ productName: '',
 price: 0,
 saleStart: draft.startDate,
 saleEnd: draft.endDate,
-firmQty: 20,
 packaging: 'Colis de 10',
 unitsPerPack: 10,
 deliveryDates: draft.deliveryMode === 'FREE_OPTIONAL' ? [] : [draft.startDate]
@@ -7994,7 +7990,7 @@ else state.engagements.unshift(draft);
 pushCloudDelta('commitments');
 closeModal();
 renderTabCommitments();
-showToast('✅ Engagement "' + draft.title + '" enregistré et visible par tous');
+showToast('✅ Engagement "' + draft.title + '" enregistré et publié aux boutiques');
 };
 }
 mountEngModal();
@@ -8009,6 +8005,9 @@ return 'Du ' + formatShortFR(s1) + ' au ' + formatShortFR(s2);
 
 function buildCommitmentRecapPrintHTML(selectedEngIds, periodStart, periodEnd, productFilter) {
 ensureEngagementsState();
+const isAdmin = session.role === 'direction';
+const currentShopId = session.activeShopId;
+const shopsToShow = isAdmin ? SHOPS : SHOPS.filter(function(s) { return s.id === currentShopId; });
 const list = (state.engagements || []).filter(function(e) {
 if (Array.isArray(selectedEngIds) && selectedEngIds.length && selectedEngIds.indexOf(e.id) === -1) return false;
 if (periodStart && e.endDate < periodStart) return false;
@@ -8016,7 +8015,7 @@ if (periodEnd && e.startDate > periodEnd) return false;
 return true;
 });
 let h = '<div style="font-family:Arial,sans-serif;color:#000;">';
-h += '<h2 style="margin:0 0 4px 0;font-size:15px;">CHEZ JULES — RÉCAPITULATIF DES ENGAGEMENTS PRODUITS</h2>';
+h += '<h2 style="margin:0 0 4px 0;font-size:15px;">CHEZ JULES — ' + (isAdmin ? 'RÉCAPITULATIF RÉSEAU DES ENGAGEMENTS FERMES' : ('MES ENGAGEMENTS FERMES — ' + esc((shopsToShow[0] && shopsToShow[0].name || currentShopId).toUpperCase()))) + '</h2>';
 h += '<p style="margin:0 0 8px 0;font-size:10.5px;">Période : <strong>' + esc(periodStart || 'Début') + ' → ' + esc(periodEnd || 'Fin') + '</strong>' + (productFilter && productFilter !== 'ALL' ? (' • Produit : <strong>' + esc(productFilter) + '</strong>') : '') + '</p>';
 if (!list.length) {
 h += '<p style="font-size:11px;">Aucun engagement sélectionné sur ces critères.</p>';
@@ -8024,20 +8023,25 @@ h += '<p style="font-size:11px;">Aucun engagement sélectionné sur ces critère
 list.forEach(function(eng) {
 h += '<div style="border:1.5px solid #000;border-radius:4px;padding:6px;margin-bottom:10px;">';
 h += '<div style="font-weight:800;font-size:12px;margin-bottom:4px;">🤝 ' + esc(eng.title) + ' (' + esc(eng.startDate) + ' → ' + esc(eng.endDate) + ')</div>';
-h += '<table class="p-table"><thead><tr><th>Produit</th><th>Prix TTC</th><th>Commercialisation</th><th>Colisage</th><th>Eng. Ferme</th>';
-SHOPS.forEach(function(s) {
+h += '<table class="p-table"><thead><tr><th>Produit</th><th>Prix TTC</th><th>Commercialisation</th><th>Colisage</th>';
+shopsToShow.forEach(function(s) {
 const rec = getShopEngagementRecord(s.id, eng.id);
-h += '<th style="text-align:center;">' + esc(s.name.split(' ')[0]) + '<br><span style="font-size:8px;">' + (rec.validated ? '✓ Validé' : 'Non validé') + '</span></th>';
+h += '<th style="text-align:center;">' + esc(s.name.split(' ')[0]) + '<br><span style="font-size:8px;">' + (rec.validated ? '✓ Validé' : 'Brouillon') + '</span></th>';
 });
-h += '<th style="text-align:center;background:#E2E8F0;">Total Validé</th><th style="text-align:right;background:#E2E8F0;">CA TTC Validé</th></tr></thead><tbody>';
+if (isAdmin) {
+h += '<th style="text-align:center;background:#E2E8F0;">Total Ferme Validé</th><th style="text-align:right;background:#E2E8F0;">CA TTC Validé</th>';
+} else {
+h += '<th style="text-align:right;background:#E2E8F0;">Mon CA TTC Engagé</th>';
+}
+h += '</tr></thead><tbody>';
 (eng.items || []).forEach(function(it) {
 if (productFilter && productFilter !== 'ALL' && it.productName !== productFilter) return;
 let rowValidSum = 0;
 let cells = '';
 const pUnit = Number(it.price) || 0;
-SHOPS.forEach(function(s) {
+shopsToShow.forEach(function(s) {
 const rec = getShopEngagementRecord(s.id, eng.id);
-if (!rec.validated) {
+if (isAdmin && !rec.validated) {
 cells += '<td style="text-align:center;color:#94A3B8;">—</td>';
 } else {
 const q = computeShopItemCommittedQty(rec, it.id);
@@ -8046,7 +8050,13 @@ cells += '<td style="text-align:center;font-weight:800;">' + q + '</td>';
 }
 });
 const caValid = Math.round(rowValidSum * pUnit * 100) / 100;
-h += '<tr><td><strong>' + esc(it.productName) + '</strong></td><td style="text-align:right;font-weight:700;">' + (pUnit > 0 ? (pUnit.toFixed(2) + ' €') : '—') + '</td><td>' + esc(formatSalePeriodShort(eng, it)) + '</td><td>' + esc(it.packaging || '') + '</td><td style="text-align:center;font-weight:700;">' + (Number(it.firmQty) || 0) + '</td>' + cells + '<td style="text-align:center;font-weight:800;background:#F8FAFC;">' + rowValidSum + '</td><td style="text-align:right;font-weight:800;background:#F8FAFC;">' + (pUnit > 0 ? (caValid.toFixed(2) + ' €') : '—') + '</td></tr>';
+h += '<tr><td><strong>' + esc(it.productName) + '</strong></td><td style="text-align:right;font-weight:700;">' + (pUnit > 0 ? (pUnit.toFixed(2) + ' €') : '—') + '</td><td>' + esc(formatSalePeriodShort(eng, it)) + '</td><td>' + esc(it.packaging || '') + '</td>' + cells;
+if (isAdmin) {
+h += '<td style="text-align:center;font-weight:800;background:#F8FAFC;">' + rowValidSum + '</td><td style="text-align:right;font-weight:800;background:#F8FAFC;">' + (pUnit > 0 ? (caValid.toFixed(2) + ' €') : '—') + '</td>';
+} else {
+h += '<td style="text-align:right;font-weight:800;background:#F8FAFC;">' + (pUnit > 0 ? (caValid.toFixed(2) + ' €') : '—') + '</td>';
+}
+h += '</tr>';
 });
 h += '</tbody></table></div>';
 });
@@ -8076,8 +8086,8 @@ if (it.productName && allProductNames.indexOf(it.productName) === -1) allProduct
 
 let html = '';
 html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">';
-html += '<div><h2 class="font-extrabold text-base text-stone-900">🤝 Engagements Produits, Prix, Périodes de Commercialisation & Livraisons</h2>';
-html += '<p class="text-xs text-slate-500">Visible par tous. Chaque saisie en cours est conservée en mémoire (Cloud) ; la Direction n\'accède aux engagements d\'une boutique qu\'après validation de celle-ci.</p></div>';
+html += '<div><h2 class="font-extrabold text-base text-stone-900">🤝 Engagements Fermes par Boutique, Prix & Livraisons</h2>';
+html += '<p class="text-xs text-slate-500">' + (isAdmin ? 'Supervision Direction : chaque boutique renseigne son propre engagement ferme en toute confidentialité et vous le transmet à la validation.' : 'Renseignez l\'engagement ferme de votre boutique sur chaque produit (vos saisies sont confidentielles et non visibles par les autres boutiques).') + '</p></div>';
 html += '<div class="flex flex-wrap items-center gap-2">';
 if (isAdmin) {
 html += '<button type="button" id="eng-create-btn" class="rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-extrabold px-3.5 py-2 shadow-sm">➕ Nouvel Engagement (Produits, Prix, Commercialisation & Dates)</button>';
@@ -8085,8 +8095,9 @@ html += '<button type="button" id="eng-create-btn" class="rounded-xl bg-amber-70
 html += '<button type="button" id="eng-print-selected-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold px-3.5 py-2 shadow-sm">🖨️ Générer PDF Récap (' + (session.engSelectedIds.length > 0 ? (session.engSelectedIds.length + ' sélectionné(s)') : 'Tous') + ')</button>';
 html += '</div></div>';
 
+if (isAdmin) {
 html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 space-y-2.5">';
-html += '<div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-extrabold text-xs uppercase tracking-wider text-stone-700">👁️ Suivi des Validations par Boutique</h3><span class="text-[11px] text-slate-500">✅ Validé = visible Direction • ↩️ Dévalidé = retour boutique • ⏳ Non validé = brouillon</span></div>';
+html += '<div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-extrabold text-xs uppercase tracking-wider text-stone-700">👁️ Suivi Direction des Validations par Boutique (Confidentiel entre boutiques)</h3><span class="text-[11px] text-slate-500">✅ Validé = visible Direction • ↩️ Dévalidé = retour boutique • ⏳ Non validé = brouillon</span></div>';
 html += '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs">';
 SHOPS.forEach(function(s) {
 let valCount = 0;
@@ -8113,12 +8124,27 @@ html += '<span class="px-2 py-0.5 rounded-full bg-rose-700 text-white text-[10px
 } else {
 html += '<span class="px-2 py-0.5 rounded-full ' + (valCount > 0 ? 'bg-amber-600 text-white' : 'bg-rose-100 text-rose-800 border border-rose-300') + ' text-[10px] font-extrabold">' + (valCount > 0 ? ('⚠️ ' + valCount + '/' + allEngs.length + ' validés') : '⏳ Non validé') + '</span>';
 }
-if (isAdmin && valCount > 0) {
+if (valCount > 0) {
 html += '<button type="button" data-unval-shop="' + s.id + '" class="rounded bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold px-1.5 py-0.5 text-[10px]" title="Dévalider les engagements de cette boutique">Dévalider</button>';
 }
 html += '</div></div>';
 });
 html += '</div></div>';
+} else {
+const activeShopName = (SHOPS.find(function(x) { return x.id === shopId; }) || { name: shopId }).name;
+let myVal = 0, myDeval = 0;
+allEngs.forEach(function(e) {
+const r = getShopEngagementRecord(shopId, e.id);
+if (r.validated) myVal++;
+else if (r.devalidatedAt) myDeval++;
+});
+html += '<div class="rounded-2xl border border-stone-200 bg-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs shadow-sm">';
+html += '<div class="font-bold text-stone-800">🔒 Espace Boutique Confidentiel — <strong>' + esc(activeShopName) + '</strong> <span class="text-slate-500 font-normal">(vos engagements et votre avancement ne sont visibles que par votre boutique et la Direction après validation)</span></div>';
+html += '<div class="flex items-center gap-2">';
+if (myDeval > 0) html += '<span class="px-2.5 py-0.5 rounded-full bg-rose-700 text-white font-extrabold text-[11px]">↩️ ' + myDeval + ' engagement(s) dévalidé(s) à reprendre</span>';
+html += '<span class="px-2.5 py-0.5 rounded-full ' + (allEngs.length > 0 && myVal === allEngs.length ? 'bg-emerald-700 text-white' : 'bg-amber-100 text-amber-950') + ' font-extrabold text-[11px]">Mes validations : ' + myVal + ' / ' + allEngs.length + '</span>';
+html += '</div></div>';
+}
 
 if (!allEngs.length) {
 html += '<div class="bg-white rounded-2xl border border-stone-200 p-6 text-center text-xs text-slate-500">Aucun engagement créé pour le moment.' + (isAdmin ? ' Cliquez sur « ➕ Nouvel Engagement » pour en créer un.' : '') + '</div>';
@@ -8147,14 +8173,14 @@ html += '<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-
 html += '<span class="text-[10.5px] font-extrabold px-2.5 py-0.5 rounded-full border ' + modeMeta.badgeCls + '">' + esc(modeMeta.badge) + '</span>';
 if (isPast) html += '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">Passé</span>';
 html += '</div>';
-html += '<div class="text-[11px] text-slate-500 mt-0.5">Boutique active : <strong>' + esc((SHOPS.find(function(x){return x.id===shopId;})||{name:shopId}).name) + '</strong> • ' + (rec.validated ? ('<span class="text-emerald-700 font-extrabold">✅ Validé (visible Direction)</span>') : (isDevalidated ? '<span class="text-rose-700 font-extrabold">↩️ Dévalidé — À corriger ou refaire puis re-valider</span>' : '<span class="text-amber-800 font-bold">💾 Brouillon sauvegardé en cloud — en attente de validation</span>')) + '</div></div>';
+html += '<div class="text-[11px] text-slate-500 mt-0.5">Boutique active : <strong>' + esc((SHOPS.find(function(x){return x.id===shopId;})||{name:shopId}).name) + '</strong> • ' + (rec.validated ? ('<span class="text-emerald-700 font-extrabold">✅ Engagement ferme validé (transmis Direction)</span>') : (isDevalidated ? '<span class="text-rose-700 font-extrabold">↩️ Dévalidé — À corriger ou refaire puis re-valider</span>' : '<span class="text-amber-800 font-bold">💾 Brouillon sauvegardé — en attente de validation boutique</span>')) + '</div></div>';
 html += '</div>';
 html += '<div class="flex flex-wrap items-center gap-2 text-xs">';
 if (!rec.validated) {
 html += '<button type="button" data-reset-eng-shop="' + esc(eng.id) + '" class="rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold px-3 py-1.5" title="Effacer les quantités saisies pour recommencer à zéro">🔄 Refaire</button>';
-html += '<button type="button" data-val-shop-eng="' + esc(eng.id) + '" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-3.5 py-1.5">✓ Valider mon engagement</button>';
+html += '<button type="button" data-val-shop-eng="' + esc(eng.id) + '" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-3.5 py-1.5">✓ Valider mon engagement ferme</button>';
 } else {
-html += '<span class="rounded-xl bg-emerald-100 text-emerald-900 font-extrabold px-3 py-1.5 border border-emerald-300">✅ Engagement validé</span>';
+html += '<span class="rounded-xl bg-emerald-100 text-emerald-900 font-extrabold px-3 py-1.5 border border-emerald-300">✅ Engagement ferme validé</span>';
 if (isAdmin) {
 html += '<button type="button" data-unval-eng-shop="' + esc(eng.id) + '" class="rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 font-extrabold px-3 py-1.5">↩️ Dévalider</button>';
 }
@@ -8166,7 +8192,7 @@ html += '<button type="button" data-del-eng="' + esc(eng.id) + '" class="rounded
 html += '</div></div>';
 
 const delivColLabel = eng.deliveryMode === 'IMPOSED_FULL'
-? 'Livraisons imposées (total = engagement période)'
+? 'Livraisons imposées (total = engagement ferme)'
 : (eng.deliveryMode === 'FIRST_ONLY_EXTERNAL'
 ? '1ère commande imposée (suite gérée en externe)'
 : 'Livraisons par jour proposé (optionnel)');
@@ -8175,9 +8201,8 @@ html += '<div class="overflow-x-auto"><table class="w-full text-xs"><thead class
 html += '<th class="p-2.5 text-left">Produit</th>';
 html += '<th class="p-2.5 text-center">Prix TTC</th>';
 html += '<th class="p-2.5 text-center">Commercialisation</th>';
-html += '<th class="p-2.5 text-center">Ferme Dir.</th>';
 html += '<th class="p-2.5 text-center">Colisage</th>';
-html += '<th class="p-2.5 text-center bg-amber-50/70 text-amber-950">Engagement Période</th>';
+html += '<th class="p-2.5 text-center bg-amber-50/70 text-amber-950">Mon Engagement Ferme (Période)</th>';
 html += '<th class="p-2.5 text-left">' + delivColLabel + '</th>';
 html += '<th class="p-2.5 text-center">Total / Contrôle</th>';
 html += '</tr></thead><tbody class="divide-y divide-stone-100">';
@@ -8195,12 +8220,11 @@ html += '<tr class="hover:bg-amber-50/30">';
 html += '<td class="p-2.5 font-bold text-stone-900">' + esc(it.productName) + '</td>';
 html += '<td class="p-2.5 text-center font-extrabold text-emerald-900">' + (pUnit > 0 ? (pUnit.toFixed(2) + ' €') : '—') + '</td>';
 html += '<td class="p-2.5 text-center"><span class="px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-950 font-bold text-[11px]">🛍️ ' + esc(formatSalePeriodShort(eng, it)) + '</span></td>';
-html += '<td class="p-2.5 text-center font-extrabold text-amber-950">' + (Number(it.firmQty) || 0) + '</td>';
 html += '<td class="p-2.5 text-center"><span class="px-2 py-0.5 rounded bg-stone-100 text-stone-800 font-bold">' + esc(it.packaging || 'Colis standard') + '</span></td>';
-html += '<td class="p-2.5 text-center bg-amber-50/40"><input type="number" min="0" data-eng-period-qty="' + esc(eng.id) + ':' + esc(it.id) + '" value="' + pQtyVal + '" class="w-20 rounded-lg border-2 border-amber-500 bg-white px-2 py-1 text-center font-extrabold text-amber-950" title="Quantité totale engagée sur la période"></td>';
+html += '<td class="p-2.5 text-center bg-amber-50/40"><input type="number" min="0" data-eng-period-qty="' + esc(eng.id) + ':' + esc(it.id) + '" value="' + pQtyVal + '" class="w-24 rounded-lg border-2 border-amber-500 bg-white px-2 py-1 text-center font-extrabold text-amber-950" title="Engagement ferme de la boutique sur la période"></td>';
 html += '<td class="p-2.5">';
 if (!dDates.length) {
-html += '<span class="text-[11px] text-slate-500 italic">Aucune date imposée — engagement global période</span>';
+html += '<span class="text-[11px] text-slate-500 italic">Aucune date imposée — engagement ferme global période</span>';
 } else {
 html += '<div class="flex flex-wrap gap-2">';
 const datesToRender = eng.deliveryMode === 'FIRST_ONLY_EXTERNAL' ? [dDates[0]] : dDates;
@@ -8243,7 +8267,7 @@ html += '</tbody></table></div></div>';
 if (isAdmin) {
 html += '<div class="bg-white rounded-2xl border-2 border-stone-300 shadow-sm p-4 space-y-3">';
 html += '<div class="flex flex-wrap items-center justify-between gap-2">';
-html += '<div><h3 class="font-extrabold text-sm text-stone-900">📊 Récapitulatif Consolidé Direction (Boutiques Validées Uniquement)</h3><p class="text-[11px] text-slate-500">Filtrez par période ou produit, exportez en Excel (.CSV) ou imprimez en PDF A4 paysage.</p></div>';
+html += '<div><h3 class="font-extrabold text-sm text-stone-900">📊 Récapitulatif Consolidé Direction (Engagements Fermes Validés par Boutique)</h3><p class="text-[11px] text-slate-500">Filtrez par période ou produit, exportez en Excel (.CSV) ou imprimez en PDF A4 paysage.</p></div>';
 html += '<div class="flex flex-wrap items-center gap-2 text-xs">';
 html += '<label class="font-bold">Du :</label><input id="eng-recap-start" type="date" value="' + esc(session.engRecapStart) + '" class="rounded-lg border border-stone-300 px-2 py-1 text-xs font-semibold">';
 html += '<label class="font-bold">Au :</label><input id="eng-recap-end" type="date" value="' + esc(session.engRecapEnd) + '" class="rounded-lg border border-stone-300 px-2 py-1 text-xs font-semibold">';
@@ -8262,11 +8286,11 @@ if (session.engRecapEnd && e.startDate > session.engRecapEnd) return false;
 return true;
 });
 html += '<div class="overflow-x-auto"><table class="w-full text-xs border-collapse"><thead class="bg-stone-100 text-slate-700 border-b border-stone-300"><tr>';
-html += '<th class="p-2 text-left">Engagement</th><th class="p-2 text-left">Produit</th><th class="p-2 text-center">Prix TTC</th><th class="p-2 text-center">Commercialisation</th><th class="p-2 text-center">Colisage</th><th class="p-2 text-center">Ferme</th>';
+html += '<th class="p-2 text-left">Engagement</th><th class="p-2 text-left">Produit</th><th class="p-2 text-center">Prix TTC</th><th class="p-2 text-center">Commercialisation</th><th class="p-2 text-center">Colisage</th>';
 SHOPS.forEach(function(s) {
 html += '<th class="p-2 text-center">' + esc(s.name.split(' ')[0]) + '</th>';
 });
-html += '<th class="p-2 text-center bg-emerald-50 text-emerald-950">Total Validé</th><th class="p-2 text-right bg-emerald-50 text-emerald-950">CA Validé</th></tr></thead><tbody class="divide-y divide-stone-100">';
+html += '<th class="p-2 text-center bg-emerald-50 text-emerald-950">Total Ferme Validé</th><th class="p-2 text-right bg-emerald-50 text-emerald-950">CA Validé</th></tr></thead><tbody class="divide-y divide-stone-100">';
 let hasAnyRow = false;
 filteredEngs.forEach(function(e) {
 (e.items || []).forEach(function(it) {
@@ -8286,11 +8310,11 @@ cells += '<td class="p-2 text-center font-extrabold text-stone-900">' + q + '</t
 }
 });
 const caValid = Math.round(totalVal * pUnit * 100) / 100;
-html += '<tr><td class="p-2 font-semibold text-slate-700">' + esc(e.title) + '</td><td class="p-2 font-bold text-stone-900">' + esc(it.productName) + '</td><td class="p-2 text-center font-bold text-emerald-900">' + (pUnit > 0 ? (pUnit.toFixed(2) + ' €') : '—') + '</td><td class="p-2 text-center text-[11px] text-sky-900 font-semibold">' + esc(formatSalePeriodShort(e, it)) + '</td><td class="p-2 text-center">' + esc(it.packaging || '') + '</td><td class="p-2 text-center font-bold">' + (Number(it.firmQty) || 0) + '</td>' + cells + '<td class="p-2 text-center font-extrabold bg-emerald-50 text-emerald-900">' + totalVal + '</td><td class="p-2 text-right font-extrabold bg-emerald-50 text-emerald-900">' + (pUnit > 0 ? (caValid.toFixed(2) + ' €') : '—') + '</td></tr>';
+html += '<tr><td class="p-2 font-semibold text-slate-700">' + esc(e.title) + '</td><td class="p-2 font-bold text-stone-900">' + esc(it.productName) + '</td><td class="p-2 text-center font-bold text-emerald-900">' + (pUnit > 0 ? (pUnit.toFixed(2) + ' €') : '—') + '</td><td class="p-2 text-center text-[11px] text-sky-900 font-semibold">' + esc(formatSalePeriodShort(e, it)) + '</td><td class="p-2 text-center">' + esc(it.packaging || '') + '</td>' + cells + '<td class="p-2 text-center font-extrabold bg-emerald-50 text-emerald-900">' + totalVal + '</td><td class="p-2 text-right font-extrabold bg-emerald-50 text-emerald-900">' + (pUnit > 0 ? (caValid.toFixed(2) + ' €') : '—') + '</td></tr>';
 });
 });
 if (!hasAnyRow) {
-html += '<tr><td colspan="' + (8 + SHOPS.length) + '" class="p-4 text-center text-slate-400">Aucune ligne d\'engagement correspondant aux filtres.</td></tr>';
+html += '<tr><td colspan="' + (7 + SHOPS.length) + '" class="p-4 text-center text-slate-400">Aucune ligne d\'engagement correspondant aux filtres.</td></tr>';
 }
 html += '</tbody></table></div></div>';
 }
@@ -8377,10 +8401,10 @@ if (eng && eng.deliveryMode === 'IMPOSED_FULL') {
 const incomplete = (eng.items || []).filter(function(it) {
 const pQ = (rec.periodQty && rec.periodQty[it.id] !== undefined) ? Math.max(0, Number(rec.periodQty[it.id]) || 0) : 0;
 const dS = computeShopItemDeliveriesSum(rec, it.id);
-return pQ !== dS || (pQ === 0 && dS === 0 && (Number(it.firmQty) || 0) > 0);
+return pQ !== dS;
 });
 if (incomplete.length > 0) {
-showToast('🔒 Répartition intégrale obligatoire : le total des dates de livraison doit être égal à l\'engagement période sur chaque produit.', 'error');
+showToast('🔒 Répartition intégrale obligatoire : le total des dates de livraison doit être égal à votre engagement ferme période sur chaque produit.', 'error');
 return;
 }
 }
@@ -8403,7 +8427,7 @@ rec.updatedAt = Date.now();
 state.shops[shopId].updatedAt = Date.now();
 pushCloudDelta('commitments');
 renderTabCommitments();
-showToast('✅ Engagement validé et transmis à la Direction');
+showToast('✅ Engagement ferme validé et transmis à la Direction');
 };
 });
 container.querySelectorAll('[data-unval-eng-shop]').forEach(function(b) {
@@ -8463,7 +8487,7 @@ document.getElementById('print-sheet').innerHTML = htmlOut;
 openModal('Récapitulatif PDF Direction Engagements', htmlOut, true);
 };
 document.getElementById('eng-export-csv-btn').onclick = function() {
-let csv = '\uFEFFEngagement;Début Engagement;Fin Engagement;Produit;Prix TTC (€);Début Commercialisation;Fin Commercialisation;Colisage;Engagement Ferme;' + SHOPS.map(function(s){return s.name;}).join(';') + ';Total Validé;CA Validé (€)\n';
+let csv = '\uFEFFEngagement;Début Engagement;Fin Engagement;Produit;Prix TTC (€);Début Commercialisation;Fin Commercialisation;Colisage;' + SHOPS.map(function(s){return s.name;}).join(';') + ';Total Ferme Validé;CA Validé (€)\n';
 const fEngs = allEngs.filter(function(e) {
 if (session.engRecapStart && e.endDate < session.engRecapStart) return false;
 if (session.engRecapEnd && e.startDate > session.engRecapEnd) return false;
@@ -8482,7 +8506,7 @@ totV += q;
 return String(q);
 });
 const caV = (Math.round(totV * pUnit * 100) / 100).toFixed(2).replace('.', ',');
-csv += [e.title, e.startDate, e.endDate, it.productName, pUnit.toFixed(2).replace('.', ','), it.saleStart || e.startDate, it.saleEnd || e.endDate, it.packaging || '', Number(it.firmQty) || 0].concat(shopVals).concat([String(totV), caV]).map(safeCsvCell).join(';') + '\n';
+csv += [e.title, e.startDate, e.endDate, it.productName, pUnit.toFixed(2).replace('.', ','), it.saleStart || e.startDate, it.saleEnd || e.endDate, it.packaging || ''].concat(shopVals).concat([String(totV), caV]).map(safeCsvCell).join(';') + '\n';
 });
 });
 downloadCSV('Chez_Jules_Engagements_' + todayISO() + '.csv', csv);
