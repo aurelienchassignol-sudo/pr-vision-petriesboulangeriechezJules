@@ -1535,7 +1535,7 @@ subTabs: [
 { id: 'petries', label: '2. Pétries & Levains' },
 { id: 'flour', label: '3. Commandes Farines' },
 { id: 'raw_materials', label: '4. Commandes Matières Premières' },
-{ id: 'ft', label: '5. 39 Fiches Techniques' }
+{ id: 'ft', label: '5. Fiches Techniques' }
 ]
 },
 {
@@ -2440,7 +2440,7 @@ if (db.isDerivedFromTradition) return;
 sendNtfyJsonPacket({ sender: DEVICE_ID, tabSender: TAB_INSTANCE_ID, ts: now, sig: sig, tag: 'catalog_dough', singleDough: db });
 });
 state.fts.forEach(function(ft) {
-if (!ft.doughId) return;
+if (!ft.doughId && !(Array.isArray(ft.photos) && ft.photos.length)) return;
 sendNtfyJsonPacket({ sender: DEVICE_ID, tabSender: TAB_INSTANCE_ID, ts: now, sig: sig, tag: 'catalog_ft', singleFt: ft });
 });
 state.products.filter(function(p) { return p.isCustom; }).forEach(function(cp) {
@@ -5233,7 +5233,18 @@ if (ft.knead || ft.temp) {
 h += '<div class="mt-1.5 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-950">⏱️ Pétrissage : ' + esc(ft.knead || 'Standard') + (ft.temp ? ' • T° ' + esc(ft.temp) : '') + '</div>';
 }
 h += '<div class="mt-2 p-2 rounded-lg bg-stone-50 border border-stone-200 text-[11px] font-medium text-stone-800">' + esc(scaledIngs) + '</div>';
-h += '<p class="mt-2 text-xs text-slate-600 leading-relaxed">' + esc(ft.steps) + '</p></div>';
+h += '<p class="mt-2 text-xs text-slate-600 leading-relaxed">' + esc(ft.steps) + '</p>';
+const ftPhotos = Array.isArray(ft.photos) ? ft.photos.filter(function(ph) { return ph && ph.dataUrl; }) : [];
+if (ftPhotos.length) {
+h += '<div class="mt-2.5 pt-2 border-t border-stone-100 grid grid-cols-3 gap-1.5">';
+ftPhotos.forEach(function(ph, pIdx) {
+h += '<button type="button" data-view-ft-photo="' + ft.id + ':' + pIdx + '" class="group relative rounded-lg overflow-hidden border border-stone-200 bg-stone-100 aspect-[4/3] focus:outline-none focus:ring-2 focus:ring-amber-600" title="' + esc(ph.name || ('Photo ' + (pIdx + 1))) + '">';
+h += '<img src="' + ph.dataUrl + '" alt="' + esc(ph.name || ft.title) + '" class="w-full h-full object-cover">';
+h += '</button>';
+});
+h += '</div>';
+}
+h += '</div>';
 h += '<div class="pt-2 border-t border-stone-100 flex items-center justify-between">';
 h += '<button type="button" data-print-ft="' + ft.id + '" class="text-xs font-bold text-amber-700 hover:underline">🖨️ Imprimer Fiche A4</button>';
 if (isAdmin) h += '<button type="button" data-edit-ft="' + ft.id + '" class="rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 px-2.5 py-1 text-xs font-bold">✏️ Modifier Recette</button>';
@@ -5326,9 +5337,28 @@ if (ft.knead || ft.temp) {
 h += '<p style="font-size:12px;"><strong>Paramètres Pétrissage :</strong> ' + esc(ft.knead || '') + (ft.temp ? ' • T° base ' + esc(ft.temp) : '') + '</p>';
 }
 h += '<div class="p-box" style="margin:10px 0;font-size:12px;"><strong>Ingrédients :</strong><br>' + esc(liveIngs) + '</div>';
-h += '<div class="p-box" style="font-size:12px;"><strong>Méthode & Paramètres :</strong><br>' + esc(ft.steps) + '</div></div>';
+h += '<div class="p-box" style="font-size:12px;"><strong>Méthode & Paramètres :</strong><br>' + esc(ft.steps) + '</div>';
+const pPhotos = Array.isArray(ft.photos) ? ft.photos.filter(function(ph) { return ph && ph.dataUrl; }) : [];
+if (pPhotos.length) {
+h += '<div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;">';
+pPhotos.forEach(function(ph, idx) {
+h += '<div style="border:1px solid #1E293B;border-radius:4px;padding:4px;max-width:210px;"><img src="' + ph.dataUrl + '" alt="' + esc(ph.name || ('Photo ' + (idx + 1))) + '" style="max-width:200px;max-height:140px;object-fit:contain;display:block;"><div style="font-size:9px;margin-top:2px;">' + esc(ph.name || ('Photo ' + (idx + 1))) + '</div></div>';
+});
+h += '</div>';
+}
+h += '</div>';
 document.getElementById('print-sheet').innerHTML = h;
 openModal('Impression FT #' + ft.id, h, true);
+};
+});
+container.querySelectorAll('[data-view-ft-photo]').forEach(function(vb) {
+vb.onclick = function() {
+const parts = vb.getAttribute('data-view-ft-photo').split(':');
+const ftObj = state.fts.find(function(x) { return x.id === Number(parts[0]); });
+const phObj = ftObj && Array.isArray(ftObj.photos) ? ftObj.photos[Number(parts[1])] : null;
+if (!phObj || !phObj.dataUrl) return;
+const zoomHtml = '<div class="space-y-3 text-center"><img src="' + phObj.dataUrl + '" alt="' + esc(phObj.name || ftObj.title) + '" class="max-h-[70vh] max-w-full rounded-xl border border-stone-200 mx-auto object-contain"><div class="text-xs font-bold text-stone-700">' + esc(phObj.name || 'Photo Fiche Technique') + '</div></div>';
+openModal('📷 ' + (ftObj.title || 'Photo') + ' — #' + ftObj.id, zoomHtml, false);
 };
 });
 container.querySelectorAll('[data-edit-ft]').forEach(function(b) {
@@ -5351,6 +5381,7 @@ let draftTemp = ft.temp || (linkedDough && linkedDough.temp) || '60°C';
 let draftKnead = ft.knead || (linkedDough && linkedDough.knead) || '';
 let draftSteps = ft.steps || '';
 let draftFreeIngs = ft.ings || '';
+let draftPhotos = Array.isArray(ft.photos) ? JSON.parse(JSON.stringify(ft.photos)) : [];
 
 function renderFtRecipeRows() {
 if (!draftLines.length) {
@@ -5408,6 +5439,24 @@ if (!draftLines.length) {
 m += '<div><label class="block font-bold mb-1">Liste texte des ingrédients (si sans grammage calculé)</label><input id="ed-ft-ings-free" type="text" value="' + esc(draftFreeIngs) + '" class="w-full rounded-lg border border-stone-300 p-2"></div>';
 }
 m += '<div><label class="block font-bold mb-1">Étapes de fabrication & Paramètres</label><textarea id="ed-ft-steps" rows="3" class="w-full rounded-lg border border-stone-300 p-2">' + esc(draftSteps) + '</textarea></div>';
+m += '<div class="space-y-2 rounded-xl border border-stone-200 bg-stone-50 p-3">';
+m += '<div class="flex flex-wrap items-center justify-between gap-2">';
+m += '<span class="font-extrabold text-stone-900">📷 Photos de la Fiche Technique (' + draftPhotos.length + ') :</span>';
+m += '<label class="rounded-lg bg-amber-700 hover:bg-amber-800 text-white font-bold px-3 py-1.5 cursor-pointer text-xs">+ Ajouter une ou des photos<input type="file" id="ed-ft-photos-inp" accept="image/*" multiple class="hidden"></label>';
+m += '</div>';
+if (!draftPhotos.length) {
+m += '<div class="text-[11px] text-slate-400">Aucune photo ajoutée pour cette fiche technique.</div>';
+} else {
+m += '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">';
+draftPhotos.forEach(function(ph, pIdx) {
+m += '<div class="relative rounded-xl border border-stone-300 bg-white p-1.5 space-y-1">';
+m += '<img src="' + ph.dataUrl + '" alt="' + esc(ph.name || ('Photo ' + (pIdx + 1))) + '" class="w-full h-24 object-cover rounded-lg">';
+m += '<div class="flex items-center justify-between gap-1 text-[10px]"><span class="truncate font-semibold text-stone-700">' + esc(ph.name || ('Photo ' + (pIdx + 1))) + '</span><button type="button" data-ft-pdel="' + pIdx + '" class="rounded bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold px-1.5 py-0.5 shrink-0">✕</button></div>';
+m += '</div>';
+});
+m += '</div>';
+}
+m += '</div>';
 m += '<div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-stone-200">';
 m += '<button type="button" id="save-ft-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-5 py-2.5 shadow-sm">💾 Enregistrer la Fiche Technique</button>';
 m += '</div></div>';
@@ -5449,6 +5498,52 @@ draftLines = JSON.parse(JSON.stringify(db.ings));
 mountFtModal();
 };
 
+const phInp = document.getElementById('ed-ft-photos-inp');
+if (phInp) {
+phInp.onchange = function(ev) {
+readFtDraft();
+const files = Array.prototype.slice.call((ev.target && ev.target.files) || []);
+if (!files.length) return;
+let remaining = files.length;
+files.forEach(function(file) {
+const reader = new FileReader();
+reader.onload = function(re) {
+const img = new Image();
+img.onload = function() {
+const maxDim = 960;
+let w = img.width || 800, h = img.height || 600;
+if (w > maxDim || h > maxDim) {
+if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+else { w = Math.round((w * maxDim) / h); h = maxDim; }
+}
+const canvas = document.createElement('canvas');
+canvas.width = w;
+canvas.height = h;
+const ctx = canvas.getContext('2d');
+ctx.drawImage(img, 0, 0, w, h);
+const compUrl = canvas.toDataURL('image/jpeg', 0.82);
+draftPhotos.push({ name: file.name, dataUrl: compUrl });
+remaining--;
+if (remaining === 0) mountFtModal();
+};
+img.onerror = function() {
+draftPhotos.push({ name: file.name, dataUrl: re.target.result });
+remaining--;
+if (remaining === 0) mountFtModal();
+};
+img.src = re.target.result;
+};
+reader.readAsDataURL(file);
+});
+};
+}
+document.querySelectorAll('[data-ft-pdel]').forEach(function(pDelBtn) {
+pDelBtn.onclick = function() {
+readFtDraft();
+draftPhotos.splice(Number(pDelBtn.getAttribute('data-ft-pdel')), 1);
+mountFtModal();
+};
+});
 document.getElementById('ed-ft-add-line').onclick = function() {
 readFtDraft();
 draftLines.push({ name: 'Nouvel ingrédient', ratio: 50 });
@@ -5472,6 +5567,7 @@ ft.doughId = draftDoughId || undefined;
 ft.knead = draftKnead;
 ft.temp = draftTemp;
 ft.steps = draftSteps;
+ft.photos = draftPhotos;
 if (cleanLines.length) {
 ft.recipeLines = cleanLines;
 ft.ings = formatRecipeLinesToIngsString(cleanLines);
