@@ -100,6 +100,36 @@ table{border-collapse:collapse}ul{list-style:none;padding:0;margin:0}h1,h2,h3,p{
 .bg-slate-100{background-color:#F1F5F9}.bg-slate-200{background-color:#E2E8F0}.text-emerald-600{color:#059669}.bg-rose-700{background-color:#BE123C}.hover\:bg-rose-600:hover{background-color:#E11D48}.hover\:bg-rose-200:hover{background-color:#FECDD3}.hover\:bg-amber-100:hover{background-color:#FEF3C7}.hover\:bg-white:hover{background-color:#FFFFFF}.bg-white\/90{background-color:rgba(255,255,255,0.9)}.bg-stone-900\/80{background-color:rgba(28,25,23,0.8)}.bg-amber-950\/40{background-color:rgba(69,26,3,0.4)}.border-amber-200\/70{border-color:rgba(253,230,138,0.7)}.border-stone-200\/80{border-color:rgba(231,229,228,0.8)}.border-stone-700\/80{border-color:rgba(68,64,60,0.8)}
 @media (min-width:640px){.sm\:grid-cols-7{grid-template-columns:repeat(7,minmax(0,1fr))}}
 
+
+/* Contraste maximal des onglets principaux et sous-onglets sur fond foncé */
+#top-nav-shell .main-tab-btn{font-weight:800;letter-spacing:0.015em;transition:all .15s ease}
+#top-nav-shell .subtab-btn{font-weight:800;letter-spacing:0.015em;transition:all .15s ease}
+.nav-main-prod-active{background-color:#F59E0B!important;color:#1C1917!important;border:2px solid #FEF3C7!important;box-shadow:0 3px 10px rgba(245,158,11,.45)}
+.nav-main-prod-preview{background-color:#78350F!important;color:#FFFFFF!important;border:1.5px solid #FBBF24!important}
+.nav-sub-prod-active{background-color:#FBBF24!important;color:#1C1917!important;border:2px solid #FFFFFF!important;box-shadow:0 2px 8px rgba(251,191,36,.5)}
+.nav-sub-prod-idle{background-color:#292524!important;color:#FEF3C7!important;border:1.5px solid rgba(251,191,36,.55)!important}
+.nav-sub-prod-idle:hover{background-color:#D97706!important;color:#FFFFFF!important;border-color:#FEF3C7!important}
+
+.nav-main-com-active{background-color:#10B981!important;color:#022C22!important;border:2px solid #D1FAE5!important;box-shadow:0 3px 10px rgba(16,185,129,.45)}
+.nav-main-com-preview{background-color:#064E3B!important;color:#FFFFFF!important;border:1.5px solid #34D399!important}
+.nav-sub-com-active{background-color:#34D399!important;color:#022C22!important;border:2px solid #FFFFFF!important;box-shadow:0 2px 8px rgba(52,211,153,.5)}
+.nav-sub-com-idle{background-color:#292524!important;color:#D1FAE5!important;border:1.5px solid rgba(52,211,153,.55)!important}
+.nav-sub-com-idle:hover{background-color:#059669!important;color:#FFFFFF!important;border-color:#D1FAE5!important}
+
+.nav-main-vph-active{background-color:#38BDF8!important;color:#082F49!important;border:2px solid #E0F2FE!important;box-shadow:0 3px 10px rgba(56,189,248,.45)}
+.nav-main-vph-preview{background-color:#0C4A6E!important;color:#FFFFFF!important;border:1.5px solid #38BDF8!important}
+.nav-sub-vph-active{background-color:#38BDF8!important;color:#082F49!important;border:2px solid #FFFFFF!important;box-shadow:0 2px 8px rgba(56,189,248,.5)}
+.nav-sub-vph-idle{background-color:#292524!important;color:#E0F2FE!important;border:1.5px solid rgba(56,189,248,.55)!important}
+.nav-sub-vph-idle:hover{background-color:#0284C7!important;color:#FFFFFF!important;border-color:#E0F2FE!important}
+
+.nav-main-adm-active{background-color:#FB7185!important;color:#4C0519!important;border:2px solid #FFE4E6!important;box-shadow:0 3px 10px rgba(251,113,133,.45)}
+.nav-main-adm-preview{background-color:#881337!important;color:#FFFFFF!important;border:1.5px solid #FB7185!important}
+.nav-sub-adm-active{background-color:#FB7185!important;color:#4C0519!important;border:2px solid #FFFFFF!important;box-shadow:0 2px 8px rgba(251,113,133,.5)}
+.nav-sub-adm-idle{background-color:#292524!important;color:#FFE4E6!important;border:1.5px solid rgba(251,113,133,.55)!important}
+.nav-sub-adm-idle:hover{background-color:#E11D48!important;color:#FFFFFF!important;border-color:#FFE4E6!important}
+
+.nav-main-idle{background-color:#292524!important;color:#FFFFFF!important;border:1.5px solid #57534E!important}
+.nav-main-idle:hover{background-color:#44403C!important;color:#FDE68A!important;border-color:#A8A29E!important}
 </style>
 </head>
 <body>
@@ -252,7 +282,7 @@ table{border-collapse:collapse}ul{list-style:none;padding:0;margin:0}h1,h2,h3,p{
 <span id="admin-alert-pill" class="hidden px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">0</span>
 <span class="text-[11px] opacity-90">▾</span>
 </button>
-<span id="active-subtab-crumb" class="ml-auto text-[11px] font-extrabold text-amber-300 bg-stone-950 border border-amber-500/40 px-3 py-1 rounded-full whitespace-nowrap">1. Prévisions (Lun → Dim)</span>
+<span id="active-subtab-crumb" style="background-color:#0C0A09;color:#FEF3C7;border:1.5px solid #F59E0B;" class="ml-auto text-xs font-extrabold px-3.5 py-1 rounded-full whitespace-nowrap shadow-sm">1. Prévisions (Lun → Dim)</span>
 </div>
 <div id="sub-tabs-bar" class="bg-stone-900 border-t-2 border-amber-500 shadow-xl">
 <div id="sub-tabs-inner" class="max-w-[1440px] mx-auto px-3 sm:px-6 flex flex-wrap items-center gap-2 py-2.5 text-xs font-bold"></div>
@@ -8149,41 +8179,41 @@ let navHoverCloseTimer = null;
 function getMainTabColorScheme(mainId) {
 if (mainId === 'production') {
 return {
-mainActive: 'bg-amber-600 text-white shadow-md ring-2 ring-amber-300/70',
-mainPreview: 'bg-amber-900/90 text-amber-200 ring-1 ring-amber-400',
-barBorder: 'bg-stone-900 border-t-2 border-amber-500 shadow-xl',
-badgeCls: 'bg-amber-500/20 text-amber-300 border border-amber-400/50',
-subActive: 'bg-amber-500 text-stone-950 font-extrabold shadow-md ring-2 ring-amber-200',
-subIdle: 'bg-stone-800/95 text-amber-100 border border-amber-500/35 hover:bg-amber-600 hover:text-white'
+mainActive: 'nav-main-prod-active',
+mainPreview: 'nav-main-prod-preview',
+barBorder: 'bg-stone-900 border-t-2 border-amber-400 shadow-xl',
+badgeCls: 'bg-amber-400 text-stone-950 font-extrabold',
+subActive: 'nav-sub-prod-active',
+subIdle: 'nav-sub-prod-idle'
 };
 }
 if (mainId === 'commerce_engagements') {
 return {
-mainActive: 'bg-emerald-600 text-white shadow-md ring-2 ring-emerald-300/70',
-mainPreview: 'bg-emerald-950 text-emerald-200 ring-1 ring-emerald-400',
-barBorder: 'bg-stone-900 border-t-2 border-emerald-500 shadow-xl',
-badgeCls: 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/50',
-subActive: 'bg-emerald-500 text-stone-950 font-extrabold shadow-md ring-2 ring-emerald-200',
-subIdle: 'bg-stone-800/95 text-emerald-100 border border-emerald-500/35 hover:bg-emerald-600 hover:text-white'
+mainActive: 'nav-main-com-active',
+mainPreview: 'nav-main-com-preview',
+barBorder: 'bg-stone-900 border-t-2 border-emerald-400 shadow-xl',
+badgeCls: 'bg-emerald-400 text-emerald-950 font-extrabold',
+subActive: 'nav-sub-com-active',
+subIdle: 'nav-sub-com-idle'
 };
 }
 if (mainId === 'vph_rh') {
 return {
-mainActive: 'bg-sky-600 text-white shadow-md ring-2 ring-sky-300/70',
-mainPreview: 'bg-sky-950 text-sky-200 ring-1 ring-sky-400',
-barBorder: 'bg-stone-900 border-t-2 border-sky-500 shadow-xl',
-badgeCls: 'bg-sky-500/20 text-sky-300 border border-sky-400/50',
-subActive: 'bg-sky-500 text-stone-950 font-extrabold shadow-md ring-2 ring-sky-200',
-subIdle: 'bg-stone-800/95 text-sky-100 border border-sky-500/35 hover:bg-sky-600 hover:text-white'
+mainActive: 'nav-main-vph-active',
+mainPreview: 'nav-main-vph-preview',
+barBorder: 'bg-stone-900 border-t-2 border-sky-300 shadow-xl',
+badgeCls: 'bg-sky-100 text-sky-950 font-extrabold',
+subActive: 'nav-sub-vph-active',
+subIdle: 'nav-sub-vph-idle'
 };
 }
 return {
-mainActive: 'bg-rose-600 text-white shadow-md ring-2 ring-rose-300/70',
-mainPreview: 'bg-rose-950 text-rose-200 ring-1 ring-rose-400',
-barBorder: 'bg-stone-900 border-t-2 border-rose-500 shadow-xl',
-badgeCls: 'bg-rose-500/20 text-rose-300 border border-rose-400/50',
-subActive: 'bg-rose-500 text-white font-extrabold shadow-md ring-2 ring-rose-200',
-subIdle: 'bg-stone-800/95 text-rose-100 border border-rose-500/35 hover:bg-rose-600 hover:text-white'
+mainActive: 'nav-main-adm-active',
+mainPreview: 'nav-main-adm-preview',
+barBorder: 'bg-stone-900 border-t-2 border-rose-400 shadow-xl',
+badgeCls: 'bg-rose-100 text-rose-950 font-extrabold',
+subActive: 'nav-sub-adm-active',
+subIdle: 'nav-sub-adm-idle'
 };
 }
 
@@ -8212,7 +8242,7 @@ const scheme = getMainTabColorScheme(mId);
 const isCurrentSection = (mId === session.mainTab);
 const isDrawerOpen = (mId === previewMain);
 const hideCls = allowed ? '' : ' hidden';
-let stateCls = 'text-stone-200 bg-stone-800/70 hover:bg-stone-700 border border-stone-700';
+let stateCls = 'nav-main-idle';
 if (isCurrentSection) stateCls = scheme.mainActive;
 else if (isDrawerOpen) stateCls = scheme.mainPreview;
 b.className = 'main-tab-btn rounded-xl px-4 py-2 whitespace-nowrap flex items-center gap-1.5 transition cursor-pointer ' + stateCls + hideCls;
