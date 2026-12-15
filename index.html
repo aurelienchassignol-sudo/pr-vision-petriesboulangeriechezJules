@@ -1611,6 +1611,14 @@ return !!(acc && acc.readOnly);
 }
 return false;
 }
+function canManageProductDoughMargin() {
+if (session.role === 'direction') return true;
+if (session.role === 'custom' && session.customAccessId) {
+const acc = (state.customAccesses || []).find(function(a) { return a.id === session.customAccessId && a.active !== false; });
+return !!(acc && acc.canProductDoughMargin);
+}
+return false;
+}
 
 function wmoToWeatherInfo(code) {
 if (code === 0) return { icon: '☀️', label: 'Grand soleil', factor: 1.05 };
@@ -1722,7 +1730,9 @@ const unitW = Number(p.weightG) || 0;
 const incW = Number(p.incorpoG) || 0;
 const rawDoughG = Math.round(totalPieces * unitW);
 const rawIncorpoG = Math.round(totalPieces * incW);
-const lineDoughG = rawDoughG * marginFactor;
+const prodPosMarginPct = Math.max(0, Number((shopData.productDoughMarginPct && shopData.productDoughMarginPct[p.id]) || 0));
+const prodExtraDoughG = Math.round(rawDoughG * (prodPosMarginPct / 100));
+const lineDoughG = (rawDoughG * marginFactor) + prodExtraDoughG;
 doughRawTotalsG[p.dough] += rawDoughG;
 doughTotalsG[p.dough] += lineDoughG;
 if (p.incorpoName && incW > 0) {
@@ -1746,6 +1756,8 @@ traiteurQty: autoNeed,
 totalPieces: totalPieces,
 rawDoughG: rawDoughG,
 rawIncorpoG: rawIncorpoG,
+prodMarginPct: prodPosMarginPct,
+prodExtraDoughG: prodExtraDoughG,
 lineDoughG: Math.round(lineDoughG)
 };
 doughProducts[p.dough].push(bItem);
@@ -3754,10 +3766,13 @@ html += '<div class="flex flex-wrap items-center justify-between gap-3">';
 html += '<div><h2 class="font-extrabold text-base text-stone-900">Feuilles de Pétries, Quantités des Pains & Levain J+1</h2>';
 html += '<p class="text-xs text-slate-500">Sur la feuille du <strong>' + esc(formatFullFR(activeDate)) + '</strong>, les quantités de pains sont celles du <strong>' + esc(formatShortFR(activeDate)) + '</strong> et la <strong>Pétrie Levain BioBise</strong> est celle du <strong>' + esc(lvCard.targetFullFR) + '</strong>.</p></div>';
 html += '<div class="flex flex-wrap items-center gap-2">';
+if (canManageProductDoughMargin()) {
+html += '<button type="button" id="prod-dough-margin-btn" class="rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-3 py-2 shadow-sm">➕ Marge Pâte / Produit (' + esc((SHOPS.find(function(s){return s.id===shopId;})||{name:shopId}).name.split(' ')[0]) + ')</button>';
+}
 if (isAdmin) {
 html += '<button type="button" id="admin-add-dough-btn" class="rounded-xl bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold px-3 py-2 shadow-sm">🔐 Direction : Ajouter / Modifier une Pétrie</button>';
 html += '<button type="button" id="admin-add-prod-btn" class="rounded-xl bg-stone-800 hover:bg-stone-700 text-white text-xs font-bold px-3 py-2">🔐 Direction : + Produit lié</button>';
-} else {
+} else if (!canManageProductDoughMargin()) {
 html += '<span class="text-[11px] text-slate-400 bg-stone-100 px-2.5 py-1 rounded-lg">🔒 Recettes verrouillées par la Direction</span>';
 }
 html += '<button type="button" id="petries-multiday-print-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3.5 py-2 shadow-sm">🖨️ Imprimer Pétries (1 ou plusieurs jours)</button>';
@@ -3822,7 +3837,8 @@ html += '<th class="px-3 py-2 text-left">Détail Poids des Pains (Qté × Poids 
 html += '</tr></thead><tbody class="divide-y divide-stone-100">';
 calc.breadItems.forEach(function(b) {
 const multSep = b.startsWithDigit ? ' × ' : ' ';
-const formulaLine = b.totalPieces + multSep + b.cleanName + ' ' + b.weightG + 'g = ' + b.rawDoughG + 'g';
+const pMargTxt = (b.prodMarginPct > 0) ? (' (+' + b.prodMarginPct + '% pâte = +' + b.prodExtraDoughG + 'g)') : '';
+const formulaLine = b.totalPieces + multSep + b.cleanName + ' ' + b.weightG + 'g = ' + b.rawDoughG + 'g' + pMargTxt;
 const incNote = b.incorpoG > 0 ? (' (+ ' + b.totalPieces + '×' + b.incorpoG + 'g ' + b.incorpoName + ' = ' + b.rawIncorpoG + 'g)') : '';
 html += '<tr class="hover:bg-amber-50/40">';
 html += '<td class="px-3 py-1.5 font-bold text-stone-900">' + esc(b.cleanName) + ' <span class="text-[11px] font-semibold text-slate-500">(' + b.weightG + 'g)</span></td>';
@@ -3981,6 +3997,10 @@ session.flourUseWeekSum = true;
 autoFillFloursFromPetries();
 switchTab('flour');
 };
+const pMargBtn = document.getElementById('prod-dough-margin-btn');
+if (pMargBtn) {
+pMargBtn.onclick = function() { openProductDoughMarginModal(shopId); };
+}
 if (isAdmin) {
 const addDBtn = document.getElementById('admin-add-dough-btn');
 if (addDBtn) addDBtn.onclick = function() { openAdminDoughEditorModal(null); };
@@ -4143,6 +4163,45 @@ showToast('✅ Pétrie enregistrée et synchronisée (avec liaison Levain / Fari
 }
 mountEditor();
 }
+function openProductDoughMarginModal(targetShopId) {
+if (!canManageProductDoughMargin()) {
+showToast('Action réservée à la Direction ou à un profil autorisé', 'error');
+return;
+}
+const sId = targetShopId || session.activeShopId;
+const sd = state.shops[sId];
+const sMeta = SHOPS.find(function(x) { return x.id === sId; }) || { name: sId };
+if (!sd.productDoughMarginPct || typeof sd.productDoughMarginPct !== 'object') sd.productDoughMarginPct = {};
+const doughProds = state.products.filter(function(p) { return !!p.dough; });
+let m = '<div class="space-y-3 text-xs">';
+m += '<div class="rounded-xl bg-indigo-50 border border-indigo-200 p-3 text-indigo-950 font-medium">➕ <strong>Marge positive de pâte par produit — ' + esc(sMeta.name) + ' :</strong> Ajoute un % de pâte supplémentaire uniquement sur les produits choisis pour <strong>ce magasin uniquement</strong>, sans impacter les autres boutiques ni les autres pétries.</div>';
+m += '<div class="max-h-72 overflow-y-auto border border-stone-200 rounded-xl divide-y divide-stone-100">';
+doughProds.forEach(function(pr) {
+const curPct = Math.max(0, Number(sd.productDoughMarginPct[pr.id]) || 0);
+const dObj = state.doughBases.find(function(d) { return d.id === pr.dough; });
+m += '<div class="p-2.5 flex items-center justify-between gap-2 hover:bg-stone-50">';
+m += '<div><div class="font-bold text-stone-900">' + esc(pr.name) + '</div><div class="text-[10.5px] text-slate-500">Pétrie : ' + esc(dObj ? dObj.name.replace('Pétrie ', '') : pr.dough) + ' • Poids ' + (pr.weightG || 0) + 'g</div></div>';
+m += '<div class="flex items-center gap-1.5 shrink-0"><span class="text-[11px] font-bold text-slate-600">+</span><input type="number" step="0.5" min="0" max="200" data-pdm-inp="' + esc(pr.id) + '" value="' + curPct + '" class="w-16 rounded-lg border border-indigo-300 bg-white px-2 py-1 text-center font-extrabold text-indigo-950"><span class="font-bold text-slate-700">%</span></div>';
+m += '</div>';
+});
+m += '</div>';
+m += '<div class="flex justify-end gap-2 pt-2"><button type="button" id="pdm-save-btn" class="rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold px-5 py-2.5">💾 Enregistrer pour ' + esc(sMeta.name) + '</button></div></div>';
+openModal('Marge Positive Pâte / Produit — ' + sMeta.name, m, false);
+document.getElementById('pdm-save-btn').onclick = function() {
+document.querySelectorAll('[data-pdm-inp]').forEach(function(inp) {
+const pid = inp.getAttribute('data-pdm-inp');
+const v = Math.max(0, Math.min(200, Number(inp.value) || 0));
+if (v > 0) sd.productDoughMarginPct[pid] = v;
+else delete sd.productDoughMarginPct[pid];
+});
+sd.updatedAt = Date.now();
+pushCloudDelta('admin');
+closeModal();
+renderTabPetries();
+showToast('✅ Marges pâte / produit enregistrées pour ' + sMeta.name);
+};
+}
+
 function openAdminProductModal() {
 if (session.role !== 'direction') {
 showToast('Accès réservé exclusivement à la Direction', 'error');
@@ -5397,11 +5456,14 @@ const DEFAULT_RAW_MAT_SUPPLIERS = [
 ];
 
 function ensureRawMaterialsState() {
-if (!Array.isArray(state.rawMaterials) || !state.rawMaterials.length) {
-state.rawMaterials = JSON.parse(JSON.stringify(DEFAULT_RAW_MATERIALS));
+if (!Array.isArray(state.deletedRawMaterialIds)) state.deletedRawMaterialIds = [];
+if (!Array.isArray(state.rawMaterials)) {
+state.rawMaterials = DEFAULT_RAW_MATERIALS.filter(function(defRm) {
+return state.deletedRawMaterialIds.indexOf(defRm.id) === -1;
+}).map(function(x) { return JSON.parse(JSON.stringify(x)); });
 } else {
 DEFAULT_RAW_MATERIALS.forEach(function(defRm) {
-if (!state.rawMaterials.some(function(x) { return x.id === defRm.id; })) {
+if (state.deletedRawMaterialIds.indexOf(defRm.id) === -1 && !state.rawMaterials.some(function(x) { return x.id === defRm.id; })) {
 state.rawMaterials.push(JSON.parse(JSON.stringify(defRm)));
 }
 });
@@ -5651,7 +5713,7 @@ html += '<th class="p-2.5 text-center">Besoin Est. (' + rng.daysCount + 'j)</th>
 html += '<th class="p-2.5 text-center">Stock Actuel</th>';
 html += '<th class="p-2.5 text-center">Colis à Commander</th>';
 html += '<th class="p-2.5 text-right">Volume Total</th>';
-if (isAdmin) html += '<th class="p-2.5 text-center w-12">Suppr.</th>';
+html += '<th class="p-2.5 text-center w-12">Suppr.</th>';
 html += '</tr></thead><tbody class="divide-y divide-stone-100">';
 
 (state.rawMaterials || []).forEach(function(rm) {
@@ -5668,9 +5730,7 @@ html += '<td class="p-2.5 text-center font-semibold text-slate-700">' + (rm.auto
 html += '<td class="p-2.5 text-center"><input type="number" step="0.5" min="0" data-rm-stock="' + esc(rm.id) + '" value="' + (Number(ord.stock) || 0) + '" class="w-16 rounded-lg border border-stone-300 px-1.5 py-1 text-center"></td>';
 html += '<td class="p-2.5 text-center"><input type="number" min="0" data-rm-packs="' + esc(rm.id) + '" value="' + (Number(ord.packs) || 0) + '" class="w-16 rounded-lg border border-amber-400 bg-amber-50 px-1.5 py-1 text-center font-extrabold text-stone-900"></td>';
 html += '<td class="p-2.5 text-right font-extrabold ' + (totalVol > 0 ? 'text-emerald-700' : 'text-slate-400') + '">' + totalVol + ' ' + esc(rm.unit || 'u') + '</td>';
-if (isAdmin) {
-html += '<td class="p-2.5 text-center"><button type="button" data-rm-del="' + esc(rm.id) + '" class="text-rose-600 font-bold">✕</button></td>';
-}
+html += '<td class="p-2.5 text-center"><button type="button" data-rm-del="' + esc(rm.id) + '" class="rounded bg-rose-50 hover:bg-rose-200 text-rose-700 px-2 py-0.5 font-bold" title="Supprimer cette référence">✕</button></td>';
 html += '</tr>';
 });
 html += '</tbody></table></div></div>';
@@ -5763,10 +5823,13 @@ renderTabRawMaterials();
 container.querySelectorAll('[data-rm-del]').forEach(function(btn) {
 btn.onclick = function() {
 const id = btn.getAttribute('data-rm-del');
+if (!Array.isArray(state.deletedRawMaterialIds)) state.deletedRawMaterialIds = [];
+if (state.deletedRawMaterialIds.indexOf(id) === -1) state.deletedRawMaterialIds.push(id);
 state.rawMaterials = (state.rawMaterials || []).filter(function(x) { return x.id !== id; });
+saveLocal(false);
 pushCloudDelta('catalog');
 renderTabRawMaterials();
-showToast('🗑️ Référence retirée');
+showToast('🗑️ Référence supprimée définitivement');
 };
 });
 document.getElementById('rm-csv-btn').onclick = function() {
@@ -6624,7 +6687,7 @@ html += '</div></div>';
 });
 html += '</div></div>';
 html += '<div class="flex flex-wrap items-center justify-between gap-3 pt-1">';
-html += '<label class="flex items-center gap-1.5 font-bold text-stone-800 cursor-pointer"><input type="checkbox" id="ca-acc-readonly" class="w-4 h-4 accent-amber-700"> Mode lecture seule</label>';
+html += '<div class="flex flex-wrap items-center gap-4"><label class="flex items-center gap-1.5 font-bold text-stone-800 cursor-pointer"><input type="checkbox" id="ca-acc-readonly" class="w-4 h-4 accent-amber-700"> Mode lecture seule</label><label class="flex items-center gap-1.5 font-extrabold text-indigo-950 cursor-pointer"><input type="checkbox" id="ca-acc-dough-margin" class="w-4 h-4 accent-indigo-700"> Droit : Marge positive pâte par magasin & produit</label></div>';
 html += '<button type="button" id="ca-acc-create-btn" class="rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-bold px-4 py-2">➕ Créer ce profil & Attribuer ses vues</button>';
 html += '</div></div>';
 
@@ -6638,7 +6701,7 @@ const accMain = Array.isArray(acc.tabs) ? acc.tabs : DEFAULT_SHOP_ALLOWED_MAIN;
 const accSub = Array.isArray(acc.subTabs) ? acc.subTabs : DEFAULT_SHOP_ALLOWED_SUB;
 html += '<div class="bg-stone-50 border border-stone-200 rounded-xl p-3 text-xs space-y-2">';
 html += '<div class="flex flex-wrap items-center justify-between gap-2">';
-html += '<div><span class="font-extrabold text-stone-900">' + esc(acc.name) + '</span> <span class="ml-1 px-2 py-0.5 rounded-full text-[10px] ' + (isAct ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-slate-600') + '">' + (isAct ? 'Actif' : 'Désactivé') + '</span> <span class="text-slate-500">(' + esc(sTxt) + ')</span></div>';
+html += '<div class="flex flex-wrap items-center gap-2"><span class="font-extrabold text-stone-900">' + esc(acc.name) + '</span> <span class="px-2 py-0.5 rounded-full text-[10px] ' + (isAct ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-slate-600') + '">' + (isAct ? 'Actif' : 'Désactivé') + '</span> <span class="text-slate-500">(' + esc(sTxt) + ')</span> <label class="inline-flex items-center gap-1 ml-2 font-bold text-indigo-900 cursor-pointer"><input type="checkbox" data-acc-edit-pmargin="' + esc(acc.id) + '"' + (acc.canProductDoughMargin ? ' checked' : '') + ' class="accent-indigo-700"><span>Marge pâte / produit</span></label></div>';
 html += '<div class="flex items-center gap-1.5">';
 html += '<button type="button" data-toggle-acc="' + esc(acc.id) + '" class="rounded-lg bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold px-2.5 py-1">' + (isAct ? 'Désactiver' : 'Activer') + '</button>';
 html += '<button type="button" data-del-acc="' + esc(acc.id) + '" class="rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold px-2.5 py-1">Supprimer</button>';
@@ -7203,6 +7266,16 @@ pushCloudDelta('catalog');
 showToast('🔑 Onglet mis à jour pour ' + acc.name);
 };
 });
+container.querySelectorAll('[data-acc-edit-pmargin]').forEach(function(cb) {
+cb.onchange = function() {
+const aid = cb.getAttribute('data-acc-edit-pmargin');
+const acc = (state.customAccesses || []).find(function(x) { return x.id === aid; });
+if (!acc) return;
+acc.canProductDoughMargin = cb.checked;
+pushCloudDelta('catalog');
+showToast('🔑 Droit marge pâte / produit ' + (cb.checked ? 'activé' : 'retiré') + ' pour ' + acc.name);
+};
+});
 container.querySelectorAll('[data-acc-edit-sub]').forEach(function(cb) {
 cb.onchange = function() {
 const parts = cb.getAttribute('data-acc-edit-sub').split(':');
@@ -7241,6 +7314,7 @@ shopIds: shopIds,
 tabs: tabs,
 subTabs: subTabs,
 readOnly: !!document.getElementById('ca-acc-readonly').checked,
+canProductDoughMargin: !!(document.getElementById('ca-acc-dough-margin') && document.getElementById('ca-acc-dough-margin').checked),
 active: true,
 createdAt: Date.now()
 };
