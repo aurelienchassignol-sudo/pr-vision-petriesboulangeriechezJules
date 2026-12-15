@@ -2367,6 +2367,16 @@ tShop.engagementDrafts = Object.assign({}, tShop.engagementDrafts || {}, msg.eng
 tShop.updatedAt = Math.max(Number(tShop.updatedAt) || 0, Number(msg.ts) || Date.now());
 changed = true;
 }
+if (msg.allShopsEngagementDrafts && typeof msg.allShopsEngagementDrafts === 'object') {
+Object.keys(msg.allShopsEngagementDrafts).forEach(function(sid) {
+if (Object.prototype.hasOwnProperty.call(state.shops, sid) && msg.allShopsEngagementDrafts[sid]) {
+const tShop = state.shops[sid];
+tShop.engagementDrafts = Object.assign({}, tShop.engagementDrafts || {}, msg.allShopsEngagementDrafts[sid]);
+tShop.updatedAt = Math.max(Number(tShop.updatedAt) || 0, Number(msg.ts) || Date.now());
+changed = true;
+}
+});
+}
 
 if (changed) {
 try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
@@ -2450,6 +2460,13 @@ suppliers: tag === 'flour_catalog' ? state.suppliers : undefined,
 flours: tag === 'flour_catalog' ? state.flours : undefined,
 engagements: (tag === 'commitments' || tag === 'catalog') ? (state.engagements || []) : undefined,
 engagementDrafts: (tag === 'commitments' && activeShop) ? (activeShop.engagementDrafts || {}) : undefined,
+allShopsEngagementDrafts: (tag === 'commitments' && session.role === 'direction') ? (function() {
+const m = {};
+SHOPS.forEach(function(s) {
+if (state.shops[s.id] && state.shops[s.id].engagementDrafts) m[s.id] = state.shops[s.id].engagementDrafts;
+});
+return m;
+})() : undefined,
 shopId: session.activeShopId,
 shopDelta: shopDelta
 };
@@ -7688,16 +7705,22 @@ if (!sd.engagementDrafts[engId]) {
 sd.engagementDrafts[engId] = {
 validated: false,
 validatedAt: null,
+devalidatedAt: null,
+devalidatedReason: '',
 updatedAt: Date.now(),
+periodQty: {},
 entries: {}
 };
 }
 if (!sd.engagementDrafts[engId].entries || typeof sd.engagementDrafts[engId].entries !== 'object') {
 sd.engagementDrafts[engId].entries = {};
 }
+if (!sd.engagementDrafts[engId].periodQty || typeof sd.engagementDrafts[engId].periodQty !== 'object') {
+sd.engagementDrafts[engId].periodQty = {};
+}
 return sd.engagementDrafts[engId];
 }
-function computeShopItemCommittedQty(rec, itemId) {
+function computeShopItemDeliveriesSum(rec, itemId) {
 if (!rec || !rec.entries || !rec.entries[itemId]) return 0;
 const byDate = rec.entries[itemId];
 let sum = 0;
@@ -7705,6 +7728,37 @@ Object.keys(byDate).forEach(function(dKey) {
 sum += Math.max(0, Number(byDate[dKey]) || 0);
 });
 return sum;
+}
+function computeShopItemCommittedQty(rec, itemId) {
+if (!rec) return 0;
+const delivSum = computeShopItemDeliveriesSum(rec, itemId);
+const pQty = (rec.periodQty && rec.periodQty[itemId] !== undefined) ? Math.max(0, Number(rec.periodQty[itemId]) || 0) : 0;
+return pQty > 0 ? pQty : delivSum;
+}
+function getEngagementDeliveryModeMeta(mode) {
+const m = mode || 'FREE_OPTIONAL';
+if (m === 'IMPOSED_FULL') {
+return {
+code: 'IMPOSED_FULL',
+badge: '🔒 Répartition intégrale obligatoire sur dates imposées',
+badgeCls: 'bg-rose-100 text-rose-900 border-rose-300',
+desc: 'La boutique doit engager une quantité pour la période ET répartir 100% de cet engagement sur les dates de livraison imposées par la Direction avant de valider.'
+};
+}
+if (m === 'FIRST_ONLY_EXTERNAL') {
+return {
+code: 'FIRST_ONLY_EXTERNAL',
+badge: '1️⃣ 1ère livraison imposée • Suite en commande externe',
+badgeCls: 'bg-indigo-100 text-indigo-950 border-indigo-300',
+desc: 'La boutique saisit son engagement global pour la période et sa 1ère commande à la date imposée, puis gère librement les commandes suivantes en externe.'
+};
+}
+return {
+code: 'FREE_OPTIONAL',
+badge: '🗓️ Engagement période + Livraisons proposées (libres)',
+badgeCls: 'bg-sky-100 text-sky-950 border-sky-300',
+desc: 'La boutique saisit son engagement pour la période et peut remplir les livraisons par jour proposé (sans obligation de date imposée).'
+};
 }
 function openDirectionEngagementModal(existingEngId) {
 if (session.role !== 'direction') {
@@ -7718,6 +7772,7 @@ id: 'eng_' + Date.now(),
 title: 'Engagement Fêtes & Spéciaux',
 startDate: todayISO(),
 endDate: addDaysISO(todayISO(), 14),
+deliveryMode: 'FREE_OPTIONAL',
 items: [
 {
 id: 'eitem_' + Date.now() + '_1',
@@ -7732,6 +7787,7 @@ deliveryDates: [addDaysISO(todayISO(), 5), addDaysISO(todayISO(), 10)]
 }
 ]
 };
+if (!draft.deliveryMode) draft.deliveryMode = 'FREE_OPTIONAL';
 if (!Array.isArray(draft.items)) draft.items = [];
 
 function readDraftFromDom() {
@@ -7739,6 +7795,8 @@ draft.title = (document.getElementById('deng-title').value || '').trim() || 'Eng
 draft.startDate = document.getElementById('deng-start').value || todayISO();
 draft.endDate = document.getElementById('deng-end').value || draft.startDate;
 if (draft.endDate < draft.startDate) draft.endDate = draft.startDate;
+const modeEl = document.getElementById('deng-deliv-mode');
+if (modeEl) draft.deliveryMode = modeEl.value || 'FREE_OPTIONAL';
 draft.items.forEach(function(it, idx) {
 const pEl = document.querySelector('[data-deng-pname="' + idx + '"]');
 const prEl = document.querySelector('[data-deng-price="' + idx + '"]');
@@ -7764,6 +7822,9 @@ it.deliveryDates.sort();
 }
 dAddEl.value = '';
 }
+if (draft.deliveryMode === 'FIRST_ONLY_EXTERNAL' && Array.isArray(it.deliveryDates) && it.deliveryDates.length > 1) {
+it.deliveryDates = [it.deliveryDates[0]];
+}
 });
 }
 
@@ -7771,12 +7832,18 @@ function mountEngModal() {
 const prodOptions = state.products.filter(function(p) { return p.family !== 'Supports Traiteur'; }).map(function(p) {
 return '<option value="' + esc(p.name) + '">';
 }).join('');
+const modeMeta = getEngagementDeliveryModeMeta(draft.deliveryMode);
 let itemsHtml = '';
 draft.items.forEach(function(it, idx) {
 const dDates = Array.isArray(it.deliveryDates) ? it.deliveryDates : [];
 const sStart = it.saleStart || draft.startDate;
 const sEnd = it.saleEnd || draft.endDate;
 const unitPrice = Number(it.price) || 0;
+const dateSectionTitle = draft.deliveryMode === 'IMPOSED_FULL'
+? 'Dates de livraison imposées (répartition intégrale obligatoire) :'
+: (draft.deliveryMode === 'FIRST_ONLY_EXTERNAL'
+? 'Date unique imposée pour la 1ère commande (suite en externe) :'
+: 'Dates de livraison proposées (optionnel) :');
 itemsHtml += '<div class="rounded-xl border border-stone-300 bg-stone-50 p-3 space-y-2.5">';
 itemsHtml += '<div class="flex items-center justify-between gap-2"><span class="font-extrabold text-stone-900">Produit #' + (idx + 1) + '</span><button type="button" data-deng-delitem="' + idx + '" class="rounded bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold px-2 py-0.5 text-[11px]">Supprimer produit</button></div>';
 itemsHtml += '<div class="grid grid-cols-1 sm:grid-cols-6 gap-2">';
@@ -7790,16 +7857,18 @@ itemsHtml += '<div class="flex items-center gap-2"><label class="font-bold text-
 itemsHtml += '<div class="flex items-center gap-2"><label class="font-bold text-sky-950 whitespace-nowrap">Fin commercialisation :</label><input type="date" data-deng-saleend="' + idx + '" value="' + esc(sEnd) + '" class="flex-1 rounded-lg border border-sky-300 bg-white px-2 py-1 text-xs font-semibold"></div>';
 itemsHtml += '</div>';
 itemsHtml += '<div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-stone-200">';
-itemsHtml += '<div class="flex flex-wrap items-center gap-1.5"><span class="font-bold text-slate-700">Dates de livraison proposées :</span>';
+itemsHtml += '<div class="flex flex-wrap items-center gap-1.5"><span class="font-bold text-slate-700">' + dateSectionTitle + '</span>';
 if (!dDates.length) {
-itemsHtml += '<span class="text-slate-400 italic">Aucune date ajoutée</span>';
+itemsHtml += '<span class="text-slate-400 italic">' + (draft.deliveryMode === 'FREE_OPTIONAL' ? 'Aucune date imposée (saisie période libre)' : 'Aucune date définie') + '</span>';
 } else {
 dDates.forEach(function(dd, dIdx) {
 itemsHtml += '<span class="inline-flex items-center gap-1 rounded-full bg-amber-100 border border-amber-300 text-amber-950 font-bold px-2.5 py-0.5 text-[11px]">' + esc(formatFullFR(dd)) + ' <button type="button" data-deng-deldate="' + idx + ':' + dIdx + '" class="text-rose-700 font-extrabold ml-0.5">×</button></span>';
 });
 }
 itemsHtml += '</div>';
-itemsHtml += '<div class="flex items-center gap-1.5"><input type="date" data-deng-dadd="' + idx + '" min="' + esc(draft.startDate) + '" max="' + esc(draft.endDate) + '" class="rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs font-semibold"><button type="button" data-deng-adddatebtn="' + idx + '" class="rounded-lg bg-stone-800 hover:bg-stone-700 text-white font-bold px-2.5 py-1 text-[11px]">+ Date livraison</button></div>';
+if (draft.deliveryMode !== 'FIRST_ONLY_EXTERNAL' || dDates.length === 0) {
+itemsHtml += '<div class="flex items-center gap-1.5"><input type="date" data-deng-dadd="' + idx + '" min="' + esc(draft.startDate) + '" max="' + esc(draft.endDate) + '" class="rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs font-semibold"><button type="button" data-deng-adddatebtn="' + idx + '" class="rounded-lg bg-stone-800 hover:bg-stone-700 text-white font-bold px-2.5 py-1 text-[11px]">' + (draft.deliveryMode === 'FIRST_ONLY_EXTERNAL' ? '+ Date 1ère commande' : '+ Date livraison') + '</button></div>';
+}
 itemsHtml += '</div></div>';
 });
 
@@ -7810,6 +7879,15 @@ h += '<div><label class="block font-bold mb-1">Titre de l\'engagement</label><in
 h += '<div><label class="block font-bold mb-1">Début de la période</label><input id="deng-start" type="date" value="' + esc(draft.startDate) + '" class="w-full rounded-lg border border-stone-300 p-2 font-bold"></div>';
 h += '<div><label class="block font-bold mb-1">Fin de la période</label><input id="deng-end" type="date" value="' + esc(draft.endDate) + '" class="w-full rounded-lg border border-stone-300 p-2 font-bold"></div>';
 h += '</div>';
+h += '<div class="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 space-y-1.5">';
+h += '<label class="block font-extrabold text-indigo-950">🚚 Mode de gestion des commandes & dates de livraison pour les boutiques :</label>';
+h += '<select id="deng-deliv-mode" class="w-full rounded-lg border border-indigo-300 bg-white p-2 font-bold text-indigo-950">';
+h += '<option value="FREE_OPTIONAL"' + (draft.deliveryMode === 'FREE_OPTIONAL' ? ' selected' : '') + '>1. Engagement période + Livraisons proposées par jour (sans obligation)</option>';
+h += '<option value="IMPOSED_FULL"' + (draft.deliveryMode === 'IMPOSED_FULL' ? ' selected' : '') + '>2. Obliger les boutiques à répartir 100% de leur engagement sur les dates imposées</option>';
+h += '<option value="FIRST_ONLY_EXTERNAL"' + (draft.deliveryMode === 'FIRST_ONLY_EXTERNAL' ? ' selected' : '') + '>3. Une seule date imposée pour la 1ère commande, puis gestion libre en externe</option>';
+h += '</select>';
+h += '<div class="text-[11px] text-indigo-900">' + esc(modeMeta.desc) + '</div>';
+h += '</div>';
 h += '<div class="space-y-2.5">' + itemsHtml + '</div>';
 h += '<div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-stone-200">';
 h += '<button type="button" id="deng-add-item-btn" class="rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-900 font-bold px-3.5 py-2">+ Ajouter un produit</button>';
@@ -7818,6 +7896,10 @@ h += '</div></div>';
 
 openModal(existing ? ('Modifier Engagement : ' + existing.title) : 'Nouvel Engagement Produits (Direction)', h, false);
 
+document.getElementById('deng-deliv-mode').onchange = function() {
+readDraftFromDom();
+mountEngModal();
+};
 document.querySelectorAll('[data-deng-pname]').forEach(function(inp) {
 inp.onchange = function() {
 const ix = Number(inp.getAttribute('data-deng-pname'));
@@ -7841,7 +7923,7 @@ saleEnd: draft.endDate,
 firmQty: 20,
 packaging: 'Colis de 10',
 unitsPerPack: 10,
-deliveryDates: [draft.startDate]
+deliveryDates: draft.deliveryMode === 'FREE_OPTIONAL' ? [] : [draft.startDate]
 });
 mountEngModal();
 };
@@ -7859,7 +7941,9 @@ const ix = Number(b.getAttribute('data-deng-adddatebtn'));
 const inp = document.querySelector('[data-deng-dadd="' + ix + '"]');
 const chosen = (inp && inp.value) ? inp.value : draft.startDate;
 if (!draft.items[ix].deliveryDates) draft.items[ix].deliveryDates = [];
-if (draft.items[ix].deliveryDates.indexOf(chosen) === -1) {
+if (draft.deliveryMode === 'FIRST_ONLY_EXTERNAL') {
+draft.items[ix].deliveryDates = [chosen];
+} else if (draft.items[ix].deliveryDates.indexOf(chosen) === -1) {
 draft.items[ix].deliveryDates.push(chosen);
 draft.items[ix].deliveryDates.sort();
 }
@@ -7884,10 +7968,23 @@ if (!draft.items.length) {
 showToast('Ajoutez au moins un produit nommé', 'warn');
 return;
 }
+if (draft.deliveryMode === 'IMPOSED_FULL') {
+const missingDates = draft.items.some(function(it) { return !Array.isArray(it.deliveryDates) || !it.deliveryDates.length; });
+if (missingDates) {
+showToast('Ajoutez au moins une date de livraison imposée par produit', 'warn');
+return;
+}
+}
+if (draft.deliveryMode === 'FIRST_ONLY_EXTERNAL') {
 draft.items.forEach(function(it) {
 if (!Array.isArray(it.deliveryDates) || !it.deliveryDates.length) {
 it.deliveryDates = [draft.startDate];
+} else {
+it.deliveryDates = [it.deliveryDates[0]];
 }
+});
+}
+draft.items.forEach(function(it) {
 if (!it.saleStart) it.saleStart = draft.startDate;
 if (!it.saleEnd) it.saleEnd = draft.endDate;
 });
@@ -7989,24 +8086,30 @@ html += '<button type="button" id="eng-print-selected-btn" class="rounded-xl bg-
 html += '</div></div>';
 
 html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 space-y-2.5">';
-html += '<div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-extrabold text-xs uppercase tracking-wider text-stone-700">👁️ Suivi des Validations par Boutique</h3><span class="text-[11px] text-slate-500">✅ Validé = visible Direction • ⏳ Non validé = brouillon sauvegardé (non visible Direction)</span></div>';
+html += '<div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-extrabold text-xs uppercase tracking-wider text-stone-700">👁️ Suivi des Validations par Boutique</h3><span class="text-[11px] text-slate-500">✅ Validé = visible Direction • ↩️ Dévalidé = retour boutique • ⏳ Non validé = brouillon</span></div>';
 html += '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs">';
 SHOPS.forEach(function(s) {
 let valCount = 0;
 let draftCount = 0;
+let devalCount = 0;
 allEngs.forEach(function(e) {
 const rec = getShopEngagementRecord(s.id, e.id);
 if (rec.validated) valCount++;
-else if (Object.keys(rec.entries || {}).length > 0) draftCount++;
+else {
+if (rec.devalidatedAt) devalCount++;
+if (Object.keys(rec.entries || {}).length > 0 || Object.keys(rec.periodQty || {}).length > 0) draftCount++;
+}
 });
 const allVal = (allEngs.length > 0 && valCount === allEngs.length);
-html += '<div class="rounded-xl border px-3 py-2 flex items-center justify-between gap-2 ' + (allVal ? 'border-emerald-300 bg-emerald-50/60' : (valCount > 0 || draftCount > 0 ? 'border-amber-300 bg-amber-50/50' : 'border-stone-200 bg-stone-50')) + '">';
+html += '<div class="rounded-xl border px-3 py-2 flex items-center justify-between gap-2 ' + (allVal ? 'border-emerald-300 bg-emerald-50/60' : (devalCount > 0 ? 'border-rose-400 bg-rose-50/70' : (valCount > 0 || draftCount > 0 ? 'border-amber-300 bg-amber-50/50' : 'border-stone-200 bg-stone-50'))) + '">';
 html += '<div class="font-bold text-stone-900 truncate">' + esc(s.name) + '</div>';
 html += '<div class="flex items-center gap-1.5 shrink-0">';
 if (allEngs.length === 0) {
 html += '<span class="px-2 py-0.5 rounded-full bg-stone-200 text-slate-600 text-[10px] font-bold">Aucun</span>';
 } else if (allVal) {
 html += '<span class="px-2 py-0.5 rounded-full bg-emerald-700 text-white text-[10px] font-extrabold">✅ Tout validé (' + valCount + '/' + allEngs.length + ')</span>';
+} else if (devalCount > 0) {
+html += '<span class="px-2 py-0.5 rounded-full bg-rose-700 text-white text-[10px] font-extrabold">↩️ Dévalidé (' + devalCount + ')</span>';
 } else {
 html += '<span class="px-2 py-0.5 rounded-full ' + (valCount > 0 ? 'bg-amber-600 text-white' : 'bg-rose-100 text-rose-800 border border-rose-300') + ' text-[10px] font-extrabold">' + (valCount > 0 ? ('⚠️ ' + valCount + '/' + allEngs.length + ' validés') : '⏳ Non validé') + '</span>';
 }
@@ -8024,18 +8127,31 @@ allEngs.forEach(function(eng) {
 const rec = getShopEngagementRecord(shopId, eng.id);
 const isCheckedForPrint = session.engSelectedIds.indexOf(eng.id) !== -1;
 const isPast = eng.endDate && eng.endDate < todayISO();
-html += '<div class="bg-white rounded-2xl border ' + (rec.validated ? 'border-emerald-400' : 'border-stone-200') + ' shadow-sm overflow-hidden">';
+const isDevalidated = !rec.validated && !!rec.devalidatedAt;
+const modeMeta = getEngagementDeliveryModeMeta(eng.deliveryMode);
+html += '<div class="bg-white rounded-2xl border-2 ' + (rec.validated ? 'border-emerald-400' : (isDevalidated ? 'border-rose-500' : 'border-stone-200')) + ' shadow-sm overflow-hidden">';
+if (isDevalidated) {
+const devalDateStr = new Date(rec.devalidatedAt).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+html += '<div class="bg-rose-600 text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">';
+html += '<div class="font-extrabold">🚨 ENGAGEMENT DÉVALIDÉ PAR LA DIRECTION (' + esc(devalDateStr) + ')' + (rec.devalidatedReason ? (' — Motif : ' + esc(rec.devalidatedReason)) : '') + ' • Vous pouvez modifier votre saisie actuelle ou tout remettre à zéro pour la refaire.</div>';
+html += '<div class="flex items-center gap-2">';
+html += '<button type="button" data-focus-edit-eng="' + esc(eng.id) + '" class="rounded-lg bg-white text-rose-900 font-extrabold px-3 py-1 hover:bg-rose-50">✏️ Modifier la saisie</button>';
+html += '<button type="button" data-reset-eng-shop="' + esc(eng.id) + '" class="rounded-lg bg-stone-900 text-white font-extrabold px-3 py-1 hover:bg-stone-800">🔄 Refaire à zéro</button>';
+html += '</div></div>';
+}
 html += '<div class="bg-stone-100 px-4 py-3 border-b border-stone-200 flex flex-wrap items-center justify-between gap-3">';
 html += '<div class="flex flex-wrap items-center gap-2.5">';
 html += '<input type="checkbox" data-eng-print-cb="' + esc(eng.id) + '"' + (isCheckedForPrint ? ' checked' : '') + ' class="w-4 h-4 accent-emerald-700 cursor-pointer" title="Cocher pour inclure dans le PDF récap">';
 html += '<div><div class="flex flex-wrap items-center gap-2"><span class="font-extrabold text-sm text-stone-900">🤝 ' + esc(eng.title) + '</span>';
 html += '<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-950 border border-amber-300">📅 Du ' + esc(formatShortFR(eng.startDate)) + ' au ' + esc(formatShortFR(eng.endDate)) + '</span>';
+html += '<span class="text-[10.5px] font-extrabold px-2.5 py-0.5 rounded-full border ' + modeMeta.badgeCls + '">' + esc(modeMeta.badge) + '</span>';
 if (isPast) html += '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">Passé</span>';
 html += '</div>';
-html += '<div class="text-[11px] text-slate-500 mt-0.5">Boutique active : <strong>' + esc((SHOPS.find(function(x){return x.id===shopId;})||{name:shopId}).name) + '</strong> • ' + (rec.validated ? ('<span class="text-emerald-700 font-extrabold">✅ Validé (visible Direction)</span>') : '<span class="text-amber-800 font-bold">💾 Brouillon sauvegardé en cloud — en attente de validation</span>') + '</div></div>';
+html += '<div class="text-[11px] text-slate-500 mt-0.5">Boutique active : <strong>' + esc((SHOPS.find(function(x){return x.id===shopId;})||{name:shopId}).name) + '</strong> • ' + (rec.validated ? ('<span class="text-emerald-700 font-extrabold">✅ Validé (visible Direction)</span>') : (isDevalidated ? '<span class="text-rose-700 font-extrabold">↩️ Dévalidé — À corriger ou refaire puis re-valider</span>' : '<span class="text-amber-800 font-bold">💾 Brouillon sauvegardé en cloud — en attente de validation</span>')) + '</div></div>';
 html += '</div>';
 html += '<div class="flex flex-wrap items-center gap-2 text-xs">';
 if (!rec.validated) {
+html += '<button type="button" data-reset-eng-shop="' + esc(eng.id) + '" class="rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold px-3 py-1.5" title="Effacer les quantités saisies pour recommencer à zéro">🔄 Refaire</button>';
 html += '<button type="button" data-val-shop-eng="' + esc(eng.id) + '" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-3.5 py-1.5">✓ Valider mon engagement</button>';
 } else {
 html += '<span class="rounded-xl bg-emerald-100 text-emerald-900 font-extrabold px-3 py-1.5 border border-emerald-300">✅ Engagement validé</span>';
@@ -8049,37 +8165,75 @@ html += '<button type="button" data-del-eng="' + esc(eng.id) + '" class="rounded
 }
 html += '</div></div>';
 
+const delivColLabel = eng.deliveryMode === 'IMPOSED_FULL'
+? 'Livraisons imposées (total = engagement période)'
+: (eng.deliveryMode === 'FIRST_ONLY_EXTERNAL'
+? '1ère commande imposée (suite gérée en externe)'
+: 'Livraisons par jour proposé (optionnel)');
+
 html += '<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="bg-stone-50 text-slate-600 border-b border-stone-200"><tr>';
 html += '<th class="p-2.5 text-left">Produit</th>';
 html += '<th class="p-2.5 text-center">Prix TTC</th>';
-html += '<th class="p-2.5 text-center">Période Commercialisation</th>';
-html += '<th class="p-2.5 text-center">Engagement Ferme</th>';
+html += '<th class="p-2.5 text-center">Commercialisation</th>';
+html += '<th class="p-2.5 text-center">Ferme Dir.</th>';
 html += '<th class="p-2.5 text-center">Colisage</th>';
-html += '<th class="p-2.5 text-left">Dates de livraison & Quantités engagées</th>';
-html += '<th class="p-2.5 text-center">Total Boutique</th>';
+html += '<th class="p-2.5 text-center bg-amber-50/70 text-amber-950">Engagement Période</th>';
+html += '<th class="p-2.5 text-left">' + delivColLabel + '</th>';
+html += '<th class="p-2.5 text-center">Total / Contrôle</th>';
 html += '</tr></thead><tbody class="divide-y divide-stone-100">';
 (eng.items || []).forEach(function(it) {
-const dDates = Array.isArray(it.deliveryDates) && it.deliveryDates.length ? it.deliveryDates : [eng.startDate];
+const dDates = Array.isArray(it.deliveryDates) ? it.deliveryDates : [];
 const itemEntries = (rec.entries && rec.entries[it.id]) ? rec.entries[it.id] : {};
-const rowTotal = computeShopItemCommittedQty(rec, it.id);
+const delivSum = computeShopItemDeliveriesSum(rec, it.id);
+const pQtyVal = (rec.periodQty && rec.periodQty[it.id] !== undefined) ? Math.max(0, Number(rec.periodQty[it.id]) || 0) : (delivSum > 0 ? delivSum : 0);
+const effectiveCommitted = computeShopItemCommittedQty(rec, it.id);
 const pUnit = Number(it.price) || 0;
-const rowCa = Math.round(rowTotal * pUnit * 100) / 100;
+const rowCa = Math.round(effectiveCommitted * pUnit * 100) / 100;
+const remToPlan = pQtyVal - delivSum;
+
 html += '<tr class="hover:bg-amber-50/30">';
 html += '<td class="p-2.5 font-bold text-stone-900">' + esc(it.productName) + '</td>';
 html += '<td class="p-2.5 text-center font-extrabold text-emerald-900">' + (pUnit > 0 ? (pUnit.toFixed(2) + ' €') : '—') + '</td>';
 html += '<td class="p-2.5 text-center"><span class="px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-950 font-bold text-[11px]">🛍️ ' + esc(formatSalePeriodShort(eng, it)) + '</span></td>';
 html += '<td class="p-2.5 text-center font-extrabold text-amber-950">' + (Number(it.firmQty) || 0) + '</td>';
 html += '<td class="p-2.5 text-center"><span class="px-2 py-0.5 rounded bg-stone-100 text-stone-800 font-bold">' + esc(it.packaging || 'Colis standard') + '</span></td>';
-html += '<td class="p-2.5"><div class="flex flex-wrap gap-2">';
-dDates.forEach(function(dd) {
+html += '<td class="p-2.5 text-center bg-amber-50/40"><input type="number" min="0" data-eng-period-qty="' + esc(eng.id) + ':' + esc(it.id) + '" value="' + pQtyVal + '" class="w-20 rounded-lg border-2 border-amber-500 bg-white px-2 py-1 text-center font-extrabold text-amber-950" title="Quantité totale engagée sur la période"></td>';
+html += '<td class="p-2.5">';
+if (!dDates.length) {
+html += '<span class="text-[11px] text-slate-500 italic">Aucune date imposée — engagement global période</span>';
+} else {
+html += '<div class="flex flex-wrap gap-2">';
+const datesToRender = eng.deliveryMode === 'FIRST_ONLY_EXTERNAL' ? [dDates[0]] : dDates;
+datesToRender.forEach(function(dd, dIdx) {
 const curQ = Number(itemEntries[dd]) || 0;
+const lblPrefix = (eng.deliveryMode === 'FIRST_ONLY_EXTERNAL' && dIdx === 0) ? '1ère cde ' : '';
 html += '<label class="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-stone-50 px-2 py-1">';
-html += '<span class="font-semibold text-slate-700">' + esc(formatShortFR(dd)) + '</span>';
+html += '<span class="font-semibold text-slate-700">' + lblPrefix + esc(formatShortFR(dd)) + '</span>';
 html += '<input type="number" min="0" data-eng-qty="' + esc(eng.id) + ':' + esc(it.id) + ':' + esc(dd) + '" value="' + curQ + '" class="w-16 rounded border border-amber-400 bg-white px-1.5 py-0.5 text-center font-extrabold text-stone-900">';
 html += '</label>';
 });
-html += '</div></td>';
-html += '<td class="p-2.5 text-center"><div class="font-extrabold text-emerald-800">' + rowTotal + ' pces</div>' + (pUnit > 0 && rowTotal > 0 ? ('<div class="text-[10.5px] font-bold text-slate-600">' + rowCa.toFixed(2) + ' €</div>') : '') + '</td>';
+if (eng.deliveryMode === 'FIRST_ONLY_EXTERNAL') {
+const extQty = Math.max(0, pQtyVal - (Number(itemEntries[dDates[0]]) || 0));
+html += '<span class="inline-flex items-center px-2 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-950 font-bold text-[11px]">Reste en externe : ' + extQty + ' pces</span>';
+}
+html += '</div>';
+}
+html += '</td>';
+html += '<td class="p-2.5 text-center">';
+html += '<div class="font-extrabold text-emerald-800">' + effectiveCommitted + ' pces</div>';
+if (pUnit > 0 && effectiveCommitted > 0) {
+html += '<div class="text-[10.5px] font-bold text-slate-600">' + rowCa.toFixed(2) + ' €</div>';
+}
+if (eng.deliveryMode === 'IMPOSED_FULL' && pQtyVal > 0) {
+if (remToPlan === 0) {
+html += '<div class="text-[10px] font-extrabold text-emerald-700">✓ 100% réparti</div>';
+} else if (remToPlan > 0) {
+html += '<div class="text-[10px] font-extrabold text-rose-700">⚠️ Reste ' + remToPlan + ' à placer</div>';
+} else {
+html += '<div class="text-[10px] font-extrabold text-rose-700">⚠️ +' + Math.abs(remToPlan) + ' en trop</div>';
+}
+}
+html += '</td>';
 html += '</tr>';
 });
 html += '</tbody></table></div></div>';
@@ -8158,6 +8312,19 @@ renderTabCommitments();
 showToast('🗑️ Engagement supprimé');
 };
 });
+container.querySelectorAll('[data-eng-period-qty]').forEach(function(inp) {
+inp.onchange = function() {
+const parts = inp.getAttribute('data-eng-period-qty').split(':');
+const eid = parts[0], iid = parts[1];
+const val = Math.max(0, Number(inp.value) || 0);
+const rec = getShopEngagementRecord(shopId, eid);
+rec.periodQty[iid] = val;
+rec.updatedAt = Date.now();
+state.shops[shopId].updatedAt = Date.now();
+pushCloudDelta('commitments');
+renderTabCommitments();
+};
+});
 container.querySelectorAll('[data-eng-qty]').forEach(function(inp) {
 inp.onchange = function() {
 const parts = inp.getAttribute('data-eng-qty').split(':');
@@ -8166,18 +8333,72 @@ const val = Math.max(0, Number(inp.value) || 0);
 const rec = getShopEngagementRecord(shopId, eid);
 if (!rec.entries[iid]) rec.entries[iid] = {};
 rec.entries[iid][dDate] = val;
+const dSum = computeShopItemDeliveriesSum(rec, iid);
+if ((Number(rec.periodQty[iid]) || 0) === 0 && dSum > 0) {
+rec.periodQty[iid] = dSum;
+}
 rec.updatedAt = Date.now();
 state.shops[shopId].updatedAt = Date.now();
 pushCloudDelta('commitments');
 renderTabCommitments();
 };
 });
+container.querySelectorAll('[data-focus-edit-eng]').forEach(function(b) {
+b.onclick = function() {
+const eid = b.getAttribute('data-focus-edit-eng');
+const firstInp = container.querySelector('[data-eng-period-qty^="' + eid + ':"]') || container.querySelector('[data-eng-qty^="' + eid + ':"]');
+if (firstInp) {
+firstInp.focus();
+firstInp.select();
+}
+showToast('✏️ Vous pouvez modifier vos quantités puis re-valider');
+};
+});
+container.querySelectorAll('[data-reset-eng-shop]').forEach(function(b) {
+b.onclick = function() {
+const eid = b.getAttribute('data-reset-eng-shop');
+const rec = getShopEngagementRecord(shopId, eid);
+rec.entries = {};
+rec.periodQty = {};
+rec.validated = false;
+rec.updatedAt = Date.now();
+state.shops[shopId].updatedAt = Date.now();
+pushCloudDelta('commitments');
+renderTabCommitments();
+showToast('🔄 Saisie remise à zéro — vous pouvez refaire votre engagement');
+};
+});
 container.querySelectorAll('[data-val-shop-eng]').forEach(function(b) {
 b.onclick = function() {
 const eid = b.getAttribute('data-val-shop-eng');
+const eng = allEngs.find(function(x) { return x.id === eid; });
 const rec = getShopEngagementRecord(shopId, eid);
+if (eng && eng.deliveryMode === 'IMPOSED_FULL') {
+const incomplete = (eng.items || []).filter(function(it) {
+const pQ = (rec.periodQty && rec.periodQty[it.id] !== undefined) ? Math.max(0, Number(rec.periodQty[it.id]) || 0) : 0;
+const dS = computeShopItemDeliveriesSum(rec, it.id);
+return pQ !== dS || (pQ === 0 && dS === 0 && (Number(it.firmQty) || 0) > 0);
+});
+if (incomplete.length > 0) {
+showToast('🔒 Répartition intégrale obligatoire : le total des dates de livraison doit être égal à l\'engagement période sur chaque produit.', 'error');
+return;
+}
+}
+if (eng && eng.deliveryMode === 'FIRST_ONLY_EXTERNAL') {
+const missingFirst = (eng.items || []).some(function(it) {
+const pQ = (rec.periodQty && rec.periodQty[it.id] !== undefined) ? Math.max(0, Number(rec.periodQty[it.id]) || 0) : 0;
+const dS = computeShopItemDeliveriesSum(rec, it.id);
+return pQ > 0 && dS <= 0;
+});
+if (missingFirst) {
+showToast('1️⃣ Renseignez la quantité de la 1ère commande à la date imposée avant de valider.', 'error');
+return;
+}
+}
 rec.validated = true;
 rec.validatedAt = Date.now();
+rec.devalidatedAt = null;
+rec.devalidatedReason = '';
 rec.updatedAt = Date.now();
 state.shops[shopId].updatedAt = Date.now();
 pushCloudDelta('commitments');
@@ -8191,25 +8412,31 @@ if (!isAdmin) return;
 const eid = b.getAttribute('data-unval-eng-shop');
 const rec = getShopEngagementRecord(shopId, eid);
 rec.validated = false;
+rec.devalidatedAt = Date.now();
 rec.updatedAt = Date.now();
 state.shops[shopId].updatedAt = Date.now();
 pushCloudDelta('commitments');
 renderTabCommitments();
-showToast('↩️ Engagement dévalidé');
+showToast('↩️ Engagement dévalidé — la boutique peut le modifier ou le refaire');
 };
 });
 container.querySelectorAll('[data-unval-shop]').forEach(function(b) {
 b.onclick = function() {
 if (!isAdmin) return;
 const targetSid = b.getAttribute('data-unval-shop');
+const nowTs = Date.now();
 allEngs.forEach(function(e) {
 const r = getShopEngagementRecord(targetSid, e.id);
-if (r.validated) { r.validated = false; r.updatedAt = Date.now(); }
+if (r.validated) {
+r.validated = false;
+r.devalidatedAt = nowTs;
+r.updatedAt = nowTs;
+}
 });
-state.shops[targetSid].updatedAt = Date.now();
+state.shops[targetSid].updatedAt = nowTs;
 pushCloudDelta('commitments');
 renderTabCommitments();
-showToast('↩️ Engagements dévalidés pour ' + targetSid);
+showToast('↩️ Engagements dévalidés pour ' + targetSid + ' (vision immédiate boutique)');
 };
 });
 container.querySelectorAll('[data-eng-print-cb]').forEach(function(cb) {
