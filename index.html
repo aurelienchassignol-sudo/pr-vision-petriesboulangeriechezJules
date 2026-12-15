@@ -243,19 +243,19 @@ table{border-collapse:collapse}ul{list-style:none;padding:0;margin:0}h1,h2,h3,p{
 </div>
 </div>
 <nav id="top-nav-shell" class="bg-stone-800 border-t border-stone-700/80 relative">
-<div id="main-tabs-bar" class="max-w-[1440px] mx-auto px-3 sm:px-6 flex overflow-x-auto gap-1.5 py-1.5 text-xs font-extrabold items-center">
-<button type="button" data-maintab="production" class="main-tab-btn rounded-lg px-3.5 py-1.5 bg-amber-600 text-white whitespace-nowrap flex items-center gap-1.5"><span>🥖 Production</span><span class="text-[10px] opacity-80">▾</span></button>
-<button type="button" data-maintab="commerce_engagements" class="main-tab-btn rounded-lg px-3.5 py-1.5 text-stone-300 hover:bg-stone-700 whitespace-nowrap flex items-center gap-1.5"><span>📊 Commerce & Engagements</span><span class="text-[10px] opacity-80">▾</span></button>
-<button type="button" data-maintab="vph_rh" class="main-tab-btn rounded-lg px-3.5 py-1.5 text-stone-300 hover:bg-stone-700 whitespace-nowrap flex items-center gap-1.5"><span>⏱️ VPH, MAD & Renforts</span><span class="text-[10px] opacity-80">▾</span></button>
-<button type="button" data-maintab="network" id="nav-tab-network" class="main-tab-btn hidden rounded-lg px-3.5 py-1.5 text-stone-300 hover:bg-stone-700 whitespace-nowrap flex items-center gap-1.5">
+<div id="main-tabs-bar" class="max-w-[1440px] mx-auto px-3 sm:px-6 flex overflow-x-auto gap-2 py-2 text-xs font-extrabold items-center">
+<button type="button" data-maintab="production" class="main-tab-btn rounded-xl px-4 py-2 bg-amber-600 text-white whitespace-nowrap flex items-center gap-1.5 shadow-sm"><span>🥖 Production</span><span class="text-[11px] opacity-90">▾</span></button>
+<button type="button" data-maintab="commerce_engagements" class="main-tab-btn rounded-xl px-4 py-2 text-stone-200 hover:bg-stone-700 whitespace-nowrap flex items-center gap-1.5"><span>📊 Commerce & Engagements</span><span class="text-[11px] opacity-90">▾</span></button>
+<button type="button" data-maintab="vph_rh" class="main-tab-btn rounded-xl px-4 py-2 text-stone-200 hover:bg-stone-700 whitespace-nowrap flex items-center gap-1.5"><span>⏱️ VPH, MAD & Renforts</span><span class="text-[11px] opacity-90">▾</span></button>
+<button type="button" data-maintab="network" id="nav-tab-network" class="main-tab-btn hidden rounded-xl px-4 py-2 text-stone-200 hover:bg-stone-700 whitespace-nowrap flex items-center gap-1.5">
 <span>🔐 Admin & Supervision</span>
 <span id="admin-alert-pill" class="hidden px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">0</span>
-<span class="text-[10px] opacity-80">▾</span>
+<span class="text-[11px] opacity-90">▾</span>
 </button>
-<span id="active-subtab-crumb" class="ml-auto text-[11px] font-bold text-amber-300 bg-stone-900/90 border border-stone-700 px-2.5 py-1 rounded-full whitespace-nowrap">1. Prévisions (Lun → Dim)</span>
+<span id="active-subtab-crumb" class="ml-auto text-[11px] font-extrabold text-amber-300 bg-stone-950 border border-amber-500/40 px-3 py-1 rounded-full whitespace-nowrap">1. Prévisions (Lun → Dim)</span>
 </div>
-<div id="sub-tabs-bar" class="hidden bg-stone-900 border-t border-amber-500/50 shadow-xl">
-<div id="sub-tabs-inner" class="max-w-[1440px] mx-auto px-3 sm:px-6 flex flex-wrap items-center gap-1.5 py-2 text-xs font-bold"></div>
+<div id="sub-tabs-bar" class="bg-stone-900 border-t-2 border-amber-500 shadow-xl">
+<div id="sub-tabs-inner" class="max-w-[1440px] mx-auto px-3 sm:px-6 flex flex-wrap items-center gap-2 py-2.5 text-xs font-bold"></div>
 </div>
 </nav>
 </header>
@@ -791,19 +791,19 @@ const DEFAULT_FLOURS = [
 { id: 'fl_14',supplierId: 'marion', code: 't150_bio',       refCode: 'MM-T150-25',   name: 'Farine Intégrale T150 Bio',                    bagKg: 25, orderable: false }
 ];
 const DEFAULT_FTS = [
-{ id: 1, folder: 'Réseau', cat: 'Pains & Levain', doughId: 'levain_biobise', temp: 'Eau 26°C', knead: 'Frasage 5 min 1ère vitesse • Maturation 14h–18h en cuve couverte', title: 'Levain BioBise (À pétrir la veille pour J+1)', yield: '7,85 kg levain prêt', steps: 'Mélanger Farine BioBise (52,6%), Eau à 26°C (29%) et Levain chef (18,4%). Frasage 5 min en 1ère vitesse. Maturation 14h à 18h en cuve couverte avant utilisation le lendemain.', ings: 'Farine BioBise 4131g | Eau 2272g | Levain Chef 1446g', recipeLines: [
+{ id: 1, folder: 'Réseau', cat: 'Boulangerie', doughId: 'levain_biobise', temp: 'Eau 26°C', knead: 'Frasage 5 min 1ère vitesse • Maturation 14h–18h en cuve couverte', title: 'Levain BioBise (À pétrir la veille pour J+1)', yield: '7,85 kg levain prêt', steps: 'Mélanger Farine BioBise (52,6%), Eau à 26°C (29%) et Levain chef (18,4%). Frasage 5 min en 1ère vitesse. Maturation 14h à 18h en cuve couverte avant utilisation le lendemain.', ings: 'Farine BioBise 4131g | Eau 2272g | Levain Chef 1446g', recipeLines: [
   { name: 'Farine BioBise T80 Bio', ratio: 526.3, flourCode: 'biobise' },
   { name: 'Eau de coulage à 26°C', ratio: 289.5 },
   { name: 'Levain Chef / Talon', ratio: 184.2 }
 ] },
-{ id: 2, folder: 'Réseau', cat: 'Pains & Levain', doughId: 'tradition', temp: '60°C', knead: '4 min 1ère + 6 min 2ème + bassinage', title: 'Baguette Tradition & Gamme Louis XIV', yield: 'Pâtons 300g / Big Jules 600g', steps: 'T° base 60°C. Frasage 4 min + 6 min 2ème vitesse + bassinage 2,5%. Pointage 1h30 avec 1 rabat. Division, détente 25 min, façonnage, apprêt 1h15, cuisson sole 250°C avec buée 22 min.', ings: 'Farine Louis XIV 1000g | Eau de coulage 700g | Eau de bassinage 25g | Sel fin 16g | Levure fraîche 4.6g', recipeLines: [
+{ id: 2, folder: 'Réseau', cat: 'Boulangerie', doughId: 'tradition', temp: '60°C', knead: '4 min 1ère + 6 min 2ème + bassinage', title: 'Baguette Tradition & Gamme Louis XIV', yield: 'Pâtons 300g / Big Jules 600g', steps: 'T° base 60°C. Frasage 4 min + 6 min 2ème vitesse + bassinage 2,5%. Pointage 1h30 avec 1 rabat. Division, détente 25 min, façonnage, apprêt 1h15, cuisson sole 250°C avec buée 22 min.', ings: 'Farine Louis XIV 1000g | Eau de coulage 700g | Eau de bassinage 25g | Sel fin 16g | Levure fraîche 4.6g', recipeLines: [
   { name: 'Farine Louis XIV T65', ratio: 1000, flourCode: 'louis_xiv' },
   { name: 'Eau de coulage', ratio: 700 },
   { name: 'Eau de bassinage', ratio: 25 },
   { name: 'Sel fin', ratio: 16 },
   { name: 'Levure fraîche', ratio: 4.6 }
 ] },
-{ id: 3, folder: 'Réseau', cat: 'Pains & Levain', doughId: 'gaspard', temp: '62°C', knead: '5 min 1ère + 5 min 2ème + bassinage', title: 'Le Gaspard (Signature Levain Sauvage)', yield: 'Pains 700g & Baguettes 350g', steps: 'T° base 62°C. Pétrissage 5 min 1ère + 5 min 2ème + bassinage 10%. Pointage long en bac 2h30 (1 rabat à 45 min). Façonnage souple, cuisson 245°C croûte caramélisée.', ings: 'Farine Gaspard 1000g | Eau de coulage 740g | Eau de bassinage 100g | Levain BioBise (J-1) 150g | Sel fin 16g | Levure fraîche 3.1g', recipeLines: [
+{ id: 3, folder: 'Réseau', cat: 'Boulangerie', doughId: 'gaspard', temp: '62°C', knead: '5 min 1ère + 5 min 2ème + bassinage', title: 'Le Gaspard (Signature Levain Sauvage)', yield: 'Pains 700g & Baguettes 350g', steps: 'T° base 62°C. Pétrissage 5 min 1ère + 5 min 2ème + bassinage 10%. Pointage long en bac 2h30 (1 rabat à 45 min). Façonnage souple, cuisson 245°C croûte caramélisée.', ings: 'Farine Gaspard 1000g | Eau de coulage 740g | Eau de bassinage 100g | Levain BioBise (J-1) 150g | Sel fin 16g | Levure fraîche 3.1g', recipeLines: [
   { name: 'Farine Gaspard', ratio: 1000, flourCode: 'gaspard' },
   { name: 'Eau de coulage', ratio: 740 },
   { name: 'Eau de bassinage', ratio: 100 },
@@ -811,7 +811,7 @@ const DEFAULT_FTS = [
   { name: 'Sel fin', ratio: 16 },
   { name: 'Levure fraîche', ratio: 3.1 }
 ] },
-{ id: 4, folder: 'Réseau', cat: 'Pains & Levain', doughId: 'biobise', temp: '62°C', knead: '4 min 1ère + 6 min 2ème + division bases', title: 'La BioBise T80 Bio & Bases Spéciaux', yield: 'T110 3,2kg + Noix/Olive/Figue/Sportif', steps: 'Pétrissage base BioBise + bassinage. Avant pointage, prélever les masses pour incorporer 14,3% d\'olives, noix ou figues, ou 23,4% de fruits secs Sportif.', ings: 'Farine BioBise T80 Bio 1000g | Eau de coulage 740g | Eau de bassinage 100g | Levain BioBise (J-1) 300g | Sel fin 24.9g | Levure fraîche 2g', recipeLines: [
+{ id: 4, folder: 'Réseau', cat: 'Boulangerie', doughId: 'biobise', temp: '62°C', knead: '4 min 1ère + 6 min 2ème + division bases', title: 'La BioBise T80 Bio & Bases Spéciaux', yield: 'T110 3,2kg + Noix/Olive/Figue/Sportif', steps: 'Pétrissage base BioBise + bassinage. Avant pointage, prélever les masses pour incorporer 14,3% d\'olives, noix ou figues, ou 23,4% de fruits secs Sportif.', ings: 'Farine BioBise T80 Bio 1000g | Eau de coulage 740g | Eau de bassinage 100g | Levain BioBise (J-1) 300g | Sel fin 24.9g | Levure fraîche 2g', recipeLines: [
   { name: 'Farine BioBise T80 Bio', ratio: 1000, flourCode: 'biobise' },
   { name: 'Eau de coulage', ratio: 740 },
   { name: 'Eau de bassinage', ratio: 100 },
@@ -819,7 +819,7 @@ const DEFAULT_FTS = [
   { name: 'Sel fin', ratio: 24.9 },
   { name: 'Levure fraîche', ratio: 2.0 }
 ] },
-{ id: 5, folder: 'Réseau', cat: 'Pains & Levain', doughId: 'leonie', temp: '60°C', knead: '4 min 1ère + 4 min 2ème + incorpo graines', title: 'Pain Léonie (Petit Épeautre & Graines Torréfiées)', yield: 'Coupe 2,6kg & Petits 300g', steps: 'Mélanger T65 (20%) et Petit Épeautre (80%) avec Levain (20%). Incorporer les graines torréfiées refroidies en fin de pétrissage. Mise en moule bois/papier, cuisson douce 230°C.', ings: 'Farine T65 Louis XIV 200g | Farine Petit Épeautre Bio 800g | Eau de coulage 750g | Levain BioBise (J-1) 200g | Graines torréfiées 200g | Sel fin 17.4g | Levure fraîche 7.4g', recipeLines: [
+{ id: 5, folder: 'Réseau', cat: 'Boulangerie', doughId: 'leonie', temp: '60°C', knead: '4 min 1ère + 4 min 2ème + incorpo graines', title: 'Pain Léonie (Petit Épeautre & Graines Torréfiées)', yield: 'Coupe 2,6kg & Petits 300g', steps: 'Mélanger T65 (20%) et Petit Épeautre (80%) avec Levain (20%). Incorporer les graines torréfiées refroidies en fin de pétrissage. Mise en moule bois/papier, cuisson douce 230°C.', ings: 'Farine T65 Louis XIV 200g | Farine Petit Épeautre Bio 800g | Eau de coulage 750g | Levain BioBise (J-1) 200g | Graines torréfiées 200g | Sel fin 17.4g | Levure fraîche 7.4g', recipeLines: [
   { name: 'Farine T65 Louis XIV', ratio: 200, flourCode: 'louis_xiv' },
   { name: 'Farine Petit Épeautre Bio', ratio: 800, flourCode: 'petit_epeautre' },
   { name: 'Eau de coulage', ratio: 750 },
@@ -828,7 +828,7 @@ const DEFAULT_FTS = [
   { name: 'Sel fin', ratio: 17.4 },
   { name: 'Levure fraîche', ratio: 7.4 }
 ] },
-{ id: 6, folder: 'Réseau', cat: 'Pains & Levain', doughId: 'cinq_graines', temp: '60°C', knead: '4 min 1ère + 5 min 2ème + céréales', title: 'Pain 5 Graines & Restaurant', yield: 'Baguettes 350g, Resto 1kg, Coupe 3,2kg', steps: 'Hydratation haute 88% sur Louis XIV + Levain 26%. Incorporer céréales 5 graines en fin de 2ème vitesse. Pointage 1h45, roulage graines, cuisson 240°C.', ings: 'Farine Louis XIV T65 1000g | Eau de coulage 880g | Levain BioBise (J-1) 260g | Mélange Céréales 5 Graines 190g | Sel fin 20g | Levure fraîche 3g', recipeLines: [
+{ id: 6, folder: 'Réseau', cat: 'Boulangerie', doughId: 'cinq_graines', temp: '60°C', knead: '4 min 1ère + 5 min 2ème + céréales', title: 'Pain 5 Graines & Restaurant', yield: 'Baguettes 350g, Resto 1kg, Coupe 3,2kg', steps: 'Hydratation haute 88% sur Louis XIV + Levain 26%. Incorporer céréales 5 graines en fin de 2ème vitesse. Pointage 1h45, roulage graines, cuisson 240°C.', ings: 'Farine Louis XIV T65 1000g | Eau de coulage 880g | Levain BioBise (J-1) 260g | Mélange Céréales 5 Graines 190g | Sel fin 20g | Levure fraîche 3g', recipeLines: [
   { name: 'Farine Louis XIV T65', ratio: 1000, flourCode: 'louis_xiv' },
   { name: 'Eau de coulage', ratio: 880 },
   { name: 'Levain BioBise (J-1)', ratio: 260, isLevain: true },
@@ -836,14 +836,14 @@ const DEFAULT_FTS = [
   { name: 'Sel fin', ratio: 20 },
   { name: 'Levure fraîche', ratio: 3.0 }
 ] },
-{ id: 7, folder: 'Réseau', cat: 'Pains & Levain', doughId: 'complet', temp: '62°C', knead: '4 min 1ère + 5 min 2ème', title: 'Pain Complet & Célestine (Super Pétrus)', yield: 'Complet 350g & Célestine 600g', steps: 'Farine Super Pétrus + 83% eau + 20% levain. Pointage 1h30, façonnage bâtard, scarification saucisson, cuisson 240°C.', ings: 'Farine Super Pétrus Complet 1000g | Eau de coulage 830g | Levain BioBise (J-1) 200g | Sel fin 16g | Levure fraîche 4.1g', recipeLines: [
+{ id: 7, folder: 'Réseau', cat: 'Boulangerie', doughId: 'complet', temp: '62°C', knead: '4 min 1ère + 5 min 2ème', title: 'Pain Complet & Célestine (Super Pétrus)', yield: 'Complet 350g & Célestine 600g', steps: 'Farine Super Pétrus + 83% eau + 20% levain. Pointage 1h30, façonnage bâtard, scarification saucisson, cuisson 240°C.', ings: 'Farine Super Pétrus Complet 1000g | Eau de coulage 830g | Levain BioBise (J-1) 200g | Sel fin 16g | Levure fraîche 4.1g', recipeLines: [
   { name: 'Farine Super Pétrus Complet', ratio: 1000, flourCode: 'super_petrus' },
   { name: 'Eau de coulage', ratio: 830 },
   { name: 'Levain BioBise (J-1)', ratio: 200, isLevain: true },
   { name: 'Sel fin', ratio: 16 },
   { name: 'Levure fraîche', ratio: 4.1 }
 ] },
-{ id: 8, folder: 'Réseau', cat: 'Pains & Levain', doughId: 'campagne', temp: '60°C', knead: '4 min 1ère + 5 min 2ème', title: 'Campagne au Poids & Seigle', yield: 'Campagne 3,2kg & Seigle 330g', steps: 'Assemblage Louis XIV (82,5%) + Seigle T170 (17,5%) + Levain (16,5%). Pointage 2h, façonnage boule ou bâtard fariné.', ings: 'Farine Louis XIV T65 825g | Farine de Seigle T170 175g | Eau de coulage 825g | Levain BioBise (J-1) 165g | Sel fin 19.1g | Levure fraîche 3.1g', recipeLines: [
+{ id: 8, folder: 'Réseau', cat: 'Boulangerie', doughId: 'campagne', temp: '60°C', knead: '4 min 1ère + 5 min 2ème', title: 'Campagne au Poids & Seigle', yield: 'Campagne 3,2kg & Seigle 330g', steps: 'Assemblage Louis XIV (82,5%) + Seigle T170 (17,5%) + Levain (16,5%). Pointage 2h, façonnage boule ou bâtard fariné.', ings: 'Farine Louis XIV T65 825g | Farine de Seigle T170 175g | Eau de coulage 825g | Levain BioBise (J-1) 165g | Sel fin 19.1g | Levure fraîche 3.1g', recipeLines: [
   { name: 'Farine Louis XIV T65', ratio: 825, flourCode: 'louis_xiv' },
   { name: 'Farine de Seigle T170', ratio: 175, flourCode: 'seigle_t170' },
   { name: 'Eau de coulage', ratio: 825 },
@@ -851,7 +851,7 @@ const DEFAULT_FTS = [
   { name: 'Sel fin', ratio: 19.1 },
   { name: 'Levure fraîche', ratio: 3.1 }
 ] },
-{ id: 9, folder: 'Réseau', cat: 'Pains & Levain', doughId: 'saxon', temp: '60°C', knead: '4 min 1ère + 5 min 2ème', title: 'Pain Saxon aux Graines', yield: 'Pâtons 350g', steps: 'Louis XIV (65%) + Mix Saxon (35%) + Levain (20%). Pétrissage doux, pointage 1h30, cuisson dorée 235°C.', ings: 'Farine Louis XIV T65 650g | Mix Saxon Graines 350g | Eau de coulage 749g | Levain BioBise (J-1) 200g | Sel fin 17.8g | Levure fraîche 4.7g', recipeLines: [
+{ id: 9, folder: 'Réseau', cat: 'Boulangerie', doughId: 'saxon', temp: '60°C', knead: '4 min 1ère + 5 min 2ème', title: 'Pain Saxon aux Graines', yield: 'Pâtons 350g', steps: 'Louis XIV (65%) + Mix Saxon (35%) + Levain (20%). Pétrissage doux, pointage 1h30, cuisson dorée 235°C.', ings: 'Farine Louis XIV T65 650g | Mix Saxon Graines 350g | Eau de coulage 749g | Levain BioBise (J-1) 200g | Sel fin 17.8g | Levure fraîche 4.7g', recipeLines: [
   { name: 'Farine Louis XIV T65', ratio: 650, flourCode: 'louis_xiv' },
   { name: 'Mix Saxon Graines', ratio: 350, flourCode: 'mix_saxon' },
   { name: 'Eau de coulage', ratio: 749 },
@@ -859,15 +859,15 @@ const DEFAULT_FTS = [
   { name: 'Sel fin', ratio: 17.8 },
   { name: 'Levure fraîche', ratio: 4.7 }
 ] },
-{ id: 10, folder: 'Réseau', cat: 'Pains & Levain', doughId: 'ciabatta', temp: '24°C', knead: 'Bassinage huile d\'olive sur pâte Tradition pointée', title: 'Ciabatta, Plaque Focaccia & Ciappo Burgers', yield: 'Plaque Focaccia 1300g, Ciabatta 600g, Ciappo 180g', steps: 'Prélever la pâte Tradition en fin de pétrissage et bassiner avec 5% d\'huile d\'olive vierge. Pointage bac huilé 2h, détaillage sans dégazer.', ings: 'Pâte Tradition 952g | Huile d\'olive vierge 48g' },
-{ id: 11, folder: 'Réseau', cat: 'Pains & Levain', doughId: 'mais', temp: '58°C', knead: '4 min 1ère + 5 min 2ème (+ épinards hachés)', title: 'Pain Maïs & Pain Maïs-Épinard (Greenwich)', yield: 'Maïs 330g & Maïs-Épinard 160g cru', steps: 'Pétrir base Mix Maïs + Levain. Prélever les pâtons de 140g et incorporer 20g d\'épinards bien égouttés par pièce pour le Fendu Greenwich.', ings: 'Farine Mix Maïs 1000g | Eau de coulage 620g | Levain BioBise (J-1) 160g | Sel fin 18.4g | Levure fraîche 9.2g', recipeLines: [
+{ id: 10, folder: 'Réseau', cat: 'Boulangerie', doughId: 'ciabatta', temp: '24°C', knead: 'Bassinage huile d\'olive sur pâte Tradition pointée', title: 'Ciabatta, Plaque Focaccia & Ciappo Burgers', yield: 'Plaque Focaccia 1300g, Ciabatta 600g, Ciappo 180g', steps: 'Prélever la pâte Tradition en fin de pétrissage et bassiner avec 5% d\'huile d\'olive vierge. Pointage bac huilé 2h, détaillage sans dégazer.', ings: 'Pâte Tradition 952g | Huile d\'olive vierge 48g' },
+{ id: 11, folder: 'Réseau', cat: 'Boulangerie', doughId: 'mais', temp: '58°C', knead: '4 min 1ère + 5 min 2ème (+ épinards hachés)', title: 'Pain Maïs & Pain Maïs-Épinard (Greenwich)', yield: 'Maïs 330g & Maïs-Épinard 160g cru', steps: 'Pétrir base Mix Maïs + Levain. Prélever les pâtons de 140g et incorporer 20g d\'épinards bien égouttés par pièce pour le Fendu Greenwich.', ings: 'Farine Mix Maïs 1000g | Eau de coulage 620g | Levain BioBise (J-1) 160g | Sel fin 18.4g | Levure fraîche 9.2g', recipeLines: [
   { name: 'Farine Mix Maïs', ratio: 1000, flourCode: 'mix_mais' },
   { name: 'Eau de coulage', ratio: 620 },
   { name: 'Levain BioBise (J-1)', ratio: 160, isLevain: true },
   { name: 'Sel fin', ratio: 18.4 },
   { name: 'Levure fraîche', ratio: 9.2 }
 ] },
-{ id: 12, folder: 'Réseau', cat: 'Pains & Levain', doughId: 'sarrasin', temp: '60°C', knead: '5 min 1ère vitesse uniquement', title: 'Sarrasin Bio & Tourte de Seigle T170', yield: 'Sarrasin 350g/1kg & Tourte 800g', steps: 'Pétrissage exclusivement en 1ère vitesse (pas de réseau glutineux fort). Pointage chaud 26°C, apprêt court en banneton fariné, cuisson tombante 245°C -> 215°C.', ings: 'Farine BioBise T80 Bio 500g | Farine de Sarrasin Bio 500g | Eau de coulage 800g | Levain BioBise (J-1) 250g | Sel fin 18g | Levure fraîche 3g', recipeLines: [
+{ id: 12, folder: 'Réseau', cat: 'Boulangerie', doughId: 'sarrasin', temp: '60°C', knead: '5 min 1ère vitesse uniquement', title: 'Sarrasin Bio & Tourte de Seigle T170', yield: 'Sarrasin 350g/1kg & Tourte 800g', steps: 'Pétrissage exclusivement en 1ère vitesse (pas de réseau glutineux fort). Pointage chaud 26°C, apprêt court en banneton fariné, cuisson tombante 245°C -> 215°C.', ings: 'Farine BioBise T80 Bio 500g | Farine de Sarrasin Bio 500g | Eau de coulage 800g | Levain BioBise (J-1) 250g | Sel fin 18g | Levure fraîche 3g', recipeLines: [
   { name: 'Farine BioBise T80 Bio', ratio: 500, flourCode: 'biobise' },
   { name: 'Farine de Sarrasin Bio', ratio: 500, flourCode: 'sarrasin' },
   { name: 'Eau de coulage', ratio: 800 },
@@ -875,7 +875,8 @@ const DEFAULT_FTS = [
   { name: 'Sel fin', ratio: 18 },
   { name: 'Levure fraîche', ratio: 3 }
 ] },
-{ id: 13, folder: 'Réseau', cat: 'Viennoiserie & Pâtisserie', doughId: 'viennois', temp: '56°C', knead: '4 min 1ère + 7 min 2ème + beurre fin', title: 'Pâte Viennoise & Pain de Mie Artisanal', yield: 'Viennois 150g, Choco 150g, Mie 300g', steps: 'Pétrissage au lait entier, ajout beurre pommade en fin de pétrissage. Pour Viennois chocolat : 140g pâte + 10g pépites. Cuisson four ventilé 175°C.', ings: 'Farine Louis XIV T65 1000g | Lait entier 700g | Beurre doux 52g | Sucre semoule 32g | Sel fin 20g | Levure fraîche 15.7g', recipeLines: [
+{ id: 23, folder: 'Réseau', cat: 'Boulangerie', title: 'Miches Aromatiques & Ficelles Apéro', yield: 'Chorizo, Olive, Emmental, Lardon / Cantal, Fourme', steps: 'Sur base pâte Tradition : détailler pâtons 700g (miches) ou 100g (ficelles apéro) et garnir selon la grille Beynost avant façonnage.', ings: 'Pâte Tradition | Chorizo, Olives, Emmental, Lardons, Saucisson-Cantal, Fourme-Noix' },
+{ id: 13, folder: 'Réseau', cat: 'Brioche', doughId: 'viennois', temp: '56°C', knead: '4 min 1ère + 7 min 2ème + beurre fin', title: 'Pâte Viennoise & Pain de Mie Artisanal', yield: 'Viennois 150g, Choco 150g, Mie 300g', steps: 'Pétrissage au lait entier, ajout beurre pommade en fin de pétrissage. Pour Viennois chocolat : 140g pâte + 10g pépites. Cuisson four ventilé 175°C.', ings: 'Farine Louis XIV T65 1000g | Lait entier 700g | Beurre doux 52g | Sucre semoule 32g | Sel fin 20g | Levure fraîche 15.7g', recipeLines: [
   { name: 'Farine Louis XIV T65', ratio: 1000, flourCode: 'louis_xiv' },
   { name: 'Lait entier', ratio: 700 },
   { name: 'Beurre doux', ratio: 52 },
@@ -883,7 +884,7 @@ const DEFAULT_FTS = [
   { name: 'Sel fin', ratio: 20 },
   { name: 'Levure fraîche', ratio: 15.7 }
 ] },
-{ id: 14, folder: 'Réseau', cat: 'Viennoiserie & Pâtisserie', doughId: 'brioche', temp: '54°C', knead: '5 min 1ère + 10 min 2ème + beurre froid en 2 fois', title: 'Brioche Pur Beurre (Nanterre, Bressane, Briochette)', yield: 'Nanterre 300g, Bressane 70/350g, Briochette 75g', steps: '33% T55 + 67% T55 Force, pétrissage aux œufs purs, incorporation beurre froid en 2 fois. Pointage 1h puis blocage froid 3°C 12h pour arômes et conservation naturelle.', ings: 'Farine T55 Classique 334g | Farine T55 de Force 666g | Œufs entiers 580g | Beurre fin 500g | Sucre semoule 125g | Lait entier 95g | Levure fraîche 30g | Sel fin 20g', recipeLines: [
+{ id: 14, folder: 'Réseau', cat: 'Brioche', doughId: 'brioche', temp: '54°C', knead: '5 min 1ère + 10 min 2ème + beurre froid en 2 fois', title: 'Brioche Pur Beurre (Nanterre, Bressane, Briochette)', yield: 'Nanterre 300g, Bressane 70/350g, Briochette 75g', steps: '33% T55 + 67% T55 Force, pétrissage aux œufs purs, incorporation beurre froid en 2 fois. Pointage 1h puis blocage froid 3°C 12h pour arômes et conservation naturelle.', ings: 'Farine T55 Classique 334g | Farine T55 de Force 666g | Œufs entiers 580g | Beurre fin 500g | Sucre semoule 125g | Lait entier 95g | Levure fraîche 30g | Sel fin 20g', recipeLines: [
   { name: 'Farine T55 Classique', ratio: 334, flourCode: 't55_classique' },
   { name: 'Farine T55 de Force', ratio: 666, flourCode: 't55_force' },
   { name: 'Œufs entiers', ratio: 580 },
@@ -893,31 +894,84 @@ const DEFAULT_FTS = [
   { name: 'Levure fraîche', ratio: 30 },
   { name: 'Sel fin', ratio: 20 }
 ] },
-{ id: 15, folder: 'Réseau', cat: 'Viennoiserie & Pâtisserie', title: 'Croissant Pur Beurre Touré Maison', yield: 'Croissants 70g', steps: 'Détrempe T55 Force pointée à froid 12h. Enchâssement beurre de tourage 84% MG : 1 tour double + 1 tour simple. Pousse 2h15 à 27°C, dorure œuf, cuisson 175°C 16 min.', ings: 'Détrempe T55 Force | Beurre tourage AOP 28% poids total' },
-{ id: 16, folder: 'Réseau', cat: 'Viennoiserie & Pâtisserie', title: 'Pain au Chocolat & Bicolore Artisanal', yield: 'Pièces 75g (2 bâtons chocolat)', steps: 'Même feuilletage levé que le croissant, détaillage rectangles 8x15 cm, 2 bâtons chocolat noir 44%, pousse 2h15 à 27°C.', ings: 'Pâte levée feuilletée | 2 bâtons chocolat boulanger par pièce' },
-{ id: 17, folder: 'Réseau', cat: 'Viennoiserie & Pâtisserie', title: 'Pain aux Raisins & Pain Suisse Crème Pâtissière', yield: 'Pièces 110g', steps: 'Abaisse feuilletée garnie de crème pâtissière vanille Bourbon lissée et raisins macérés (ou pépites chocolat pour le Suisse).', ings: 'Feuilletage levé | Crème pâtissière maison | Raisins ou pépites' },
-{ id: 18, folder: 'Réseau', cat: 'Viennoiserie & Pâtisserie', title: 'Chausson aux Pommes & Kouign-Amann', yield: 'Pièces 110g', steps: 'Feuilletage pur beurre inversé, garniture compotée de pommes morceaux peu sucrée, rayage feuille, sirop léger sortie four.', ings: 'Feuilletage pur beurre | Compotée pommes morceaux 45g' },
-{ id: 19, folder: 'Réseau', cat: 'Viennoiserie & Pâtisserie', title: 'Éclairs Chocolat Noir 60% & Vanille (Caisse)', yield: 'Éclairs individuels (Prix caisse 4,00€)', steps: 'Pâte à choux dressée calibre 13 cm, cuisson oura ouvert fin de cuisson. Garnissage généreux crémeux chocolat Côte d\'Ivoire 60% ou vanille, glaçage brillant.', ings: 'Pâte à choux pur beurre | Crémeux Chocolat 60% / Vanille | Fondant' },
-{ id: 20, folder: 'Réseau', cat: 'Viennoiserie & Pâtisserie', title: 'Tartelette Citron Meringuée Sablé Breton', yield: 'Individuelle (Prix caisse 4,50€)', steps: 'Fond sablé breton cuit doré, crémeux citron jaune frais, pochage meringue italienne passée à la salamandre.', ings: 'Sablé breton | Masse citron frais | Meringue italienne' },
-{ id: 21, folder: 'Réseau', cat: 'Viennoiserie & Pâtisserie', title: 'Tartelette Praline Lyonnaise & Tartelette Pommes', yield: 'Individuelles (3,60€ / 3,90€)', steps: 'Pâte sucrée pur beurre cuite à blanc, appareil pralines roses concassées et crème réduite à 113°C (ou pommes Skyfresh sur feuilletage caramélisé).', ings: 'Fond pâte sucrée ou feuilletage | Pralines roses & crème / Pommes Skyfresh' },
-{ id: 22, folder: 'Réseau', cat: 'Viennoiserie & Pâtisserie', title: 'Flan Pâtissier Vanille, Pistache & Noisette', yield: 'Cercle haut 8 parts', steps: 'Foncage pâte brisée pur beurre bien froide, appareil lait entier-crème infusé vanille (ou pâte pure pistache/noisette), cuisson 180°C 45 min.', ings: 'Lait entier 1L | Crème 250g | Œufs 200g | Sucre 180g | Maïzena 90g | Vanille' },
-{ id: 23, folder: 'Réseau', cat: 'Viennoiserie & Pâtisserie', title: 'Miches Aromatiques & Ficelles Apéro', yield: 'Chorizo, Olive, Emmental, Lardon / Cantal, Fourme', steps: 'Sur base pâte Tradition : détailler pâtons 700g (miches) ou 100g (ficelles apéro) et garnir selon la grille Beynost avant façonnage.', ings: 'Pâte Tradition | Chorizo, Olives, Emmental, Lardons, Saucisson-Cantal, Fourme-Noix' },
-{ id: 24, folder: 'Réseau', cat: 'Viennoiserie & Pâtisserie', title: 'Cookies Fleur de Sel, Chouquettes & Bugnes', yield: 'Pièces comptoir', steps: 'Boudins cookie reposés 24h au froid, tranchés 85g, cuisson 11 min à 175°C cœur fondant, pincée fleur de sel à chaud.', ings: 'Beurre noisette | Cassonade | Chocolat noir 60% | Farine T55 | Fleur de sel' },
-{ id: 25, folder: 'Réseau', cat: 'Traiteur AH26', title: 'Classiques Tradition : Rosette, Jambon-Beurre, Jambon-Emmental', yield: '4,60€ TTC', steps: 'Rosette sur Ficelle Trad 150g (beurre 2 faces, 4 rondelles rosette). Jambon-Beurre sur 1/2 Baguette Trad (beurre 2 faces, 2 tr. jambon). Jambon-Emmental sur Miche Sésame 150g.', ings: 'Ficelle Trad / 1/2 Baguette Trad / Miche Sésame | Beurre | Rosette / Jambon / Emmental' },
-{ id: 26, folder: 'Réseau', cat: 'Traiteur AH26', title: 'Miches Garnies : Poulet-Mayo, Tout Fromage, Basque, Thon', yield: '4,60€ à 5,50€ TTC', steps: 'Sur Miche Tradition 150g cuit : Poulet-Mayo (mayo 2 faces, poulet). Tout Fromage (cream cheese 2 faces, trio fromages). Basque (huile olive, lomo, tomme brebis). Thon Crudités (thon-mayo, concombre, tomates séchées).', ings: 'Miche Tradition 150g | Garnitures pesées norme AH26' },
-{ id: 27, folder: 'Réseau', cat: 'Traiteur AH26', title: 'Dolce Vita (ex-Italien) sur 1/8 Plaque Focaccia', yield: '5,80€ TTC', steps: 'Détailler la plaque Focaccia 1300g en 8 parts égales. Tartiner cream cheese sur les 2 faces, roquette, jambon italien, mozzarella effilochée, tomates séchées.', ings: '1/8 Plaque Focaccia | Cream cheese | Roquette | Jambon cru | Mozzarella | Tomates séchées' },
-{ id: 28, folder: 'Réseau', cat: 'Traiteur AH26', title: 'Berger (Miche 5 Graines) & Muesli (Sportif Rond 160g)', yield: '4,80€ TTC', steps: 'Berger : Miche Trad + topping 5 graines, beurre 2 faces, chèvre, poivrons rouges, noix, filet de miel, roquette. Muesli : Pain Sportif rond 160g, cream cheese 2 faces.', ings: 'Miche 5 Graines ou Sportif 160g | Chèvre, miel, noix, roquette, cream cheese' },
-{ id: 29, folder: 'Réseau', cat: 'Traiteur AH26', title: 'Gamme Fendus & Marin : Tartare Saumon, Pan Bagno, Truite Fumée', yield: '6,50€ TTC', steps: 'Tartare Saumon & Pan Bagno sur Ciappo rond 180g (cubes saumon-avocat ou thon émietté-olives-œuf). Truite Fumée sur 1/2 Baguette Gaspard (cream cheese aneth-citron, truite fumée).', ings: 'Ciappo 180g ou 1/2 Baguette Gaspard | Saumon-avocat / Thon-olives / Truite-aneth' },
-{ id: 30, folder: 'Réseau', cat: 'Traiteur AH26', title: 'Fendu Greenwich Végétarien (Pain Maïs-Épinard 160g)', yield: '6,50€ TTC', steps: 'Ouvrir le Pain Maïs-Épinard 160g : cream cheese, 3 falafels, tomates séchées émincées, lamelles de concombre, chou rouge, mozzarella effilochée, pousses épinard.', ings: 'Pain Maïs-Épinard 160g | Cream cheese | 3 Falafels | Mozzarella | Crudités AH26' },
-{ id: 31, folder: 'Réseau', cat: 'Traiteur AH26', title: 'Les Toastés : Poulet Bacon, Lyonnais, Cousin & Oriental', yield: '5,80€ à 6,50€ TTC', steps: 'Sur Miche Tradition 150g (Poulet Bacon, Lyonnais sauce tartare, Cousin oignons frits) ou Ciappo rond 120g (Oriental sauce tartare + samouraï). Snackage minute.', ings: 'Miche Trad 150g ou Ciappo 120g | Sauces maison & garnitures chaudes' },
-{ id: 32, folder: 'Réseau', cat: 'Traiteur AH26', title: 'Les Burgers : Jenny\'s Burg, Fish à Papa, Double From & Burg\'œuf', yield: '3,50€ à 7,50€ TTC', steps: 'Fish à Papa (Ciappo sésame 120g, poisson pané citronné, 2 cheddar, épinard). Jenny\'s Burg (steak 45g, oignons frits, cheddar, bacon). Double From (steak 100g, œuf plat, cheddar, bacon).', ings: 'Bun Ciappo Sésame 120g ou 80g | Steak / Poisson pané | Cheddar | Sauces' },
-{ id: 33, folder: 'Réseau', cat: 'Traiteur AH26', title: 'Les 4 Paninis & Le Croq Pain Moulé', yield: '4,80€ à 5,50€ TTC', steps: 'Paninis sur pain 150g : Jambon-Fromage, Tex Mex (80g poulet épices tex-mex, poivrons, mozza), Fromage, Farwest (steak haché, oignons rouges, cheddar). Croq sur tranches de pain moulé.', ings: 'Pain Panini 150g ou Pain de Mie | Mozzarella fior di latte | Garnitures' },
-{ id: 34, folder: 'Réseau', cat: 'Traiteur AH26', title: 'Snacking Chaud : Tartapains, 3 Quiches & Saucisson Brioché', yield: '2,90€ à 3,90€ TTC', steps: 'Tartapains (2 sortes min : Flammekueche / Chèvre Miel sur base 70g). Quiches obligatoires (Lorraine, Saumon-épinards, Chèvre). Saucisson brioché (60g pâte brioche + 1/16 saucisson).', ings: 'Support Tartapain 70g / Foncage Quiche / Brioche 60g + Saucisson pistaché' },
-{ id: 35, folder: 'Réseau', cat: 'Traiteur AH26', title: 'Grandes Salades 7,90€ & Pots Obligatoires 30cl', yield: '7,90€ / 4,50€ TTC', steps: 'Grandes Salades (+ petit pain 70g) : Pâtes poulet-mozza, Endives cantal-jambon, César poulet pané-grana padano, Falafel chèvre. Pots 30cl obligatoires : Mousse de thon & Salade de lentilles.', ings: 'Bases salades fraîches | Toppings pesés | Petit pain salade 70g' },
-{ id: 36, folder: 'Réseau', cat: 'Traiteur AH26', title: 'Plats du Jour Automne-Hiver : Canuts, Nouilles Royale, Gratin Ravioles', yield: '8,50€ TTC', steps: 'Salade des Canuts (lentilles, œuf poché, saucisson chaud), Nouilles à la Royale (barquette portionnée + topping), Gratin de Ravioles à la crème et Grana Padano.', ings: 'Ravioles du Dauphiné, Crème, Grana Padano / Nouilles Royale / Lentilles œuf' },
-{ id: 37, folder: 'Fêtes 2026', cat: 'Fêtes 2026', title: 'Bonhomme Brioche Fêtes 2026', yield: 'Pièces 85g cru', steps: 'Détailler des pâtons de 85g sur la pétrie Brioche Pur Beurre. Façonner tête et bras aux ciseaux, poser pépites chocolat pour les yeux/boutons. Pousse 1h45 à 26°C, dorure double, cuisson 170°C 13 min.', ings: 'Pâte Brioche Pur Beurre 85g/pièce | Pépites chocolat | Sucre perlé' },
-{ id: 38, folder: 'Fêtes 2026', cat: 'Fêtes 2026', title: 'Petits Bonhommes Pain d\'Épices Fêtes 2026', yield: 'Plaque de 24 pièces', steps: 'Chauffer miel toutes fleurs, beurre et lait, verser sur farine T65 + seigle + mélange 4 épices + bicarbonate. Repos pâte 24h au froid, abaisse 6 mm, découpe emporte-pièce, cuisson 165°C 11 min, décor glace royale.', ings: 'Miel 500g | Farine T65 350g | Seigle 150g | Beurre 120g | Épices Noël 18g | Bicarbonate 10g' },
-{ id: 39, folder: 'Fêtes 2026', cat: 'Fêtes 2026', title: 'Cuisson & Finition Galettes des Rois Fêtes 2026', yield: 'Galettes 4/6p (26€) & 6/8p (32€)', steps: 'Sortir les galettes du froid 20 min avant enfournement. Dorer finement 2 fois sans couler sur la tranche, rayer en rosace + cheminée centrale. Cuisson four sole/ventilé 175°C 40-45 min, lustrage sirop 30°B dès sortie four.', ings: 'Feuilletage inversé AOP | Frangipane amandes brutes | Fève + Couronne Chez Jules' }
+{ id: 37, folder: 'Fêtes 2026', cat: 'Brioche', title: 'Bonhomme Brioche Fêtes 2026', yield: 'Pièces 85g cru', steps: 'Détailler des pâtons de 85g sur la pétrie Brioche Pur Beurre. Façonner tête et bras aux ciseaux, poser pépites chocolat pour les yeux/boutons. Pousse 1h45 à 26°C, dorure double, cuisson 170°C 13 min.', ings: 'Pâte Brioche Pur Beurre 85g/pièce | Pépites chocolat | Sucre perlé' },
+{ id: 15, folder: 'Réseau', cat: 'Viennoiserie', title: 'Croissant Pur Beurre Touré Maison', yield: 'Croissants 70g', steps: 'Détrempe T55 Force pointée à froid 12h. Enchâssement beurre de tourage 84% MG : 1 tour double + 1 tour simple. Pousse 2h15 à 27°C, dorure œuf, cuisson 175°C 16 min.', ings: 'Détrempe T55 Force | Beurre tourage AOP 28% poids total' },
+{ id: 16, folder: 'Réseau', cat: 'Viennoiserie', title: 'Pain au Chocolat & Bicolore Artisanal', yield: 'Pièces 75g (2 bâtons chocolat)', steps: 'Même feuilletage levé que le croissant, détaillage rectangles 8x15 cm, 2 bâtons chocolat noir 44%, pousse 2h15 à 27°C.', ings: 'Pâte levée feuilletée | 2 bâtons chocolat boulanger par pièce' },
+{ id: 17, folder: 'Réseau', cat: 'Viennoiserie', title: 'Pain aux Raisins & Pain Suisse Crème Pâtissière', yield: 'Pièces 110g', steps: 'Abaisse feuilletée garnie de crème pâtissière vanille Bourbon lissée et raisins macérés (ou pépites chocolat pour le Suisse).', ings: 'Feuilletage levé | Crème pâtissière maison | Raisins ou pépites' },
+{ id: 18, folder: 'Réseau', cat: 'Viennoiserie', title: 'Chausson aux Pommes & Kouign-Amann', yield: 'Pièces 110g', steps: 'Feuilletage pur beurre inversé, garniture compotée de pommes morceaux peu sucrée, rayage feuille, sirop léger sortie four.', ings: 'Feuilletage pur beurre | Compotée pommes morceaux 45g' },
+{ id: 24, folder: 'Réseau', cat: 'Viennoiserie', title: 'Cookies Fleur de Sel, Chouquettes & Bugnes', yield: 'Pièces comptoir', steps: 'Boudins cookie reposés 24h au froid, tranchés 85g, cuisson 11 min à 175°C cœur fondant, pincée fleur de sel à chaud.', ings: 'Beurre noisette | Cassonade | Chocolat noir 60% | Farine T55 | Fleur de sel' },
+{ id: 19, folder: 'Réseau', cat: 'Pâtisserie', title: 'Éclairs Chocolat Noir 60% & Vanille (Caisse)', yield: 'Éclairs individuels (Prix caisse 4,00€)', steps: 'Pâte à choux dressée calibre 13 cm, cuisson oura ouvert fin de cuisson. Garnissage généreux crémeux chocolat Côte d\'Ivoire 60% ou vanille, glaçage brillant.', ings: 'Pâte à choux pur beurre | Crémeux Chocolat 60% / Vanille | Fondant' },
+{ id: 20, folder: 'Réseau', cat: 'Pâtisserie', title: 'Tartelette Citron Meringuée Sablé Breton', yield: 'Individuelle (Prix caisse 4,50€)', steps: 'Fond sablé breton cuit doré, crémeux citron jaune frais, pochage meringue italienne passée à la salamandre.', ings: 'Sablé breton | Masse citron frais | Meringue italienne' },
+{ id: 21, folder: 'Réseau', cat: 'Pâtisserie', title: 'Tartelette Praline Lyonnaise & Tartelette Pommes', yield: 'Individuelles (3,60€ / 3,90€)', steps: 'Pâte sucrée pur beurre cuite à blanc, appareil pralines roses concassées et crème réduite à 113°C (ou pommes Skyfresh sur feuilletage caramélisé).', ings: 'Fond pâte sucrée ou feuilletage | Pralines roses & crème / Pommes Skyfresh' },
+{ id: 22, folder: 'Réseau', cat: 'Pâtisserie', title: 'Flan Pâtissier Vanille, Pistache & Noisette', yield: 'Cercle haut 8 parts', steps: 'Foncage pâte brisée pur beurre bien froide, appareil lait entier-crème infusé vanille (ou pâte pure pistache/noisette), cuisson 180°C 45 min.', ings: 'Lait entier 1L | Crème 250g | Œufs 200g | Sucre 180g | Maïzena 90g | Vanille' },
+{ id: 38, folder: 'Fêtes 2026', cat: 'Pâtisserie', title: 'Petits Bonhommes Pain d\'Épices Fêtes 2026', yield: 'Plaque de 24 pièces', steps: 'Chauffer miel toutes fleurs, beurre et lait, verser sur farine T65 + seigle + mélange 4 épices + bicarbonate. Repos pâte 24h au froid, abaisse 6 mm, découpe emporte-pièce, cuisson 165°C 11 min, décor glace royale.', ings: 'Miel 500g | Farine T65 350g | Seigle 150g | Beurre 120g | Épices Noël 18g | Bicarbonate 10g' },
+{ id: 39, folder: 'Fêtes 2026', cat: 'Pâtisserie', title: 'Cuisson & Finition Galettes des Rois Fêtes 2026', yield: 'Galettes 4/6p (26€) & 6/8p (32€)', steps: 'Sortir les galettes du froid 20 min avant enfournement. Dorer finement 2 fois sans couler sur la tranche, rayer en rosace + cheminée centrale. Cuisson four sole/ventilé 175°C 40-45 min, lustrage sirop 30°B dès sortie four.', ings: 'Feuilletage inversé AOP | Frangipane amandes brutes | Fève + Couronne Chez Jules' },
+{ id: 25, folder: 'Réseau', cat: 'Traiteur', title: 'Classiques Tradition : Rosette, Jambon-Beurre, Jambon-Emmental', yield: '4,60€ TTC', steps: 'Rosette sur Ficelle Trad 150g (beurre 2 faces 12g, 4 rondelles rosette 45g). Jambon-Beurre sur 1/2 Baguette Trad (beurre 2 faces 12g, 2 tr. jambon 50g). Jambon-Emmental sur Miche Sésame 150g (beurre 12g, jambon 50g, emmental 35g).', ings: 'Ficelle Trad / 1/2 Baguette Trad / Miche Sésame | Beurre 12g | Rosette 45g / Jambon 50g / Emmental 35g', traiteurLinks: [
+  { prodIds: ['tr_rosette', 'tr_jb', 'tr_je'], ingKey: 'rm_beurre_fin', perUnitG: 12 },
+  { prodIds: ['tr_rosette'], ingKey: 'rm_tr_charcuterie', perUnitG: 45 },
+  { prodIds: ['tr_jb', 'tr_je'], ingKey: 'rm_tr_charcuterie', perUnitG: 50 },
+  { prodIds: ['tr_je'], ingKey: 'rm_tr_fromages', perUnitG: 35 }
+] },
+{ id: 26, folder: 'Réseau', cat: 'Traiteur', title: 'Miches Garnies : Poulet-Mayo, Tout Fromage, Basque, Thon', yield: '4,60€ à 5,50€ TTC', steps: 'Sur Miche Tradition 150g cuit : Poulet-Mayo (mayo 20g, poulet 75g). Tout Fromage (cream cheese 25g, trio fromages 60g). Basque (huile olive 10g, lomo 45g, tomme brebis 35g). Thon Crudités (thon-mayo 80g, concombre 25g, tomates séchées 15g).', ings: 'Miche Tradition 150g | Poulet 75g | Thon-Mayo 80g | Cream cheese 25g | Fromages 60g', traiteurLinks: [
+  { prodIds: ['tr_classiques_miche'], ingKey: 'rm_tr_poulet_thon', perUnitG: 40 },
+  { prodIds: ['tr_classiques_miche'], ingKey: 'rm_tr_fromages', perUnitG: 30 },
+  { prodIds: ['tr_classiques_miche'], ingKey: 'rm_tr_sauces_cream', perUnitG: 22 }
+] },
+{ id: 27, folder: 'Réseau', cat: 'Traiteur', title: 'Dolce Vita (ex-Italien) sur 1/8 Plaque Focaccia', yield: '5,80€ TTC', steps: 'Détailler la plaque Focaccia 1300g en 8 parts égales. Tartiner cream cheese 25g sur les 2 faces, roquette 15g, jambon italien 40g, mozzarella effilochée 35g, tomates séchées 15g.', ings: '1/8 Plaque Focaccia | Cream cheese 25g | Roquette 15g | Jambon cru 40g | Mozzarella 35g | Tomates séchées 15g', traiteurLinks: [
+  { prodIds: ['tr_dolce_vita'], ingKey: 'rm_tr_sauces_cream', perUnitG: 25 },
+  { prodIds: ['tr_dolce_vita'], ingKey: 'rm_tr_charcuterie', perUnitG: 40 },
+  { prodIds: ['tr_dolce_vita'], ingKey: 'rm_tr_fromages', perUnitG: 35 },
+  { prodIds: ['tr_dolce_vita'], ingKey: 'rm_tr_crudites', perUnitG: 30 }
+] },
+{ id: 28, folder: 'Réseau', cat: 'Traiteur', title: 'Berger (Miche 5 Graines) & Muesli (Sportif Rond 160g)', yield: '4,80€ TTC', steps: 'Berger : Miche Trad + topping 5 graines, beurre 12g, chèvre 45g, poivrons rouges 20g, noix 10g, filet de miel, roquette 15g. Muesli : Pain Sportif rond 160g, cream cheese 25g.', ings: 'Miche 5 Graines ou Sportif 160g | Chèvre 45g | Cream cheese 25g | Noix 10g | Crudités 35g', traiteurLinks: [
+  { prodIds: ['tr_berger'], ingKey: 'rm_beurre_fin', perUnitG: 12 },
+  { prodIds: ['tr_berger'], ingKey: 'rm_tr_fromages', perUnitG: 45 },
+  { prodIds: ['tr_berger'], ingKey: 'rm_noix', perUnitG: 10 },
+  { prodIds: ['tr_berger'], ingKey: 'rm_tr_crudites', perUnitG: 35 },
+  { prodIds: ['tr_muesli'], ingKey: 'rm_tr_sauces_cream', perUnitG: 25 }
+] },
+{ id: 29, folder: 'Réseau', cat: 'Traiteur', title: 'Gamme Fendus & Marin : Tartare Saumon, Pan Bagno, Truite Fumée', yield: '6,50€ TTC', steps: 'Tartare Saumon & Pan Bagno sur Ciappo rond 180g (cubes saumon-avocat 85g ou thon émietté-olives 80g). Truite Fumée sur 1/2 Baguette Gaspard (cream cheese aneth-citron 25g, truite fumée 55g).', ings: 'Ciappo 180g ou 1/2 Baguette Gaspard | Saumon/Truite/Thon 75g | Cream cheese 25g | Olives 15g', traiteurLinks: [
+  { prodIds: ['tr_ciappo_duo', 'tr_truite'], ingKey: 'rm_tr_poulet_thon', perUnitG: 75 },
+  { prodIds: ['tr_ciappo_duo', 'tr_truite'], ingKey: 'rm_tr_sauces_cream', perUnitG: 25 },
+  { prodIds: ['tr_ciappo_duo'], ingKey: 'rm_olives', perUnitG: 15 }
+] },
+{ id: 30, folder: 'Réseau', cat: 'Traiteur', title: 'Fendu Greenwich Végétarien (Pain Maïs-Épinard 160g)', yield: '6,50€ TTC', steps: 'Ouvrir le Pain Maïs-Épinard 160g : cream cheese 25g, 3 falafels 65g, tomates séchées 15g, concombre 20g, chou rouge 15g, mozzarella effilochée 30g, pousses épinard 10g.', ings: 'Pain Maïs-Épinard 160g | Cream cheese 25g | 3 Falafels 65g | Mozzarella 30g | Crudités 60g', traiteurLinks: [
+  { prodIds: ['tr_greenwich'], ingKey: 'rm_tr_sauces_cream', perUnitG: 25 },
+  { prodIds: ['tr_greenwich'], ingKey: 'rm_tr_fromages', perUnitG: 30 },
+  { prodIds: ['tr_greenwich'], ingKey: 'rm_tr_crudites', perUnitG: 125 }
+] },
+{ id: 31, folder: 'Réseau', cat: 'Traiteur', title: 'Les Toastés : Poulet Bacon, Lyonnais, Cousin & Oriental', yield: '5,80€ à 6,50€ TTC', steps: 'Sur Miche Tradition 150g (Poulet Bacon 70g, Lyonnais sauce tartare 25g, Cousin oignons frits) ou Ciappo rond 120g (Oriental sauce tartare + samouraï 25g). Snackage minute.', ings: 'Miche Trad 150g ou Ciappo 120g | Poulet/Viande 70g | Fromage 35g | Sauces maison 25g', traiteurLinks: [
+  { prodIds: ['tr_toastes'], ingKey: 'rm_tr_poulet_thon', perUnitG: 70 },
+  { prodIds: ['tr_toastes'], ingKey: 'rm_tr_fromages', perUnitG: 35 },
+  { prodIds: ['tr_toastes'], ingKey: 'rm_tr_sauces_cream', perUnitG: 25 }
+] },
+{ id: 32, folder: 'Réseau', cat: 'Traiteur', title: 'Les Burgers : Jenny\'s Burg, Fish à Papa, Double From & Burg\'œuf', yield: '3,50€ à 7,50€ TTC', steps: 'Fish à Papa (Ciappo sésame 120g, poisson pané 80g, 2 cheddar 36g, épinard 15g). Jenny\'s Burg (steak 45g, cheddar 20g, bacon 15g). Double From (steak 100g, œuf 50g, cheddar 36g, bacon 15g).', ings: 'Bun Ciappo Sésame | Steak / Poisson pané 80g | Cheddar 35g | Sauces 20g', traiteurLinks: [
+  { prodIds: ['tr_burgers', 'tr_burgoeur'], ingKey: 'rm_tr_poulet_thon', perUnitG: 75 },
+  { prodIds: ['tr_burgers', 'tr_burgoeur'], ingKey: 'rm_tr_fromages', perUnitG: 35 },
+  { prodIds: ['tr_burgers', 'tr_burgoeur'], ingKey: 'rm_tr_sauces_cream', perUnitG: 20 }
+] },
+{ id: 33, folder: 'Réseau', cat: 'Traiteur', title: 'Les 4 Paninis & Le Croq Pain Moulé', yield: '4,80€ à 5,50€ TTC', steps: 'Paninis sur pain 150g : Jambon-Fromage, Tex Mex (80g poulet, poivrons 20g, mozza 45g), Fromage (65g), Farwest (steak 75g, cheddar 35g). Croq sur tranches de pain moulé (jambon 45g, emmental 40g, béchamel/cream 25g).', ings: 'Pain Panini 150g ou Pain de Mie | Mozzarella / Fromages 45g | Poulet / Jambon / Steak 65g', traiteurLinks: [
+  { prodIds: ['tr_paninis', 'tr_croq'], ingKey: 'rm_tr_fromages', perUnitG: 45 },
+  { prodIds: ['tr_paninis', 'tr_croq'], ingKey: 'rm_tr_poulet_thon', perUnitG: 65 },
+  { prodIds: ['tr_croq'], ingKey: 'rm_tr_sauces_cream', perUnitG: 25 }
+] },
+{ id: 34, folder: 'Réseau', cat: 'Traiteur', title: 'Snacking Chaud : Tartapains, 3 Quiches & Saucisson Brioché', yield: '2,90€ à 3,90€ TTC', steps: 'Tartapains (2 sortes min : Flammekueche / Chèvre Miel sur base 70g, crème 25g, fromage 30g). Quiches obligatoires (Lorraine, Saumon-épinards, Chèvre). Saucisson brioché (60g pâte brioche + 45g saucisson pistaché).', ings: 'Support Tartapain 70g / Foncage Quiche / Brioche 60g + Saucisson 45g + Crème/Fromage 55g', traiteurLinks: [
+  { prodIds: ['tr_tartapain', 'tr_saucbrioche'], ingKey: 'rm_tr_charcuterie', perUnitG: 40 },
+  { prodIds: ['tr_tartapain'], ingKey: 'rm_tr_fromages', perUnitG: 30 },
+  { prodIds: ['tr_tartapain'], ingKey: 'rm_tr_sauces_cream', perUnitG: 25 }
+] },
+{ id: 35, folder: 'Réseau', cat: 'Traiteur', title: 'Grandes Salades 7,90€ & Pots Obligatoires 30cl', yield: '7,90€ / 4,50€ TTC', steps: 'Grandes Salades (+ petit pain 70g) : Pâtes poulet-mozza, Endives cantal-jambon, César poulet pané-grana padano, Falafel chèvre. Base crudités/salade 160g, protéine 75g, fromage 30g, sauce 30g.', ings: 'Bases salades fraîches 160g | Poulet/Jambon 75g | Fromages 30g | Sauce vinaigrette 30g', traiteurLinks: [
+  { prodIds: ['tr_salades'], ingKey: 'rm_tr_crudites', perUnitG: 160 },
+  { prodIds: ['tr_salades'], ingKey: 'rm_tr_poulet_thon', perUnitG: 75 },
+  { prodIds: ['tr_salades'], ingKey: 'rm_tr_fromages', perUnitG: 30 },
+  { prodIds: ['tr_salades'], ingKey: 'rm_tr_sauces_cream', perUnitG: 30 }
+] },
+{ id: 36, folder: 'Réseau', cat: 'Traiteur', title: 'Plats du Jour Automne-Hiver : Canuts, Nouilles Royale, Gratin Ravioles', yield: '8,50€ TTC', steps: 'Salade des Canuts (lentilles 150g, œuf poché 50g, saucisson chaud 60g), Nouilles à la Royale (barquette 280g + topping poulet 80g), Gratin de Ravioles à la crème 80g et Grana Padano 30g.', ings: 'Ravioles/Nouilles/Lentilles 200g | Protéines 70g | Crème 80g | Grana Padano 30g', traiteurLinks: [
+  { prodIds: ['tr_plats'], ingKey: 'rm_tr_crudites', perUnitG: 200 },
+  { prodIds: ['tr_plats'], ingKey: 'rm_tr_poulet_thon', perUnitG: 70 },
+  { prodIds: ['tr_plats'], ingKey: 'rm_tr_sauces_cream', perUnitG: 80 },
+  { prodIds: ['tr_plats'], ingKey: 'rm_tr_fromages', perUnitG: 30 }
+] }
 ];
 /* __EMBEDDED_STATE_HOOK__ */
 const EMBEDDED_SNAPSHOT = null;
@@ -1047,11 +1101,23 @@ if (!Array.isArray(parsed.fts)) parsed.fts = def.fts;
 else {
 parsed.fts.forEach(function(ft) {
 const defFt = DEFAULT_FTS.find(function(x) { return x.id === ft.id; });
-if (defFt && !ft.doughId && defFt.doughId) ft.doughId = defFt.doughId;
-if (defFt && !ft.temp && defFt.temp) ft.temp = defFt.temp;
-if (defFt && !ft.knead && defFt.knead) ft.knead = defFt.knead;
-if (defFt && (!Array.isArray(ft.recipeLines) || !ft.recipeLines.length) && defFt.recipeLines) {
+if (defFt) {
+if (!ft.doughId && defFt.doughId) ft.doughId = defFt.doughId;
+if (!ft.temp && defFt.temp) ft.temp = defFt.temp;
+if (!ft.knead && defFt.knead) ft.knead = defFt.knead;
+if ((!Array.isArray(ft.recipeLines) || !ft.recipeLines.length) && defFt.recipeLines) {
 ft.recipeLines = JSON.parse(JSON.stringify(defFt.recipeLines));
+}
+if ((!Array.isArray(ft.traiteurLinks) || !ft.traiteurLinks.length) && defFt.traiteurLinks) {
+ft.traiteurLinks = JSON.parse(JSON.stringify(defFt.traiteurLinks));
+}
+if (ft.cat === 'Pains & Levain' || ft.cat === 'Viennoiserie & Pâtisserie' || ft.cat === 'Traiteur AH26' || ft.cat === 'Fêtes 2026') {
+ft.cat = defFt.cat;
+}
+} else {
+if (ft.cat === 'Pains & Levain') ft.cat = 'Boulangerie';
+else if (ft.cat === 'Traiteur AH26') ft.cat = 'Traiteur';
+else if (ft.cat === 'Viennoiserie & Pâtisserie') ft.cat = 'Pâtisserie';
 }
 });
 }
@@ -1264,6 +1330,7 @@ familyFilter: 'ALL',
 dayViewFilter: 'ALL', // 'ALL' = 7 jours Lundi->Dimanche, ou index 0..6
 showJulvisPanel: false,
 ftFolder: 'ALL',
+ftCat: 'ALL',
 ftScale: 1,
 hideUnorderable: false,
 flourStartDate: getMondayISO(todayISO()),
@@ -4976,54 +5043,117 @@ document.getElementById('print-sheet').innerHTML = h;
 openModal('Bon de Commande ' + sup.name, h, true);
 if (launchNow) setTimeout(function() { try { window.print(); } catch (e) { showToast('Ouvrez le fichier .html dans votre navigateur pour lancer l\'impression.', 'warn'); } }, 180);
 }
+function getFtCategoryMeta(cat) {
+const c = String(cat || 'Boulangerie');
+if (c === 'Boulangerie') return { key: 'Boulangerie', label: '🥖 Boulangerie', badgeCls: 'bg-amber-100 text-amber-950 border-amber-300', cardBorder: 'border-amber-300', headerBg: 'bg-amber-50 border-amber-300 text-amber-950', activeBtn: 'bg-amber-700 text-white shadow-sm', idleBtn: 'bg-amber-50 text-amber-950 border border-amber-300 hover:bg-amber-100' };
+if (c === 'Brioche') return { key: 'Brioche', label: '🍞 Brioche', badgeCls: 'bg-orange-100 text-orange-950 border-orange-300', cardBorder: 'border-orange-300', headerBg: 'bg-orange-50 border-orange-300 text-orange-950', activeBtn: 'bg-orange-600 text-white shadow-sm', idleBtn: 'bg-orange-50 text-orange-950 border border-orange-300 hover:bg-orange-100' };
+if (c === 'Viennoiserie') return { key: 'Viennoiserie', label: '🥐 Viennoiserie', badgeCls: 'bg-yellow-100 text-yellow-950 border-yellow-300', cardBorder: 'border-yellow-300', headerBg: 'bg-yellow-50 border-yellow-300 text-yellow-950', activeBtn: 'bg-yellow-600 text-white shadow-sm', idleBtn: 'bg-yellow-50 text-yellow-950 border border-yellow-300 hover:bg-yellow-100' };
+if (c === 'Pâtisserie') return { key: 'Pâtisserie', label: '🍰 Pâtisserie', badgeCls: 'bg-pink-100 text-pink-950 border-pink-300', cardBorder: 'border-pink-300', headerBg: 'bg-pink-50 border-pink-300 text-pink-950', activeBtn: 'bg-pink-700 text-white shadow-sm', idleBtn: 'bg-pink-50 text-pink-950 border border-pink-300 hover:bg-pink-100' };
+if (c === 'Traiteur') return { key: 'Traiteur', label: '🥪 Traiteur', badgeCls: 'bg-emerald-100 text-emerald-950 border-emerald-300', cardBorder: 'border-emerald-300', headerBg: 'bg-emerald-50 border-emerald-300 text-emerald-950', activeBtn: 'bg-emerald-700 text-white shadow-sm', idleBtn: 'bg-emerald-50 text-emerald-950 border border-emerald-300 hover:bg-emerald-100' };
+return { key: c, label: '📋 ' + c, badgeCls: 'bg-stone-100 text-stone-800 border-stone-300', cardBorder: 'border-stone-200', headerBg: 'bg-stone-100 border-stone-300 text-stone-900', activeBtn: 'bg-stone-800 text-white shadow-sm', idleBtn: 'bg-stone-100 text-stone-800 hover:bg-stone-200' };
+}
+
+function renderSingleFtCard(ft, isAdmin) {
+const meta = getFtCategoryMeta(ft.cat);
+const linkedDough = ft.doughId ? (ft.doughId === 'levain_biobise' ? { name: 'Pétrie Levain BioBise (J-1)' } : state.doughBases.find(function(d) { return d.id === ft.doughId; })) : null;
+const liveIngsSource = (Array.isArray(ft.recipeLines) && ft.recipeLines.length) ? formatRecipeLinesToIngsString(ft.recipeLines) : ft.ings;
+const scaledIngs = String(liveIngsSource || '').replace(/(\d+(?:[.,]\d+)?)\s*g\b/g, function(_, num) {
+return (Math.round(parseFloat(num.replace(',', '.')) * session.ftScale * 10) / 10) + 'g';
+});
+let h = '<div class="bg-white rounded-2xl border-2 ' + (linkedDough ? 'border-emerald-400' : meta.cardBorder) + ' shadow-sm p-4 flex flex-col justify-between space-y-2.5">';
+h += '<div><div class="flex flex-wrap items-center justify-between gap-1.5">';
+h += '<div class="flex flex-wrap items-center gap-1.5">';
+h += '<span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full border ' + meta.badgeCls + '">' + meta.label + '</span>';
+h += '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ' + (ft.folder === 'Fêtes 2026' ? 'bg-rose-100 text-rose-800' : 'bg-stone-100 text-stone-700') + '">FT #' + ft.id + ' • ' + esc(ft.folder) + '</span>';
+h += '</div>';
+if (linkedDough) {
+h += '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300" title="Connectée en direct à l\'onglet 2. Pétries & Levain">🔗 Pétrie liée</span>';
+} else if (Array.isArray(ft.traiteurLinks) && ft.traiteurLinks.length) {
+h += '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 border border-sky-300" title="Grammages utilisés pour le calcul des commandes matières premières">📦 Reliée MP</span>';
+}
+h += '</div>';
+h += '<h3 class="font-bold text-sm text-stone-900 mt-1.5">' + esc(ft.title) + '</h3>';
+h += '<div class="text-[11px] text-emerald-700 font-semibold mt-0.5">Rendement : ' + esc(ft.yield) + ' (x' + session.ftScale + ')</div>';
+if (ft.knead || ft.temp) {
+h += '<div class="mt-1.5 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-950">⏱️ Pétrissage : ' + esc(ft.knead || 'Standard') + (ft.temp ? ' • T° ' + esc(ft.temp) : '') + '</div>';
+}
+h += '<div class="mt-2 p-2 rounded-lg bg-stone-50 border border-stone-200 text-[11px] font-medium text-stone-800">' + esc(scaledIngs) + '</div>';
+h += '<p class="mt-2 text-xs text-slate-600 leading-relaxed">' + esc(ft.steps) + '</p></div>';
+h += '<div class="pt-2 border-t border-stone-100 flex items-center justify-between">';
+h += '<button type="button" data-print-ft="' + ft.id + '" class="text-xs font-bold text-amber-700 hover:underline">🖨️ Imprimer Fiche A4</button>';
+if (isAdmin) h += '<button type="button" data-edit-ft="' + ft.id + '" class="rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 px-2.5 py-1 text-xs font-bold">✏️ Modifier Recette</button>';
+h += '</div></div>';
+return h;
+}
+
 function renderTabFT() {
 const isAdmin = session.role === 'direction';
-let html = '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">';
-html += '<div><h2 class="font-bold text-base text-stone-900">Bibliothèque Officielle — 39 Fiches Techniques (Synchro Directe Pétries & Levain)</h2>';
-html += '<p class="text-xs text-slate-500">Toute modification des temps de pétrissage, T° de base, ingrédients ou grammages sur une FT liée met à jour instantanément les calculs de pétries, le levain J+1 et les commandes de farines.</p></div>';
+const FT_CAT_ORDER = ['Boulangerie', 'Brioche', 'Viennoiserie', 'Pâtisserie', 'Traiteur'];
+if (!session.ftCat) session.ftCat = 'ALL';
+
+const folderFiltered = state.fts.filter(function(ft) {
+return session.ftFolder === 'ALL' || ft.folder === session.ftFolder;
+});
+
+let html = '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 space-y-3">';
+html += '<div class="flex flex-wrap items-center justify-between gap-3">';
+html += '<div><h2 class="font-extrabold text-base text-stone-900">📚 Fiches Techniques par Métier (Boulangerie, Brioche, Viennoiserie, Pâtisserie & Traiteur)</h2>';
+html += '<p class="text-xs text-slate-500">Les fiches Boulangerie/Brioche pilotent les pétries & levains ; les fiches Traiteur alimentent automatiquement les commandes de matières premières.</p></div>';
 html += '<div class="flex flex-wrap items-center gap-2">';
 ['ALL', 'Réseau', 'Fêtes 2026'].forEach(function(fld) {
 const act = session.ftFolder === fld;
-html += '<button type="button" data-ft-fld="' + esc(fld) + '" class="rounded-xl px-3 py-1.5 text-xs font-bold ' + (act ? 'bg-amber-700 text-white' : 'bg-stone-100 text-stone-700 hover:bg-stone-200') + '">' + (fld === 'ALL' ? 'Toutes (' + state.fts.length + ')' : 'Dossier ' + fld) + '</button>';
+html += '<button type="button" data-ft-fld="' + esc(fld) + '" class="rounded-xl px-3 py-1.5 text-xs font-bold ' + (act ? 'bg-stone-900 text-white' : 'bg-stone-100 text-stone-700 hover:bg-stone-200') + '">' + (fld === 'ALL' ? 'Tous dossiers (' + state.fts.length + ')' : 'Dossier ' + fld) + '</button>';
 });
 html += '<select id="ft-scale-sel" class="rounded-xl border border-stone-300 px-2.5 py-1.5 text-xs font-bold bg-amber-50 text-amber-900">';
 [0.5, 1, 2, 3].forEach(function(sc) {
 html += '<option value="' + sc + '"' + (session.ftScale === sc ? ' selected' : '') + '>Échelle x' + sc + '</option>';
 });
 html += '</select></div></div>';
-html += '<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">';
-state.fts.forEach(function(ft) {
-if (session.ftFolder !== 'ALL' && ft.folder !== session.ftFolder) return;
-const linkedDough = ft.doughId ? (ft.doughId === 'levain_biobise' ? { name: 'Pétrie Levain BioBise (J-1)' } : state.doughBases.find(function(d) { return d.id === ft.doughId; })) : null;
-const liveIngsSource = (Array.isArray(ft.recipeLines) && ft.recipeLines.length) ? formatRecipeLinesToIngsString(ft.recipeLines) : ft.ings;
-const scaledIngs = String(liveIngsSource || '').replace(/(\d+(?:[.,]\d+)?)\s*g\b/g, function(_, num) {
-return (Math.round(parseFloat(num.replace(',', '.')) * session.ftScale * 10) / 10) + 'g';
+
+html += '<div class="flex flex-wrap items-center gap-2 pt-2 border-t border-stone-100">';
+const allAct = session.ftCat === 'ALL';
+html += '<button type="button" data-ft-cat="ALL" class="rounded-xl px-3.5 py-2 text-xs font-extrabold transition ' + (allAct ? 'bg-stone-900 text-white shadow-sm' : 'bg-stone-100 text-stone-800 hover:bg-stone-200') + '">📚 Toutes les familles (' + folderFiltered.length + ')</button>';
+FT_CAT_ORDER.forEach(function(cName) {
+const meta = getFtCategoryMeta(cName);
+const cnt = folderFiltered.filter(function(x) { return x.cat === cName; }).length;
+const act = session.ftCat === cName;
+html += '<button type="button" data-ft-cat="' + esc(cName) + '" class="rounded-xl px-3.5 py-2 text-xs font-extrabold transition ' + (act ? meta.activeBtn : meta.idleBtn) + '">' + meta.label + ' (' + cnt + ')</button>';
 });
-html += '<div class="bg-white rounded-2xl border ' + (linkedDough ? 'border-emerald-300' : 'border-stone-200') + ' shadow-sm p-4 flex flex-col justify-between space-y-2.5">';
-html += '<div><div class="flex flex-wrap items-center justify-between gap-1.5"><span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ' + (ft.folder === 'Fêtes 2026' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-900') + '">FT #' + ft.id + ' • ' + esc(ft.folder) + '</span>';
-if (linkedDough) {
-html += '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300" title="Connectée en direct à l\'onglet 2. Pétries & Levain">🔗 Pétrie liée en direct</span>';
-} else {
-html += '<span class="text-[11px] text-slate-400">' + esc(ft.cat) + '</span>';
+html += '</div></div>';
+
+const catsToRender = session.ftCat === 'ALL' ? FT_CAT_ORDER : [session.ftCat];
+let anyShown = false;
+catsToRender.forEach(function(cName) {
+const list = folderFiltered.filter(function(x) { return x.cat === cName; });
+if (!list.length) return;
+anyShown = true;
+const meta = getFtCategoryMeta(cName);
+html += '<div class="space-y-3">';
+html += '<div class="rounded-2xl border-2 px-4 py-2.5 flex items-center justify-between ' + meta.headerBg + '">';
+html += '<div class="font-extrabold text-sm">' + meta.label + ' — ' + list.length + ' Fiche(s) Technique(s)</div>';
+if (cName === 'Traiteur') {
+html += '<span class="text-[11px] font-bold bg-white/80 px-2.5 py-0.5 rounded-full border border-emerald-300 text-emerald-950">📦 Reliées aux calculs Matières Premières</span>';
+} else if (cName === 'Boulangerie' || cName === 'Brioche') {
+html += '<span class="text-[11px] font-bold bg-white/80 px-2.5 py-0.5 rounded-full border border-amber-300 text-amber-950">🥖 Synchronisées avec les Pétries</span>';
 }
 html += '</div>';
-html += '<h3 class="font-bold text-sm text-stone-900 mt-1.5">' + esc(ft.title) + '</h3>';
-html += '<div class="text-[11px] text-emerald-700 font-semibold mt-0.5">Rendement : ' + esc(ft.yield) + ' (x' + session.ftScale + ')</div>';
-if (ft.knead || ft.temp) {
-html += '<div class="mt-1.5 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-950">⏱️ Pétrissage : ' + esc(ft.knead || 'Standard') + (ft.temp ? ' • T° ' + esc(ft.temp) : '') + '</div>';
-}
-html += '<div class="mt-2 p-2 rounded-lg bg-stone-50 border border-stone-200 text-[11px] font-medium text-stone-800">' + esc(scaledIngs) + '</div>';
-html += '<p class="mt-2 text-xs text-slate-600 leading-relaxed">' + esc(ft.steps) + '</p></div>';
-html += '<div class="pt-2 border-t border-stone-100 flex items-center justify-between">';
-html += '<button type="button" data-print-ft="' + ft.id + '" class="text-xs font-bold text-amber-700 hover:underline">🖨️ Imprimer Fiche A4</button>';
-if (isAdmin) html += '<button type="button" data-edit-ft="' + ft.id + '" class="rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 px-2.5 py-1 text-xs font-bold">✏️ Modifier Recette / Pétrissage</button>';
+html += '<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">';
+list.forEach(function(ft) {
+html += renderSingleFtCard(ft, isAdmin);
+});
 html += '</div></div>';
 });
-html += '</div>';
+if (!anyShown) {
+html += '<div class="bg-white rounded-2xl border border-stone-200 p-6 text-center text-xs text-slate-400">Aucune fiche technique dans cette sélection.</div>';
+}
+
 const container = document.getElementById('tab-ft');
 container.innerHTML = html;
 container.querySelectorAll('[data-ft-fld]').forEach(function(b) {
 b.onclick = function() { session.ftFolder = b.getAttribute('data-ft-fld'); renderTabFT(); };
+});
+container.querySelectorAll('[data-ft-cat]').forEach(function(b) {
+b.onclick = function() { session.ftCat = b.getAttribute('data-ft-cat'); renderTabFT(); };
 });
 document.getElementById('ft-scale-sel').onchange = function(e) {
 session.ftScale = Number(e.target.value) || 1;
@@ -5060,6 +5190,7 @@ draftLines = JSON.parse(JSON.stringify(linkedDough.ings));
 draftLines = parseIngredientsStringToLines(ft.ings, []);
 }
 let draftTitle = ft.title;
+let draftCat = ft.cat || 'Boulangerie';
 let draftDoughId = ft.doughId || '';
 let draftTemp = ft.temp || (linkedDough && linkedDough.temp) || '60°C';
 let draftKnead = ft.knead || (linkedDough && linkedDough.knead) || '';
@@ -5092,21 +5223,26 @@ state.doughBases.map(function(d) {
 return '<option value="' + esc(d.id) + '"' + (draftDoughId === d.id ? ' selected' : '') + '>🥖 ' + esc(d.name) + '</option>';
 }).join('');
 
+const catChoices = ['Boulangerie', 'Brioche', 'Viennoiserie', 'Pâtisserie', 'Traiteur'].map(function(cn) {
+return '<option value="' + cn + '"' + (draftCat === cn ? ' selected' : '') + '>' + cn + '</option>';
+}).join('');
+
 let m = '<div class="space-y-3.5 text-xs">';
 m += '<div class="rounded-xl bg-emerald-50 border border-emerald-300 p-3 text-emerald-950 font-medium">';
-m += '⚡ <strong>Synchronisation Directe avec les Pétries :</strong> Lorsque cette fiche technique est reliée à une pétrie, la modification des <strong>temps de pétrissage</strong>, de la <strong>T° de base</strong> ou des <strong>ingrédients / grammages</strong> met à jour immédiatement les feuilles de pétries, le levain J+1 et les besoins en farine de tout le réseau.';
+m += '⚡ <strong>Synchronisation Directe :</strong> Les fiches Boulangerie/Brioche mettent à jour les pétries et levains J+1 ; les fiches Traiteur mettent à jour les besoins en Matières Premières.';
 m += '</div>';
-m += '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">';
+m += '<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">';
 m += '<div><label class="block font-bold mb-1">Titre de la Fiche Technique</label><input id="ed-ft-title" type="text" value="' + esc(draftTitle) + '" class="w-full rounded-lg border border-stone-300 p-2 font-bold"></div>';
+m += '<div><label class="block font-bold mb-1">Famille / Catégorie FT</label><select id="ed-ft-cat" class="w-full rounded-lg border border-stone-300 p-2 font-bold bg-stone-50">' + catChoices + '</select></div>';
 m += '<div><label class="block font-bold mb-1">Pétrie pilotée en direct</label><select id="ed-ft-dough-link" class="w-full rounded-lg border border-stone-300 p-2 font-bold bg-amber-50/50">' + doughChoices + '</select></div>';
 m += '</div>';
 m += '<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">';
-m += '<div class="sm:col-span-2"><label class="block font-bold mb-1">⏱️ Temps & Consigne de pétrissage (affiché sur la feuille de pétrie)</label><input id="ed-ft-knead" type="text" value="' + esc(draftKnead) + '" placeholder="Ex: 4 min 1ère + 6 min 2ème + bassinage" class="w-full rounded-lg border border-amber-300 bg-amber-50/30 p-2 font-bold text-amber-950"></div>';
-m += '<div><label class="block font-bold mb-1">🌡️ T° de base / eau</label><input id="ed-ft-temp" type="text" value="' + esc(draftTemp) + '" placeholder="Ex: 60°C" class="w-full rounded-lg border border-stone-300 p-2 font-bold"></div>';
+m += '<div class="sm:col-span-2"><label class="block font-bold mb-1">⏱️ Temps & Consigne de pétrissage / préparation</label><input id="ed-ft-knead" type="text" value="' + esc(draftKnead) + '" placeholder="Ex: 4 min 1ère + 6 min 2ème + bassinage" class="w-full rounded-lg border border-amber-300 bg-amber-50/30 p-2 font-bold text-amber-950"></div>';
+m += '<div><label class="block font-bold mb-1">🌡️ T° de base / cuisson</label><input id="ed-ft-temp" type="text" value="' + esc(draftTemp) + '" placeholder="Ex: 60°C" class="w-full rounded-lg border border-stone-300 p-2 font-bold"></div>';
 m += '</div>';
 
 m += '<div class="space-y-2">';
-m += '<div class="flex items-center justify-between"><span class="font-extrabold text-stone-900">⚖️ Ingrédients & Grammages de la recette (Base 1000g farine) :</span>';
+m += '<div class="flex items-center justify-between"><span class="font-extrabold text-stone-900">⚖️ Ingrédients & Grammages de la recette :</span>';
 m += '<button type="button" id="ed-ft-add-line" class="rounded-lg bg-stone-800 hover:bg-stone-700 text-white font-bold px-2.5 py-1">+ Ajouter un ingrédient</button></div>';
 m += '<div class="border border-stone-200 rounded-xl overflow-hidden"><table class="w-full text-xs"><thead class="bg-stone-100 text-slate-700"><tr>';
 m += '<th class="p-2 text-left">Ingrédient</th><th class="p-2 text-center">Grammage (g)</th><th class="p-2 text-left">Farine liée</th><th class="p-2 text-center">Levain J-1</th><th class="p-2 w-8"></th>';
@@ -5116,14 +5252,15 @@ m += '</div>';
 if (!draftLines.length) {
 m += '<div><label class="block font-bold mb-1">Liste texte des ingrédients (si sans grammage calculé)</label><input id="ed-ft-ings-free" type="text" value="' + esc(draftFreeIngs) + '" class="w-full rounded-lg border border-stone-300 p-2"></div>';
 }
-m += '<div><label class="block font-bold mb-1">Étapes de fabrication & Paramètres four</label><textarea id="ed-ft-steps" rows="3" class="w-full rounded-lg border border-stone-300 p-2">' + esc(draftSteps) + '</textarea></div>';
+m += '<div><label class="block font-bold mb-1">Étapes de fabrication & Paramètres</label><textarea id="ed-ft-steps" rows="3" class="w-full rounded-lg border border-stone-300 p-2">' + esc(draftSteps) + '</textarea></div>';
 m += '<div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-stone-200">';
-m += '<button type="button" id="save-ft-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-5 py-2.5 shadow-sm">💾 Enregistrer & Mettre à jour les Pétries en direct</button>';
+m += '<button type="button" id="save-ft-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-5 py-2.5 shadow-sm">💾 Enregistrer la Fiche Technique</button>';
 m += '</div></div>';
-openModal('Modifier FT #' + ft.id + ' (Mise à jour en direct des Pétries)', m, false);
+openModal('Modifier FT #' + ft.id + ' (' + draftCat + ')', m, false);
 
 function readFtDraft() {
 draftTitle = document.getElementById('ed-ft-title').value.trim() || ft.title;
+draftCat = document.getElementById('ed-ft-cat').value || ft.cat;
 draftDoughId = document.getElementById('ed-ft-dough-link').value;
 draftKnead = document.getElementById('ed-ft-knead').value.trim();
 draftTemp = document.getElementById('ed-ft-temp').value.trim();
@@ -5175,6 +5312,7 @@ document.getElementById('save-ft-btn').onclick = function() {
 readFtDraft();
 const cleanLines = draftLines.filter(function(l) { return l.name && Number(l.ratio) > 0; });
 ft.title = draftTitle;
+ft.cat = draftCat;
 ft.doughId = draftDoughId || undefined;
 ft.knead = draftKnead;
 ft.temp = draftTemp;
@@ -5194,11 +5332,7 @@ document.getElementById('print-sheet').innerHTML = buildMultiDaySheetsHTML(sessi
 }
 closeModal();
 renderTabFT();
-if (synced) {
-showToast('⚡ FT #' + ft.id + ' enregistrée : pétries, temps de pétrissage et calculs mis à jour en direct !');
-} else {
-showToast('✅ Fiche technique #' + ft.id + ' mise à jour');
-}
+showToast(synced ? ('⚡ FT #' + ft.id + ' enregistrée : pétries et calculs mis à jour en direct !') : ('✅ Fiche technique #' + ft.id + ' mise à jour'));
 };
 }
 mountFtModal();
@@ -5210,32 +5344,43 @@ const DEFAULT_RAW_MATERIALS = [
 { id: 'rm_levure', refCode: 'MP-LEV-10', name: 'Levure fraîche boulangerie (carton 10 kg)', unit: 'kg', packSize: 10, supplierId: 'rm_sup_1', supplierName: 'Fournisseur MP 1 — Fournil & Crèmerie', autoMode: 'YEAST', orderable: true },
 { id: 'rm_sel', refCode: 'MP-SEL-25', name: 'Sel fin de mer / Guérande (sac 25 kg)', unit: 'kg', packSize: 25, supplierId: 'rm_sup_1', supplierName: 'Fournisseur MP 1 — Fournil & Crèmerie', autoMode: 'SALT', orderable: true },
 { id: 'rm_beurre_tour', refCode: 'MP-BTR-10', name: 'Beurre de tourage AOP 84% MG (plaque 10 kg)', unit: 'kg', packSize: 10, supplierId: 'rm_sup_1', supplierName: 'Fournisseur MP 1 — Fournil & Crèmerie', autoMode: 'BUTTER_VIENN', orderable: true },
-{ id: 'rm_beurre_fin', refCode: 'MP-BFN-10', name: 'Beurre fin doux (brioche & pâtisserie, 10 kg)', unit: 'kg', packSize: 10, supplierId: 'rm_sup_1', supplierName: 'Fournisseur MP 1 — Fournil & Crèmerie', autoMode: 'BUTTER_DOUGH', orderable: true },
+{ id: 'rm_beurre_fin', refCode: 'MP-BFN-10', name: 'Beurre fin doux (brioche, pâtisserie & sandwichs, 10 kg)', unit: 'kg', packSize: 10, supplierId: 'rm_sup_1', supplierName: 'Fournisseur MP 1 — Fournil & Crèmerie', autoMode: 'BUTTER_DOUGH', orderable: true },
 { id: 'rm_oeufs', refCode: 'MP-OEU-360', name: 'Œufs frais plein air (carton 360 œufs ≈ 21,6 kg)', unit: 'kg', packSize: 21.6, supplierId: 'rm_sup_1', supplierName: 'Fournisseur MP 1 — Fournil & Crèmerie', autoMode: 'EGGS', orderable: true },
 { id: 'rm_lait', refCode: 'MP-LAI-12', name: 'Lait entier UHT (pack 12 L)', unit: 'L', packSize: 12, supplierId: 'rm_sup_1', supplierName: 'Fournisseur MP 1 — Fournil & Crèmerie', autoMode: 'MILK', orderable: true },
-{ id: 'rm_huile_olive', refCode: 'MP-HOL-5', name: 'Huile d\'olive vierge extra (bidon 5 L)', unit: 'L', packSize: 5, supplierId: 'rm_sup_2', supplierName: 'Fournisseur MP 2 — Épicerie, Fruits Secs & Emballages', autoMode: 'OLIVE_OIL', orderable: true },
-{ id: 'rm_choco_bat', refCode: 'MP-CHB-5', name: 'Bâtons chocolat noir 44% (boîte 5 kg)', unit: 'kg', packSize: 5, supplierId: 'rm_sup_2', supplierName: 'Fournisseur MP 2 — Épicerie, Fruits Secs & Emballages', autoMode: 'CHOCO_BATON', orderable: true },
-{ id: 'rm_noix', refCode: 'MP-NOI-5', name: 'Cerneaux de noix (carton 5 kg)', unit: 'kg', packSize: 5, supplierId: 'rm_sup_2', supplierName: 'Fournisseur MP 2 — Épicerie, Fruits Secs & Emballages', autoMode: 'INCORPO_NOIX', orderable: true },
-{ id: 'rm_figues', refCode: 'MP-FIG-5', name: 'Figues séchées (carton 5 kg)', unit: 'kg', packSize: 5, supplierId: 'rm_sup_2', supplierName: 'Fournisseur MP 2 — Épicerie, Fruits Secs & Emballages', autoMode: 'INCORPO_FIGUE', orderable: true },
-{ id: 'rm_olives', refCode: 'MP-OLI-5', name: 'Olives vertes/noires dénoyautées (seau 5 kg)', unit: 'kg', packSize: 5, supplierId: 'rm_sup_2', supplierName: 'Fournisseur MP 2 — Épicerie, Fruits Secs & Emballages', autoMode: 'INCORPO_OLIVE', orderable: true },
-{ id: 'rm_sucre', refCode: 'MP-SUC-25', name: 'Sucre semoule cristal (sac 25 kg)', unit: 'kg', packSize: 25, supplierId: 'rm_sup_2', supplierName: 'Fournisseur MP 2 — Épicerie, Fruits Secs & Emballages', autoMode: 'SUGAR', orderable: true },
-{ id: 'rm_sacs_pain', refCode: 'EMB-SAC-1000', name: 'Sacs à pain & baguettes Chez Jules (colis 1000)', unit: 'colis', packSize: 1, supplierId: 'rm_sup_2', supplierName: 'Fournisseur MP 2 — Épicerie, Fruits Secs & Emballages', autoMode: 'MANUAL', orderable: true }
+{ id: 'rm_tr_fromages', refCode: 'TR-FRM-5', name: 'Fromages Traiteur (Emmental, Mozzarella, Chèvre, Cheddar, Grana — 5 kg)', unit: 'kg', packSize: 5, supplierId: 'rm_sup_1', supplierName: 'Fournisseur MP 1 — Fournil & Crèmerie', autoMode: 'TR_FROMAGES', orderable: true },
+{ id: 'rm_tr_sauces_cream', refCode: 'TR-SCE-5', name: 'Cream cheese, Crème fraîche & Sauces Traiteur (seau 5 kg)', unit: 'kg', packSize: 5, supplierId: 'rm_sup_1', supplierName: 'Fournisseur MP 1 — Fournil & Crèmerie', autoMode: 'TR_SAUCES', orderable: true },
+{ id: 'rm_tr_charcuterie', refCode: 'TR-CHR-5', name: 'Charcuteries Traiteur (Jambon blanc, Rosette, Jambon cru, Saucisson — 5 kg)', unit: 'kg', packSize: 5, supplierId: 'rm_sup_2', supplierName: 'Fournisseur MP 2 — Épicerie, Traiteur & Emballages', autoMode: 'TR_CHARCUTERIE', orderable: true },
+{ id: 'rm_tr_poulet_thon', refCode: 'TR-PRT-5', name: 'Garnitures Traiteur (Poulet rôti, Thon, Saumon/Truite, Steaks — 5 kg)', unit: 'kg', packSize: 5, supplierId: 'rm_sup_2', supplierName: 'Fournisseur MP 2 — Épicerie, Traiteur & Emballages', autoMode: 'TR_PROTEINES', orderable: true },
+{ id: 'rm_tr_crudites', refCode: 'TR-CRD-5', name: 'Crudités, Salades, Tomates séchées & Bases Plats Chauds (colis 5 kg)', unit: 'kg', packSize: 5, supplierId: 'rm_sup_2', supplierName: 'Fournisseur MP 2 — Épicerie, Traiteur & Emballages', autoMode: 'TR_CRUDITES', orderable: true },
+{ id: 'rm_huile_olive', refCode: 'MP-HOL-5', name: 'Huile d\'olive vierge extra (bidon 5 L)', unit: 'L', packSize: 5, supplierId: 'rm_sup_2', supplierName: 'Fournisseur MP 2 — Épicerie, Traiteur & Emballages', autoMode: 'OLIVE_OIL', orderable: true },
+{ id: 'rm_choco_bat', refCode: 'MP-CHB-5', name: 'Bâtons chocolat noir 44% (boîte 5 kg)', unit: 'kg', packSize: 5, supplierId: 'rm_sup_2', supplierName: 'Fournisseur MP 2 — Épicerie, Traiteur & Emballages', autoMode: 'CHOCO_BATON', orderable: true },
+{ id: 'rm_noix', refCode: 'MP-NOI-5', name: 'Cerneaux de noix (pains & sandwich Berger — carton 5 kg)', unit: 'kg', packSize: 5, supplierId: 'rm_sup_2', supplierName: 'Fournisseur MP 2 — Épicerie, Traiteur & Emballages', autoMode: 'INCORPO_NOIX', orderable: true },
+{ id: 'rm_figues', refCode: 'MP-FIG-5', name: 'Figues séchées (carton 5 kg)', unit: 'kg', packSize: 5, supplierId: 'rm_sup_2', supplierName: 'Fournisseur MP 2 — Épicerie, Traiteur & Emballages', autoMode: 'INCORPO_FIGUE', orderable: true },
+{ id: 'rm_olives', refCode: 'MP-OLI-5', name: 'Olives vertes/noires dénoyautées (pains & Pan Bagno — seau 5 kg)', unit: 'kg', packSize: 5, supplierId: 'rm_sup_2', supplierName: 'Fournisseur MP 2 — Épicerie, Traiteur & Emballages', autoMode: 'INCORPO_OLIVE', orderable: true },
+{ id: 'rm_sucre', refCode: 'MP-SUC-25', name: 'Sucre semoule cristal (sac 25 kg)', unit: 'kg', packSize: 25, supplierId: 'rm_sup_2', supplierName: 'Fournisseur MP 2 — Épicerie, Traiteur & Emballages', autoMode: 'SUGAR', orderable: true },
+{ id: 'rm_sacs_pain', refCode: 'EMB-SAC-1000', name: 'Sacs à pain & baguettes Chez Jules (colis 1000)', unit: 'colis', packSize: 1, supplierId: 'rm_sup_2', supplierName: 'Fournisseur MP 2 — Épicerie, Traiteur & Emballages', autoMode: 'MANUAL', orderable: true }
 ];
 
 const DEFAULT_RAW_MAT_SUPPLIERS = [
 { id: 'rm_sup_1', name: 'Fournisseur Matières Premières 1 (Fournil & Crèmerie)', email: 'commandes.mp1@chezjules-fournisseurs.fr' },
-{ id: 'rm_sup_2', name: 'Fournisseur Matières Premières 2 (Épicerie, Fruits Secs & Emballages)', email: 'commandes.mp2@chezjules-fournisseurs.fr' }
+{ id: 'rm_sup_2', name: 'Fournisseur Matières Premières 2 (Épicerie, Traiteur & Emballages)', email: 'commandes.mp2@chezjules-fournisseurs.fr' }
 ];
 
 function ensureRawMaterialsState() {
 if (!Array.isArray(state.rawMaterials) || !state.rawMaterials.length) {
 state.rawMaterials = JSON.parse(JSON.stringify(DEFAULT_RAW_MATERIALS));
+} else {
+DEFAULT_RAW_MATERIALS.forEach(function(defRm) {
+if (!state.rawMaterials.some(function(x) { return x.id === defRm.id; })) {
+state.rawMaterials.push(JSON.parse(JSON.stringify(defRm)));
+}
+});
 }
 if (!Array.isArray(state.rawMaterialSuppliers) || state.rawMaterialSuppliers.length < 2) {
 state.rawMaterialSuppliers = JSON.parse(JSON.stringify(DEFAULT_RAW_MAT_SUPPLIERS));
 }
 state.rawMaterials.forEach(function(rm, idx) {
-if (!rm.supplierId) rm.supplierId = (idx < 6) ? 'rm_sup_1' : 'rm_sup_2';
+if (!rm.supplierId) rm.supplierId = (idx < 8) ? 'rm_sup_1' : 'rm_sup_2';
 const supObj = state.rawMaterialSuppliers.find(function(s) { return s.id === rm.supplierId; });
 if (supObj && !rm.supplierName) rm.supplierName = supObj.name;
 });
@@ -5271,8 +5416,13 @@ return arr;
 
 const totals = {
 YEAST: 0, SALT: 0, BUTTER_DOUGH: 0, BUTTER_VIENN: 0, EGGS: 0, MILK: 0,
-OLIVE_OIL: 0, CHOCO_BATON: 0, INCORPO_NOIX: 0, INCORPO_FIGUE: 0, INCORPO_OLIVE: 0, SUGAR: 0
+OLIVE_OIL: 0, CHOCO_BATON: 0, INCORPO_NOIX: 0, INCORPO_FIGUE: 0, INCORPO_OLIVE: 0, SUGAR: 0,
+TR_FROMAGES: 0, TR_SAUCES: 0, TR_CHARCUTERIE: 0, TR_PROTEINES: 0, TR_CRUDITES: 0
 };
+
+const traiteurFts = (state.fts || []).filter(function(ft) {
+return ft && (ft.cat === 'Traiteur' || ft.cat === 'Traiteur AH26') && Array.isArray(ft.traiteurLinks) && ft.traiteurLinks.length;
+});
 
 dates.forEach(function(dIso) {
 const c = computeDateProduction(shopData, dIso);
@@ -5303,6 +5453,25 @@ const qRais = Number(mapDay['pain_raisin_suisse']) || 0;
 const qChaus = Number(mapDay['chausson_pommes']) || 0;
 totals.BUTTER_VIENN += ((qCrois + qPchoc + qRais + qChaus) * 24) / 1000;
 totals.CHOCO_BATON += (qPchoc * 10) / 1000;
+
+traiteurFts.forEach(function(ft) {
+(ft.traiteurLinks || []).forEach(function(lnk) {
+let sumUnits = 0;
+(lnk.prodIds || []).forEach(function(pid) {
+sumUnits += (Number(mapDay[pid]) || 0);
+});
+if (sumUnits <= 0) return;
+const kgNeed = (sumUnits * (Number(lnk.perUnitG) || 0)) / 1000;
+if (lnk.ingKey === 'rm_beurre_fin') totals.BUTTER_DOUGH += kgNeed;
+else if (lnk.ingKey === 'rm_noix') totals.INCORPO_NOIX += kgNeed;
+else if (lnk.ingKey === 'rm_olives') totals.INCORPO_OLIVE += kgNeed;
+else if (lnk.ingKey === 'rm_tr_fromages') totals.TR_FROMAGES += kgNeed;
+else if (lnk.ingKey === 'rm_tr_sauces_cream') totals.TR_SAUCES += kgNeed;
+else if (lnk.ingKey === 'rm_tr_charcuterie') totals.TR_CHARCUTERIE += kgNeed;
+else if (lnk.ingKey === 'rm_tr_poulet_thon') totals.TR_PROTEINES += kgNeed;
+else if (lnk.ingKey === 'rm_tr_crudites') totals.TR_CRUDITES += kgNeed;
+});
+});
 });
 return totals;
 }
@@ -5410,7 +5579,7 @@ const sup2 = state.rawMaterialSuppliers[1] || DEFAULT_RAW_MAT_SUPPLIERS[1];
 let html = '';
 html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">';
 html += '<div class="flex items-center gap-3">' + getChezJulesLogoSvgHtml(true) + '<div><h2 class="font-extrabold text-base text-stone-900">📦 Commandes Matières Premières (2 Fournisseurs, Livraison & PDF Logo)</h2>';
-html += '<p class="text-xs text-slate-500">Besoins estimés du <strong>' + esc(formatShortFR(rng.startDate)) + '</strong> au <strong>' + esc(formatShortFR(rng.endDate)) + '</strong> • Livraison souhaitée : <strong>' + esc(formatShortFR(desiredDate)) + '</strong>.</p></div></div>';
+html += '<p class="text-xs text-slate-500">Besoins estimés (Pétries, Viennoiseries & <strong>Fiches Techniques Traiteur</strong>) du <strong>' + esc(formatShortFR(rng.startDate)) + '</strong> au <strong>' + esc(formatShortFR(rng.endDate)) + '</strong> • Livraison souhaitée : <strong>' + esc(formatShortFR(desiredDate)) + '</strong>.</p></div></div>';
 html += '<div class="flex flex-wrap items-center gap-2">';
 html += '<div class="flex flex-wrap items-center gap-1.5 bg-emerald-50 border border-emerald-300 rounded-xl px-2.5 py-1.5 text-xs">';
 html += '<label class="font-bold text-emerald-950">📅 Livraison souhaitée :</label><input id="rm-delivery-date-inp" type="date" value="' + esc(desiredDate) + '" class="rounded-lg border border-emerald-400 bg-white px-2 py-1 text-xs font-extrabold text-emerald-950">';
@@ -7974,8 +8143,49 @@ return;
 }
 showToast('Julius IA : Essayez "+30 traditions lundi", "conseil météo", "commande farine" ou "imprimer"', 'warn');
 }
-let hoveredOrPinnedMainTab = null;
+let hoveredOrPinnedMainTab = 'production';
 let navHoverCloseTimer = null;
+
+function getMainTabColorScheme(mainId) {
+if (mainId === 'production') {
+return {
+mainActive: 'bg-amber-600 text-white shadow-md ring-2 ring-amber-300/70',
+mainPreview: 'bg-amber-900/90 text-amber-200 ring-1 ring-amber-400',
+barBorder: 'bg-stone-900 border-t-2 border-amber-500 shadow-xl',
+badgeCls: 'bg-amber-500/20 text-amber-300 border border-amber-400/50',
+subActive: 'bg-amber-500 text-stone-950 font-extrabold shadow-md ring-2 ring-amber-200',
+subIdle: 'bg-stone-800/95 text-amber-100 border border-amber-500/35 hover:bg-amber-600 hover:text-white'
+};
+}
+if (mainId === 'commerce_engagements') {
+return {
+mainActive: 'bg-emerald-600 text-white shadow-md ring-2 ring-emerald-300/70',
+mainPreview: 'bg-emerald-950 text-emerald-200 ring-1 ring-emerald-400',
+barBorder: 'bg-stone-900 border-t-2 border-emerald-500 shadow-xl',
+badgeCls: 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/50',
+subActive: 'bg-emerald-500 text-stone-950 font-extrabold shadow-md ring-2 ring-emerald-200',
+subIdle: 'bg-stone-800/95 text-emerald-100 border border-emerald-500/35 hover:bg-emerald-600 hover:text-white'
+};
+}
+if (mainId === 'vph_rh') {
+return {
+mainActive: 'bg-sky-600 text-white shadow-md ring-2 ring-sky-300/70',
+mainPreview: 'bg-sky-950 text-sky-200 ring-1 ring-sky-400',
+barBorder: 'bg-stone-900 border-t-2 border-sky-500 shadow-xl',
+badgeCls: 'bg-sky-500/20 text-sky-300 border border-sky-400/50',
+subActive: 'bg-sky-500 text-stone-950 font-extrabold shadow-md ring-2 ring-sky-200',
+subIdle: 'bg-stone-800/95 text-sky-100 border border-sky-500/35 hover:bg-sky-600 hover:text-white'
+};
+}
+return {
+mainActive: 'bg-rose-600 text-white shadow-md ring-2 ring-rose-300/70',
+mainPreview: 'bg-rose-950 text-rose-200 ring-1 ring-rose-400',
+barBorder: 'bg-stone-900 border-t-2 border-rose-500 shadow-xl',
+badgeCls: 'bg-rose-500/20 text-rose-300 border border-rose-400/50',
+subActive: 'bg-rose-500 text-white font-extrabold shadow-md ring-2 ring-rose-200',
+subIdle: 'bg-stone-800/95 text-rose-100 border border-rose-500/35 hover:bg-rose-600 hover:text-white'
+};
+}
 
 function openSubTabsDrawer(mainTabId, pinned) {
 if (navHoverCloseTimer) { clearTimeout(navHoverCloseTimer); navHoverCloseTimer = null; }
@@ -7989,48 +8199,51 @@ if (bar) bar.classList.remove('hidden');
 
 function closeSubTabsDrawer(force) {
 if (!force && session.pinnedMainTab) return;
-hoveredOrPinnedMainTab = null;
-session.pinnedMainTab = null;
-const bar = document.getElementById('sub-tabs-bar');
-if (bar) bar.classList.add('hidden');
-updateMainTabButtonsVisual();
+hoveredOrPinnedMainTab = session.pinnedMainTab || session.mainTab || 'production';
+renderSubTabsBar();
 }
 
 function updateMainTabButtonsVisual() {
-const previewMain = hoveredOrPinnedMainTab || session.mainTab;
+const previewMain = hoveredOrPinnedMainTab || session.pinnedMainTab || session.mainTab;
 document.querySelectorAll('.main-tab-btn').forEach(function(b) {
 const mId = b.getAttribute('data-maintab');
 const allowed = canAccessMainTab(mId);
+const scheme = getMainTabColorScheme(mId);
 const isCurrentSection = (mId === session.mainTab);
-const isDrawerOpen = (hoveredOrPinnedMainTab && mId === previewMain);
+const isDrawerOpen = (mId === previewMain);
 const hideCls = allowed ? '' : ' hidden';
-let stateCls = 'text-stone-300 hover:bg-stone-700';
-if (isCurrentSection) stateCls = 'bg-amber-600 text-white shadow-sm';
-else if (isDrawerOpen) stateCls = 'bg-stone-700 text-amber-300 ring-1 ring-amber-400/60';
-b.className = 'main-tab-btn rounded-lg px-3.5 py-1.5 whitespace-nowrap flex items-center gap-1.5 transition ' + stateCls + hideCls;
+let stateCls = 'text-stone-200 bg-stone-800/70 hover:bg-stone-700 border border-stone-700';
+if (isCurrentSection) stateCls = scheme.mainActive;
+else if (isDrawerOpen) stateCls = scheme.mainPreview;
+b.className = 'main-tab-btn rounded-xl px-4 py-2 whitespace-nowrap flex items-center gap-1.5 transition cursor-pointer ' + stateCls + hideCls;
 });
 }
 
 function renderSubTabsBar() {
+const bar = document.getElementById('sub-tabs-bar');
 const subInner = document.getElementById('sub-tabs-inner');
 if (!subInner) return;
-const targetMainId = hoveredOrPinnedMainTab || session.mainTab;
+const targetMainId = hoveredOrPinnedMainTab || session.pinnedMainTab || session.mainTab;
 const mt = NAV_STRUCTURE.find(function(m) { return m.id === targetMainId; }) || NAV_STRUCTURE[0];
-let h = '<span class="text-[11px] uppercase tracking-wider text-amber-400 font-extrabold mr-1.5">' + esc(mt.label) + ' :</span>';
+const scheme = getMainTabColorScheme(mt.id);
+if (bar) {
+bar.className = scheme.barBorder;
+}
+let h = '<span class="text-[11px] uppercase tracking-wider font-extrabold px-2.5 py-1 rounded-lg mr-1 ' + scheme.badgeCls + '">' + esc(mt.label) + '</span>';
 (mt.subTabs || []).forEach(function(st) {
 if (!canAccessTab(st.id)) return;
 const active = session.tab === st.id;
-h += '<button type="button" data-subtab="' + esc(st.id) + '" class="subtab-btn rounded-lg px-3 py-1.5 whitespace-nowrap transition ' + (active ? 'bg-amber-500 text-stone-950 font-extrabold shadow-sm' : 'bg-stone-800 text-stone-200 hover:bg-amber-600 hover:text-white') + '">' + esc(st.label) + '</button>';
+h += '<button type="button" data-subtab="' + esc(st.id) + '" class="subtab-btn rounded-xl px-3.5 py-2 whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 ' + (active ? scheme.subActive : scheme.subIdle) + '">' + (active ? '<span>●</span>' : '') + '<span>' + esc(st.label) + '</span></button>';
 });
 subInner.innerHTML = h;
 subInner.querySelectorAll('[data-subtab]').forEach(function(btn) {
 btn.onclick = function(e) {
 e.stopPropagation();
 const chosenSub = btn.getAttribute('data-subtab');
-session.pinnedMainTab = null;
-hoveredOrPinnedMainTab = null;
+const parentM = getMainTabForSubTab(chosenSub);
+session.pinnedMainTab = parentM;
+hoveredOrPinnedMainTab = parentM;
 switchTab(chosenSub);
-closeSubTabsDrawer(true);
 };
 });
 updateMainTabButtonsVisual();
@@ -8041,7 +8254,7 @@ const crumb = document.getElementById('active-subtab-crumb');
 if (!crumb) return;
 const mt = NAV_STRUCTURE.find(function(m) { return m.id === session.mainTab; }) || NAV_STRUCTURE[0];
 const st = (mt.subTabs || []).find(function(s) { return s.id === session.tab; });
-crumb.textContent = st ? st.label : '';
+crumb.textContent = (mt ? mt.label.replace(/^[^\s]+\s/, '') + ' › ' : '') + (st ? st.label : '');
 }
 
 function switchTab(tabId) {
@@ -8049,6 +8262,8 @@ if (tabId === 'vph') tabId = 'vph_calc';
 if (!canAccessTab(tabId)) tabId = getFirstAllowedSubTab(session.mainTab);
 session.tab = tabId;
 session.mainTab = getMainTabForSubTab(tabId);
+session.pinnedMainTab = session.mainTab;
+hoveredOrPinnedMainTab = session.mainTab;
 const fBar = document.getElementById('floating-days-bar');
 if (fBar && tabId !== 'forecast') fBar.classList.add('hidden');
 document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.add('hidden'); });
@@ -8123,36 +8338,17 @@ showToast('Cache local réinitialisé proprement');
 document.getElementById('logout-btn').onclick = logoutSession;
 const topNavShell = document.getElementById('top-nav-shell');
 document.querySelectorAll('.main-tab-btn').forEach(function(btn) {
-btn.addEventListener('mouseenter', function() {
-const mId = btn.getAttribute('data-maintab');
-openSubTabsDrawer(mId, false);
-});
 btn.onclick = function(e) {
 e.stopPropagation();
 const mId = btn.getAttribute('data-maintab');
-if (session.pinnedMainTab === mId && hoveredOrPinnedMainTab === mId) {
-closeSubTabsDrawer(true);
-} else {
 openSubTabsDrawer(mId, true);
-}
 };
 });
 if (topNavShell) {
 topNavShell.addEventListener('mouseenter', function() {
 if (navHoverCloseTimer) { clearTimeout(navHoverCloseTimer); navHoverCloseTimer = null; }
 });
-topNavShell.addEventListener('mouseleave', function() {
-if (session.pinnedMainTab) return;
-navHoverCloseTimer = setTimeout(function() {
-closeSubTabsDrawer(false);
-}, 240);
-});
 }
-document.addEventListener('click', function(ev) {
-if (topNavShell && !topNavShell.contains(ev.target)) {
-closeSubTabsDrawer(true);
-}
-});
 document.getElementById('admin-shop-select').onchange = function(e) {
 session.activeShopId = e.target.value;
 fetchWeatherForShop(session.activeShopId);
