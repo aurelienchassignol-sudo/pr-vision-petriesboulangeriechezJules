@@ -6839,6 +6839,43 @@ html += '</div>';
 html += '</div>';
 html += '</div>';
 
+ensureEngagementsState();
+const admAllEngs = state.engagements || [];
+html += '<div class="bg-white rounded-2xl border-2 border-amber-300 shadow-sm p-4 space-y-3">';
+html += '<div class="flex flex-wrap items-center justify-between gap-3">';
+html += '<div><h3 class="font-extrabold text-base text-stone-900">🤝 Gestion & Création des Engagements Produits (Admin)</h3>';
+html += '<p class="text-xs text-slate-500">Créez, modifiez ou supprimez ici les campagnes d\'engagements. Les boutiques les retrouvent directement dans leur onglet <strong>Engagements</strong> pour saisir leurs quantités fermes.</p></div>';
+html += '<div class="flex flex-wrap items-center gap-2">';
+html += '<button type="button" id="adm-eng-create-btn" class="rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-extrabold px-4 py-2 shadow-sm">➕ Créer un Nouvel Engagement</button>';
+html += '<button type="button" id="adm-eng-open-view-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3.5 py-2">📊 Voir la Vision Réseau (9 Boutiques) →</button>';
+html += '</div></div>';
+if (!admAllEngs.length) {
+html += '<div class="rounded-xl bg-stone-50 border border-stone-200 p-3 text-xs text-slate-500">Aucun engagement configuré pour le moment. Cliquez sur <strong>➕ Créer un Nouvel Engagement</strong>.</div>';
+} else {
+html += '<div class="overflow-x-auto border border-stone-200 rounded-xl"><table class="w-full text-xs"><thead class="bg-stone-100 text-slate-700 border-b border-stone-200"><tr>';
+html += '<th class="p-2.5 text-left">Titre de l\'engagement</th><th class="p-2.5 text-center">Période</th><th class="p-2.5 text-left">Mode de livraison</th><th class="p-2.5 text-center">Produits</th><th class="p-2.5 text-center">Boutiques validées</th><th class="p-2.5 text-center">Actions Admin</th>';
+html += '</tr></thead><tbody class="divide-y divide-stone-100">';
+admAllEngs.forEach(function(eng) {
+const mMeta = getEngagementDeliveryModeMeta(eng.deliveryMode);
+let vCnt = 0;
+SHOPS.forEach(function(s) {
+if (getShopEngagementRecord(s.id, eng.id).validated) vCnt++;
+});
+html += '<tr class="hover:bg-amber-50/30">';
+html += '<td class="p-2.5 font-extrabold text-stone-900">🤝 ' + esc(eng.title) + '</td>';
+html += '<td class="p-2.5 text-center font-semibold text-slate-700">Du ' + esc(formatShortFR(eng.startDate)) + ' au ' + esc(formatShortFR(eng.endDate)) + '</td>';
+html += '<td class="p-2.5"><span class="px-2 py-0.5 rounded-full border text-[10.5px] font-bold ' + mMeta.badgeCls + '">' + esc(mMeta.badge) + '</span></td>';
+html += '<td class="p-2.5 text-center font-bold">' + (eng.items || []).length + '</td>';
+html += '<td class="p-2.5 text-center"><span class="px-2 py-0.5 rounded-full font-extrabold text-[11px] ' + (vCnt === SHOPS.length ? 'bg-emerald-700 text-white' : 'bg-amber-100 text-amber-950') + '">' + vCnt + ' / ' + SHOPS.length + '</span></td>';
+html += '<td class="p-2.5 text-center space-x-1.5">';
+html += '<button type="button" data-adm-edit-eng="' + esc(eng.id) + '" class="rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold px-2.5 py-1">✏️ Modifier</button>';
+html += '<button type="button" data-adm-del-eng="' + esc(eng.id) + '" class="rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold px-2.5 py-1">🗑️ Supprimer</button>';
+html += '</td></tr>';
+});
+html += '</tbody></table></div>';
+}
+html += '</div>\n';
+
 html += '<div class="grid grid-cols-1 lg:grid-cols-2 gap-5">';
 html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 space-y-3">';
 html += '<div class="flex items-center justify-between"><h3 class="font-extrabold text-sm text-stone-900">🕛 Sauvegardes Automatiques de Minuit (00h00) & Réinjection</h3>';
@@ -7645,6 +7682,26 @@ renderTabNetwork();
 showToast('📡 Période MAD / SOS publiée sur le réseau');
 };
 
+document.getElementById('adm-eng-create-btn').onclick = function() {
+openDirectionEngagementModal(null, function() { renderTabNetwork(); });
+};
+document.getElementById('adm-eng-open-view-btn').onclick = function() {
+switchTab('commitments');
+};
+container.querySelectorAll('[data-adm-edit-eng]').forEach(function(b) {
+b.onclick = function() {
+openDirectionEngagementModal(b.getAttribute('data-adm-edit-eng'), function() { renderTabNetwork(); });
+};
+});
+container.querySelectorAll('[data-adm-del-eng]').forEach(function(b) {
+b.onclick = function() {
+const eid = b.getAttribute('data-adm-del-eng');
+state.engagements = (state.engagements || []).filter(function(x) { return x.id !== eid; });
+pushCloudDelta('commitments');
+renderTabNetwork();
+showToast('🗑️ Engagement supprimé');
+};
+});
 document.getElementById('gh-cron-help-btn').onclick = async function() {
 const workflowYml = [
 'name: Sauvegarde Quotidienne Minuit Chez Jules',
@@ -7760,7 +7817,7 @@ badgeCls: 'bg-sky-100 text-sky-950 border-sky-300',
 desc: 'La boutique saisit son engagement ferme pour la période et peut remplir les livraisons par jour proposé (sans obligation de date imposée).'
 };
 }
-function openDirectionEngagementModal(existingEngId) {
+function openDirectionEngagementModal(existingEngId, onSavedCallback) {
 if (session.role !== 'direction') {
 showToast('Réservé à la Direction', 'error');
 return;
@@ -7891,7 +7948,7 @@ h += '<button type="button" id="deng-add-item-btn" class="rounded-xl bg-stone-20
 h += '<button type="button" id="deng-save-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-5 py-2.5">💾 Enregistrer & Publier aux Boutiques</button>';
 h += '</div></div>';
 
-openModal(existing ? ('Modifier Engagement : ' + existing.title) : 'Nouvel Engagement Produits (Direction)', h, false);
+openModal(existing ? ('Modifier Engagement : ' + existing.title) : 'Nouvel Engagement Produits (Admin)', h, false);
 
 document.getElementById('deng-deliv-mode').onchange = function() {
 readDraftFromDom();
@@ -7989,7 +8046,9 @@ if (idx !== -1) state.engagements[idx] = draft;
 else state.engagements.unshift(draft);
 pushCloudDelta('commitments');
 closeModal();
-renderTabCommitments();
+if (typeof onSavedCallback === 'function') onSavedCallback();
+else if (session.tab === 'network') renderTabNetwork();
+else renderTabCommitments();
 showToast('✅ Engagement "' + draft.title + '" enregistré et publié aux boutiques');
 };
 }
@@ -8015,7 +8074,7 @@ if (periodEnd && e.startDate > periodEnd) return false;
 return true;
 });
 let h = '<div style="font-family:Arial,sans-serif;color:#000;">';
-h += '<h2 style="margin:0 0 4px 0;font-size:15px;">CHEZ JULES — ' + (isAdmin ? 'RÉCAPITULATIF RÉSEAU DES ENGAGEMENTS FERMES' : ('MES ENGAGEMENTS FERMES — ' + esc((shopsToShow[0] && shopsToShow[0].name || currentShopId).toUpperCase()))) + '</h2>';
+h += '<h2 style="margin:0 0 4px 0;font-size:15px;">CHEZ JULES — ' + (isAdmin ? 'VISION RÉSEAU CUMULÉE DES 9 BOUTIQUES (ENGAGEMENTS FERMES)' : ('MES ENGAGEMENTS FERMES — ' + esc((shopsToShow[0] && shopsToShow[0].name || currentShopId).toUpperCase()))) + '</h2>';
 h += '<p style="margin:0 0 8px 0;font-size:10.5px;">Période : <strong>' + esc(periodStart || 'Début') + ' → ' + esc(periodEnd || 'Fin') + '</strong>' + (productFilter && productFilter !== 'ALL' ? (' • Produit : <strong>' + esc(productFilter) + '</strong>') : '') + '</p>';
 if (!list.length) {
 h += '<p style="font-size:11px;">Aucun engagement sélectionné sur ces critères.</p>';
@@ -8029,7 +8088,7 @@ const rec = getShopEngagementRecord(s.id, eng.id);
 h += '<th style="text-align:center;">' + esc(s.name.split(' ')[0]) + '<br><span style="font-size:8px;">' + (rec.validated ? '✓ Validé' : 'Brouillon') + '</span></th>';
 });
 if (isAdmin) {
-h += '<th style="text-align:center;background:#E2E8F0;">Total Ferme Validé</th><th style="text-align:right;background:#E2E8F0;">CA TTC Validé</th>';
+h += '<th style="text-align:center;background:#E2E8F0;">Cumul 9 Boutiques</th><th style="text-align:right;background:#E2E8F0;">CA TTC Cumulé</th>';
 } else {
 h += '<th style="text-align:right;background:#E2E8F0;">Mon CA TTC Engagé</th>';
 }
@@ -8075,6 +8134,7 @@ if (!session.engSelectedIds) session.engSelectedIds = [];
 if (session.engRecapStart === undefined) session.engRecapStart = '';
 if (session.engRecapEnd === undefined) session.engRecapEnd = '';
 if (session.engRecapProduct === undefined) session.engRecapProduct = 'ALL';
+if (session.engDirViewMode === undefined) session.engDirViewMode = 'NETWORK'; // 'NETWORK' (9 boutiques cumulées) ou 'SHOP' (boutique active)
 
 const allEngs = state.engagements || [];
 const allProductNames = [];
@@ -8086,18 +8146,48 @@ if (it.productName && allProductNames.indexOf(it.productName) === -1) allProduct
 
 let html = '';
 html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">';
-html += '<div><h2 class="font-extrabold text-base text-stone-900">🤝 Engagements Fermes par Boutique, Prix & Livraisons</h2>';
-html += '<p class="text-xs text-slate-500">' + (isAdmin ? 'Supervision Direction : chaque boutique renseigne son propre engagement ferme en toute confidentialité et vous le transmet à la validation.' : 'Renseignez l\'engagement ferme de votre boutique sur chaque produit (vos saisies sont confidentielles et non visibles par les autres boutiques).') + '</p></div>';
+html += '<div><h2 class="font-extrabold text-base text-stone-900">🤝 ' + (isAdmin ? 'Vision Réseau & Suivi des Engagements Fermes (9 Boutiques Cumulées)' : 'Mes Engagements Fermes Boutique') + '</h2>';
+html += '<p class="text-xs text-slate-500">' + (isAdmin ? 'Consultez en un coup d\'œil le cumul des 9 boutiques par produit et par date de livraison (la création/modification des campagnes se fait dans Admin & Supervision).' : 'Renseignez l\'engagement ferme de votre boutique sur chaque produit et planifiez vos livraisons.') + '</p></div>';
 html += '<div class="flex flex-wrap items-center gap-2">';
 if (isAdmin) {
-html += '<button type="button" id="eng-create-btn" class="rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-extrabold px-3.5 py-2 shadow-sm">➕ Nouvel Engagement (Produits, Prix, Commercialisation & Dates)</button>';
+html += '<div class="inline-flex rounded-xl bg-stone-100 p-1 border border-stone-300 text-xs">';
+html += '<button type="button" id="eng-mode-network-btn" class="rounded-lg px-3 py-1.5 font-extrabold transition ' + (session.engDirViewMode === 'NETWORK' ? 'bg-stone-900 text-amber-300 shadow-sm' : 'text-stone-700 hover:bg-stone-200') + '">🌐 Vision Réseau (9 Boutiques Cumulées)</button>';
+html += '<button type="button" id="eng-mode-shop-btn" class="rounded-lg px-3 py-1.5 font-extrabold transition ' + (session.engDirViewMode === 'SHOP' ? 'bg-amber-700 text-white shadow-sm' : 'text-stone-700 hover:bg-stone-200') + '">🏪 Détail Boutique (' + esc((SHOPS.find(function(x){return x.id===shopId;})||{name:shopId}).name.split(' ')[0]) + ')</button>';
+html += '</div>';
+html += '<button type="button" id="eng-go-admin-create-btn" class="rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-900 text-xs font-bold px-3 py-2">🔐 Gérer les campagnes (Admin)</button>';
 }
 html += '<button type="button" id="eng-print-selected-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold px-3.5 py-2 shadow-sm">🖨️ Générer PDF Récap (' + (session.engSelectedIds.length > 0 ? (session.engSelectedIds.length + ' sélectionné(s)') : 'Tous') + ')</button>';
 html += '</div></div>';
 
 if (isAdmin) {
+// KPI Bandeau Vision Réseau Cumulée des 9 Boutiques
+let grandTotalPieces = 0;
+let grandTotalCA = 0;
+let totalValidatedSlots = 0;
+const totalPossibleSlots = allEngs.length * SHOPS.length;
+allEngs.forEach(function(e) {
+SHOPS.forEach(function(s) {
+const r = getShopEngagementRecord(s.id, e.id);
+if (r.validated) {
+totalValidatedSlots++;
+(e.items || []).forEach(function(it) {
+const q = computeShopItemCommittedQty(r, it.id);
+grandTotalPieces += q;
+grandTotalCA += q * (Number(it.price) || 0);
+});
+}
+});
+});
+grandTotalCA = Math.round(grandTotalCA * 100) / 100;
+
+html += '<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">';
+html += '<div class="bg-white rounded-2xl border border-stone-200 p-3.5 shadow-sm"><div class="text-[11px] font-bold uppercase text-slate-500">Cumul Pièces Fermes (9 Boutiques Validées)</div><div class="text-2xl font-extrabold text-stone-900 mt-0.5">' + grandTotalPieces.toLocaleString('fr-FR') + ' pces</div><div class="text-[11px] text-emerald-700 font-semibold mt-0.5">Toutes campagnes validées confondues</div></div>';
+html += '<div class="bg-white rounded-2xl border border-emerald-300 bg-emerald-50/40 p-3.5 shadow-sm"><div class="text-[11px] font-bold uppercase text-emerald-900">Cumul Chiffre d\'Affaires TTC Validé</div><div class="text-2xl font-extrabold text-emerald-800 mt-0.5">' + grandTotalCA.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €</div><div class="text-[11px] text-emerald-900 mt-0.5">Calculé sur les engagements fermes validés</div></div>';
+html += '<div class="bg-white rounded-2xl border border-stone-200 p-3.5 shadow-sm"><div class="text-[11px] font-bold uppercase text-slate-500">Avancement Global Réseau</div><div class="text-2xl font-extrabold text-amber-900 mt-0.5">' + totalValidatedSlots + ' / ' + totalPossibleSlots + ' <span class="text-xs font-semibold text-slate-500">validations</span></div><div class="text-[11px] text-slate-600 mt-0.5">' + allEngs.length + ' campagne(s) × ' + SHOPS.length + ' boutiques</div></div>';
+html += '</div>';
+
 html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 space-y-2.5">';
-html += '<div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-extrabold text-xs uppercase tracking-wider text-stone-700">👁️ Suivi Direction des Validations par Boutique (Confidentiel entre boutiques)</h3><span class="text-[11px] text-slate-500">✅ Validé = visible Direction • ↩️ Dévalidé = retour boutique • ⏳ Non validé = brouillon</span></div>';
+html += '<div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-extrabold text-xs uppercase tracking-wider text-stone-700">👁️ Suivi Direction des Validations par Boutique</h3><span class="text-[11px] text-slate-500">Cliquez sur une boutique pour voir sa saisie ou dévalider</span></div>';
 html += '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs">';
 SHOPS.forEach(function(s) {
 let valCount = 0;
@@ -8113,7 +8203,7 @@ if (Object.keys(rec.entries || {}).length > 0 || Object.keys(rec.periodQty || {}
 });
 const allVal = (allEngs.length > 0 && valCount === allEngs.length);
 html += '<div class="rounded-xl border px-3 py-2 flex items-center justify-between gap-2 ' + (allVal ? 'border-emerald-300 bg-emerald-50/60' : (devalCount > 0 ? 'border-rose-400 bg-rose-50/70' : (valCount > 0 || draftCount > 0 ? 'border-amber-300 bg-amber-50/50' : 'border-stone-200 bg-stone-50'))) + '">';
-html += '<div class="font-bold text-stone-900 truncate">' + esc(s.name) + '</div>';
+html += '<button type="button" data-inspect-shop-eng="' + s.id + '" class="font-bold text-stone-900 hover:text-amber-800 truncate text-left">' + esc(s.name) + '</button>';
 html += '<div class="flex items-center gap-1.5 shrink-0">';
 if (allEngs.length === 0) {
 html += '<span class="px-2 py-0.5 rounded-full bg-stone-200 text-slate-600 text-[10px] font-bold">Aucun</span>';
@@ -8139,7 +8229,7 @@ if (r.validated) myVal++;
 else if (r.devalidatedAt) myDeval++;
 });
 html += '<div class="rounded-2xl border border-stone-200 bg-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs shadow-sm">';
-html += '<div class="font-bold text-stone-800">🔒 Espace Boutique Confidentiel — <strong>' + esc(activeShopName) + '</strong> <span class="text-slate-500 font-normal">(vos engagements et votre avancement ne sont visibles que par votre boutique et la Direction après validation)</span></div>';
+html += '<div class="font-bold text-stone-800">🔒 Espace Boutique Confidentiel — <strong>' + esc(activeShopName) + '</strong> <span class="text-slate-500 font-normal">(vos engagements fermes sont confidentiels et transmis uniquement à la Direction lors de votre validation)</span></div>';
 html += '<div class="flex items-center gap-2">';
 if (myDeval > 0) html += '<span class="px-2.5 py-0.5 rounded-full bg-rose-700 text-white font-extrabold text-[11px]">↩️ ' + myDeval + ' engagement(s) dévalidé(s) à reprendre</span>';
 html += '<span class="px-2.5 py-0.5 rounded-full ' + (allEngs.length > 0 && myVal === allEngs.length ? 'bg-emerald-700 text-white' : 'bg-amber-100 text-amber-950') + ' font-extrabold text-[11px]">Mes validations : ' + myVal + ' / ' + allEngs.length + '</span>';
@@ -8147,8 +8237,100 @@ html += '</div></div>';
 }
 
 if (!allEngs.length) {
-html += '<div class="bg-white rounded-2xl border border-stone-200 p-6 text-center text-xs text-slate-500">Aucun engagement créé pour le moment.' + (isAdmin ? ' Cliquez sur « ➕ Nouvel Engagement » pour en créer un.' : '') + '</div>';
+html += '<div class="bg-white rounded-2xl border border-stone-200 p-6 text-center text-xs text-slate-500">Aucun engagement disponible pour le moment.' + (isAdmin ? ' Rendez-vous dans <strong>Admin & Supervision</strong> pour créer un engagement.' : '') + '</div>';
+} else if (isAdmin && session.engDirViewMode === 'NETWORK') {
+// VISION RÉSEAU CUMULÉE DES 9 BOUTIQUES PAR ENGAGEMENT
+allEngs.forEach(function(eng) {
+const isCheckedForPrint = session.engSelectedIds.indexOf(eng.id) !== -1;
+const modeMeta = getEngagementDeliveryModeMeta(eng.deliveryMode);
+let valShopsCount = 0;
+SHOPS.forEach(function(s) {
+if (getShopEngagementRecord(s.id, eng.id).validated) valShopsCount++;
+});
+html += '<div class="bg-white rounded-2xl border-2 border-stone-300 shadow-sm overflow-hidden">';
+html += '<div class="bg-stone-900 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-3">';
+html += '<div class="flex flex-wrap items-center gap-2.5">';
+html += '<input type="checkbox" data-eng-print-cb="' + esc(eng.id) + '"' + (isCheckedForPrint ? ' checked' : '') + ' class="w-4 h-4 accent-emerald-500 cursor-pointer" title="Cocher pour inclure dans le PDF récap">';
+html += '<div><div class="flex flex-wrap items-center gap-2"><span class="font-extrabold text-sm text-amber-300">🌐 ' + esc(eng.title) + ' — Cumul Réseau 9 Boutiques</span>';
+html += '<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-stone-800 text-amber-200 border border-amber-400/40">📅 Du ' + esc(formatShortFR(eng.startDate)) + ' au ' + esc(formatShortFR(eng.endDate)) + '</span>';
+html += '<span class="text-[10.5px] font-extrabold px-2.5 py-0.5 rounded-full border ' + modeMeta.badgeCls + '">' + esc(modeMeta.badge) + '</span>';
+html += '</div>';
+html += '<div class="text-[11px] text-stone-300 mt-0.5">Boutiques validées : <strong class="text-emerald-300">' + valShopsCount + ' / ' + SHOPS.length + '</strong> • Les quantités ci-dessous cumulent uniquement les boutiques ayant validé leur engagement.</div></div>';
+html += '</div></div>';
+
+html += '<div class="overflow-x-auto"><table class="w-full text-xs border-collapse"><thead class="bg-stone-100 text-slate-700 border-b border-stone-300"><tr>';
+html += '<th class="p-2.5 text-left">Produit</th>';
+html += '<th class="p-2.5 text-center">Prix TTC</th>';
+html += '<th class="p-2.5 text-center">Colisage</th>';
+SHOPS.forEach(function(s) {
+const r = getShopEngagementRecord(s.id, eng.id);
+html += '<th class="p-2 text-center">' + esc(s.name.split(' ')[0]) + '<div class="text-[9.5px] font-normal ' + (r.validated ? 'text-emerald-700 font-bold' : 'text-slate-400') + '">' + (r.validated ? '✓' : '⏳') + '</div></th>';
+});
+html += '<th class="p-2.5 text-center bg-amber-100 text-amber-950 font-extrabold">Cumul 9 Boutiques</th>';
+html += '<th class="p-2.5 text-left bg-sky-50/70 text-sky-950">Cumul par Date de Livraison</th>';
+html += '<th class="p-2.5 text-right bg-emerald-100 text-emerald-950 font-extrabold">CA TTC Cumulé</th>';
+html += '</tr></thead><tbody class="divide-y divide-stone-100">';
+
+let engTotalQty = 0;
+let engTotalCA = 0;
+(eng.items || []).forEach(function(it) {
+let rowSum = 0;
+let shopCells = '';
+const pUnit = Number(it.price) || 0;
+const dDates = Array.isArray(it.deliveryDates) ? it.deliveryDates : [];
+const dateCumulMap = {};
+dDates.forEach(function(dd) { dateCumulMap[dd] = 0; });
+
+SHOPS.forEach(function(s) {
+const rec = getShopEngagementRecord(s.id, eng.id);
+if (!rec.validated) {
+shopCells += '<td class="p-2 text-center text-slate-400" title="Non validé par la boutique">🔒</td>';
 } else {
+const q = computeShopItemCommittedQty(rec, it.id);
+rowSum += q;
+shopCells += '<td class="p-2 text-center font-extrabold text-stone-900">' + q + '</td>';
+dDates.forEach(function(dd) {
+const dq = (rec.entries && rec.entries[it.id] && rec.entries[it.id][dd]) ? Math.max(0, Number(rec.entries[it.id][dd]) || 0) : 0;
+dateCumulMap[dd] += dq;
+});
+}
+});
+const rowCa = Math.round(rowSum * pUnit * 100) / 100;
+engTotalQty += rowSum;
+engTotalCA += rowCa;
+
+let datesBadgesHtml = '';
+if (!dDates.length) {
+datesBadgesHtml = '<span class="text-[11px] text-slate-400 italic">Engagement global période</span>';
+} else {
+datesBadgesHtml = '<div class="flex flex-wrap gap-1.5">';
+dDates.forEach(function(dd) {
+datesBadgesHtml += '<span class="inline-flex items-center gap-1 rounded-lg bg-sky-50 border border-sky-200 px-2 py-0.5 text-[11px] font-bold text-sky-950">' + esc(formatShortFR(dd)) + ' : <strong class="text-stone-900">' + dateCumulMap[dd] + '</strong></span>';
+});
+datesBadgesHtml += '</div>';
+}
+
+html += '<tr class="hover:bg-amber-50/30">';
+html += '<td class="p-2.5 font-bold text-stone-900">' + esc(it.productName) + '</td>';
+html += '<td class="p-2.5 text-center font-bold text-emerald-900">' + (pUnit > 0 ? (pUnit.toFixed(2) + ' €') : '—') + '</td>';
+html += '<td class="p-2.5 text-center">' + esc(it.packaging || '') + '</td>';
+html += shopCells;
+html += '<td class="p-2.5 text-center font-extrabold text-sm bg-amber-50 text-amber-950">' + rowSum + ' pces</td>';
+html += '<td class="p-2.5">' + datesBadgesHtml + '</td>';
+html += '<td class="p-2.5 text-right font-extrabold bg-emerald-50 text-emerald-950">' + (pUnit > 0 ? (rowCa.toFixed(2) + ' €') : '—') + '</td>';
+html += '</tr>';
+});
+
+html += '<tr class="bg-stone-100 font-extrabold text-stone-900 border-t-2 border-stone-300">';
+html += '<td colspan="' + (3 + SHOPS.length) + '" class="p-2.5 text-right uppercase text-[11px]">Total Cumulé 9 Boutiques (' + esc(eng.title) + ') :</td>';
+html += '<td class="p-2.5 text-center text-amber-950 bg-amber-100/70">' + engTotalQty + ' pces</td>';
+html += '<td class="p-2.5"></td>';
+html += '<td class="p-2.5 text-right text-emerald-950 bg-emerald-100/70">' + engTotalCA.toFixed(2) + ' €</td>';
+html += '</tr>';
+html += '</tbody></table></div></div>';
+});
+} else {
+// VUE BOUTIQUE (OU DÉTAIL BOUTIQUE POUR DIRECTION)
 allEngs.forEach(function(eng) {
 const rec = getShopEngagementRecord(shopId, eng.id);
 const isCheckedForPrint = session.engSelectedIds.indexOf(eng.id) !== -1;
@@ -8184,10 +8366,6 @@ html += '<span class="rounded-xl bg-emerald-100 text-emerald-900 font-extrabold 
 if (isAdmin) {
 html += '<button type="button" data-unval-eng-shop="' + esc(eng.id) + '" class="rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 font-extrabold px-3 py-1.5">↩️ Dévalider</button>';
 }
-}
-if (isAdmin) {
-html += '<button type="button" data-edit-eng="' + esc(eng.id) + '" class="rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold px-3 py-1.5">✏️ Modifier</button>';
-html += '<button type="button" data-del-eng="' + esc(eng.id) + '" class="rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold px-2.5 py-1.5">🗑️</button>';
 }
 html += '</div></div>';
 
@@ -8267,7 +8445,7 @@ html += '</tbody></table></div></div>';
 if (isAdmin) {
 html += '<div class="bg-white rounded-2xl border-2 border-stone-300 shadow-sm p-4 space-y-3">';
 html += '<div class="flex flex-wrap items-center justify-between gap-2">';
-html += '<div><h3 class="font-extrabold text-sm text-stone-900">📊 Récapitulatif Consolidé Direction (Engagements Fermes Validés par Boutique)</h3><p class="text-[11px] text-slate-500">Filtrez par période ou produit, exportez en Excel (.CSV) ou imprimez en PDF A4 paysage.</p></div>';
+html += '<div><h3 class="font-extrabold text-sm text-stone-900">📊 Export & Filtres Consolidés Réseau (9 Boutiques Cumulées)</h3><p class="text-[11px] text-slate-500">Filtrez par période ou produit, exportez en Excel (.CSV) ou imprimez en PDF A4 paysage.</p></div>';
 html += '<div class="flex flex-wrap items-center gap-2 text-xs">';
 html += '<label class="font-bold">Du :</label><input id="eng-recap-start" type="date" value="' + esc(session.engRecapStart) + '" class="rounded-lg border border-stone-300 px-2 py-1 text-xs font-semibold">';
 html += '<label class="font-bold">Au :</label><input id="eng-recap-end" type="date" value="' + esc(session.engRecapEnd) + '" class="rounded-lg border border-stone-300 px-2 py-1 text-xs font-semibold">';
@@ -8290,7 +8468,7 @@ html += '<th class="p-2 text-left">Engagement</th><th class="p-2 text-left">Prod
 SHOPS.forEach(function(s) {
 html += '<th class="p-2 text-center">' + esc(s.name.split(' ')[0]) + '</th>';
 });
-html += '<th class="p-2 text-center bg-emerald-50 text-emerald-950">Total Ferme Validé</th><th class="p-2 text-right bg-emerald-50 text-emerald-950">CA Validé</th></tr></thead><tbody class="divide-y divide-stone-100">';
+html += '<th class="p-2 text-center bg-emerald-50 text-emerald-950">Cumul 9 Boutiques</th><th class="p-2 text-right bg-emerald-50 text-emerald-950">CA Validé</th></tr></thead><tbody class="divide-y divide-stone-100">';
 let hasAnyRow = false;
 filteredEngs.forEach(function(e) {
 (e.items || []).forEach(function(it) {
@@ -8321,21 +8499,24 @@ html += '</tbody></table></div></div>';
 
 container.innerHTML = html;
 
-const createBtn = document.getElementById('eng-create-btn');
-if (createBtn) createBtn.onclick = function() { openDirectionEngagementModal(null); };
+const modeNetBtn = document.getElementById('eng-mode-network-btn');
+if (modeNetBtn) modeNetBtn.onclick = function() { session.engDirViewMode = 'NETWORK'; renderTabCommitments(); };
+const modeShopBtn = document.getElementById('eng-mode-shop-btn');
+if (modeShopBtn) modeShopBtn.onclick = function() { session.engDirViewMode = 'SHOP'; renderTabCommitments(); };
+const goAdmBtn = document.getElementById('eng-go-admin-create-btn');
+if (goAdmBtn) goAdmBtn.onclick = function() { switchTab('network'); };
 
-container.querySelectorAll('[data-edit-eng]').forEach(function(b) {
-b.onclick = function() { openDirectionEngagementModal(b.getAttribute('data-edit-eng')); };
-});
-container.querySelectorAll('[data-del-eng]').forEach(function(b) {
+container.querySelectorAll('[data-inspect-shop-eng]').forEach(function(b) {
 b.onclick = function() {
-const eid = b.getAttribute('data-del-eng');
-state.engagements = (state.engagements || []).filter(function(x) { return x.id !== eid; });
-pushCloudDelta('commitments');
+const sid = b.getAttribute('data-inspect-shop-eng');
+session.activeShopId = sid;
+const selEl = document.getElementById('admin-shop-select');
+if (selEl) selEl.value = sid;
+session.engDirViewMode = 'SHOP';
 renderTabCommitments();
-showToast('🗑️ Engagement supprimé');
 };
 });
+
 container.querySelectorAll('[data-eng-period-qty]').forEach(function(inp) {
 inp.onchange = function() {
 const parts = inp.getAttribute('data-eng-period-qty').split(':');
@@ -8484,10 +8665,10 @@ document.getElementById('eng-recap-prod').onchange = function(e) { session.engRe
 document.getElementById('eng-recap-pdf-btn').onclick = function() {
 const htmlOut = buildCommitmentRecapPrintHTML(session.engSelectedIds, session.engRecapStart, session.engRecapEnd, session.engRecapProduct);
 document.getElementById('print-sheet').innerHTML = htmlOut;
-openModal('Récapitulatif PDF Direction Engagements', htmlOut, true);
+openModal('Récapitulatif PDF Vision Réseau (9 Boutiques)', htmlOut, true);
 };
 document.getElementById('eng-export-csv-btn').onclick = function() {
-let csv = '\uFEFFEngagement;Début Engagement;Fin Engagement;Produit;Prix TTC (€);Début Commercialisation;Fin Commercialisation;Colisage;' + SHOPS.map(function(s){return s.name;}).join(';') + ';Total Ferme Validé;CA Validé (€)\n';
+let csv = '\uFEFFEngagement;Début Engagement;Fin Engagement;Produit;Prix TTC (€);Début Commercialisation;Fin Commercialisation;Colisage;' + SHOPS.map(function(s){return s.name;}).join(';') + ';Cumul 9 Boutiques;CA Validé (€)\n';
 const fEngs = allEngs.filter(function(e) {
 if (session.engRecapStart && e.endDate < session.engRecapStart) return false;
 if (session.engRecapEnd && e.startDate > session.engRecapEnd) return false;
@@ -8509,7 +8690,7 @@ const caV = (Math.round(totV * pUnit * 100) / 100).toFixed(2).replace('.', ',');
 csv += [e.title, e.startDate, e.endDate, it.productName, pUnit.toFixed(2).replace('.', ','), it.saleStart || e.startDate, it.saleEnd || e.endDate, it.packaging || ''].concat(shopVals).concat([String(totV), caV]).map(safeCsvCell).join(';') + '\n';
 });
 });
-downloadCSV('Chez_Jules_Engagements_' + todayISO() + '.csv', csv);
+downloadCSV('Chez_Jules_Engagements_Reseau_9Boutiques_' + todayISO() + '.csv', csv);
 };
 }
 }
