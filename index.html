@@ -942,73 +942,39 @@ const DEFAULT_FTS = [
 { id: 22, folder: 'Réseau', cat: 'Pâtisserie', title: 'Flan Pâtissier Vanille, Pistache & Noisette', yield: 'Cercle haut 8 parts', steps: 'Foncage pâte brisée pur beurre bien froide, appareil lait entier-crème infusé vanille (ou pâte pure pistache/noisette), cuisson 180°C 45 min.', ings: 'Lait entier 1L | Crème 250g | Œufs 200g | Sucre 180g | Maïzena 90g | Vanille' },
 { id: 38, folder: 'Fêtes 2026', cat: 'Pâtisserie', title: 'Petits Bonhommes Pain d\'Épices Fêtes 2026', yield: 'Plaque de 24 pièces', steps: 'Chauffer miel toutes fleurs, beurre et lait, verser sur farine T65 + seigle + mélange 4 épices + bicarbonate. Repos pâte 24h au froid, abaisse 6 mm, découpe emporte-pièce, cuisson 165°C 11 min, décor glace royale.', ings: 'Miel 500g | Farine T65 350g | Seigle 150g | Beurre 120g | Épices Noël 18g | Bicarbonate 10g' },
 { id: 39, folder: 'Fêtes 2026', cat: 'Pâtisserie', title: 'Cuisson & Finition Galettes des Rois Fêtes 2026', yield: 'Galettes 4/6p (26€) & 6/8p (32€)', steps: 'Sortir les galettes du froid 20 min avant enfournement. Dorer finement 2 fois sans couler sur la tranche, rayer en rosace + cheminée centrale. Cuisson four sole/ventilé 175°C 40-45 min, lustrage sirop 30°B dès sortie four.', ings: 'Feuilletage inversé AOP | Frangipane amandes brutes | Fève + Couronne Chez Jules' },
-{ id: 25, folder: 'Réseau', cat: 'Traiteur', title: 'Classiques Tradition : Rosette, Jambon-Beurre, Jambon-Emmental', yield: '4,60€ TTC', steps: 'Rosette sur Ficelle Trad 150g (beurre 2 faces 12g, 4 rondelles rosette 45g). Jambon-Beurre sur 1/2 Baguette Trad (beurre 2 faces 12g, 2 tr. jambon 50g). Jambon-Emmental sur Miche Sésame 150g (beurre 12g, jambon 50g, emmental 35g).', ings: 'Ficelle Trad / 1/2 Baguette Trad / Miche Sésame | Beurre 12g | Rosette 45g / Jambon 50g / Emmental 35g', traiteurLinks: [
-  { prodIds: ['tr_rosette', 'tr_jb', 'tr_je'], ingKey: 'rm_beurre_fin', perUnitG: 12 },
-  { prodIds: ['tr_rosette'], ingKey: 'rm_tr_charcuterie', perUnitG: 45 },
-  { prodIds: ['tr_jb', 'tr_je'], ingKey: 'rm_tr_charcuterie', perUnitG: 50 },
-  { prodIds: ['tr_je'], ingKey: 'rm_tr_fromages', perUnitG: 35 }
-] },
-{ id: 26, folder: 'Réseau', cat: 'Traiteur', title: 'Miches Garnies : Poulet-Mayo, Tout Fromage, Basque, Thon', yield: '4,60€ à 5,50€ TTC', steps: 'Sur Miche Tradition 150g cuit : Poulet-Mayo (mayo 20g, poulet 75g). Tout Fromage (cream cheese 25g, trio fromages 60g). Basque (huile olive 10g, lomo 45g, tomme brebis 35g). Thon Crudités (thon-mayo 80g, concombre 25g, tomates séchées 15g).', ings: 'Miche Tradition 150g | Poulet 75g | Thon-Mayo 80g | Cream cheese 25g | Fromages 60g', traiteurLinks: [
-  { prodIds: ['tr_classiques_miche'], ingKey: 'rm_tr_poulet_thon', perUnitG: 40 },
-  { prodIds: ['tr_classiques_miche'], ingKey: 'rm_tr_fromages', perUnitG: 30 },
-  { prodIds: ['tr_classiques_miche'], ingKey: 'rm_tr_sauces_cream', perUnitG: 22 }
-] },
-{ id: 27, folder: 'Réseau', cat: 'Traiteur', title: 'Dolce Vita (ex-Italien) sur 1/8 Plaque Focaccia', yield: '5,80€ TTC', steps: 'Détailler la plaque Focaccia 1300g en 8 parts égales. Tartiner cream cheese 25g sur les 2 faces, roquette 15g, jambon italien 40g, mozzarella effilochée 35g, tomates séchées 15g.', ings: '1/8 Plaque Focaccia | Cream cheese 25g | Roquette 15g | Jambon cru 40g | Mozzarella 35g | Tomates séchées 15g', traiteurLinks: [
-  { prodIds: ['tr_dolce_vita'], ingKey: 'rm_tr_sauces_cream', perUnitG: 25 },
-  { prodIds: ['tr_dolce_vita'], ingKey: 'rm_tr_charcuterie', perUnitG: 40 },
-  { prodIds: ['tr_dolce_vita'], ingKey: 'rm_tr_fromages', perUnitG: 35 },
-  { prodIds: ['tr_dolce_vita'], ingKey: 'rm_tr_crudites', perUnitG: 30 }
-] },
-{ id: 28, folder: 'Réseau', cat: 'Traiteur', title: 'Berger (Miche 5 Graines) & Muesli (Sportif Rond 160g)', yield: '4,80€ TTC', steps: 'Berger : Miche Trad + topping 5 graines, beurre 12g, chèvre 45g, poivrons rouges 20g, noix 10g, filet de miel, roquette 15g. Muesli : Pain Sportif rond 160g, cream cheese 25g.', ings: 'Miche 5 Graines ou Sportif 160g | Chèvre 45g | Cream cheese 25g | Noix 10g | Crudités 35g', traiteurLinks: [
-  { prodIds: ['tr_berger'], ingKey: 'rm_beurre_fin', perUnitG: 12 },
-  { prodIds: ['tr_berger'], ingKey: 'rm_tr_fromages', perUnitG: 45 },
-  { prodIds: ['tr_berger'], ingKey: 'rm_noix', perUnitG: 10 },
-  { prodIds: ['tr_berger'], ingKey: 'rm_tr_crudites', perUnitG: 35 },
-  { prodIds: ['tr_muesli'], ingKey: 'rm_tr_sauces_cream', perUnitG: 25 }
-] },
-{ id: 29, folder: 'Réseau', cat: 'Traiteur', title: 'Gamme Fendus & Marin : Tartare Saumon, Pan Bagno, Truite Fumée', yield: '6,50€ TTC', steps: 'Tartare Saumon & Pan Bagno sur Ciappo rond 180g (cubes saumon-avocat 85g ou thon émietté-olives 80g). Truite Fumée sur 1/2 Baguette Gaspard (cream cheese aneth-citron 25g, truite fumée 55g).', ings: 'Ciappo 180g ou 1/2 Baguette Gaspard | Saumon/Truite/Thon 75g | Cream cheese 25g | Olives 15g', traiteurLinks: [
-  { prodIds: ['tr_ciappo_duo', 'tr_truite'], ingKey: 'rm_tr_poulet_thon', perUnitG: 75 },
-  { prodIds: ['tr_ciappo_duo', 'tr_truite'], ingKey: 'rm_tr_sauces_cream', perUnitG: 25 },
-  { prodIds: ['tr_ciappo_duo'], ingKey: 'rm_olives', perUnitG: 15 }
-] },
-{ id: 30, folder: 'Réseau', cat: 'Traiteur', title: 'Fendu Greenwich Végétarien (Pain Maïs-Épinard 160g)', yield: '6,50€ TTC', steps: 'Ouvrir le Pain Maïs-Épinard 160g : cream cheese 25g, 3 falafels 65g, tomates séchées 15g, concombre 20g, chou rouge 15g, mozzarella effilochée 30g, pousses épinard 10g.', ings: 'Pain Maïs-Épinard 160g | Cream cheese 25g | 3 Falafels 65g | Mozzarella 30g | Crudités 60g', traiteurLinks: [
-  { prodIds: ['tr_greenwich'], ingKey: 'rm_tr_sauces_cream', perUnitG: 25 },
-  { prodIds: ['tr_greenwich'], ingKey: 'rm_tr_fromages', perUnitG: 30 },
-  { prodIds: ['tr_greenwich'], ingKey: 'rm_tr_crudites', perUnitG: 125 }
-] },
-{ id: 31, folder: 'Réseau', cat: 'Traiteur', title: 'Les Toastés : Poulet Bacon, Lyonnais, Cousin & Oriental', yield: '5,80€ à 6,50€ TTC', steps: 'Sur Miche Tradition 150g (Poulet Bacon 70g, Lyonnais sauce tartare 25g, Cousin oignons frits) ou Ciappo rond 120g (Oriental sauce tartare + samouraï 25g). Snackage minute.', ings: 'Miche Trad 150g ou Ciappo 120g | Poulet/Viande 70g | Fromage 35g | Sauces maison 25g', traiteurLinks: [
-  { prodIds: ['tr_toastes'], ingKey: 'rm_tr_poulet_thon', perUnitG: 70 },
-  { prodIds: ['tr_toastes'], ingKey: 'rm_tr_fromages', perUnitG: 35 },
-  { prodIds: ['tr_toastes'], ingKey: 'rm_tr_sauces_cream', perUnitG: 25 }
-] },
-{ id: 32, folder: 'Réseau', cat: 'Traiteur', title: 'Les Burgers : Jenny\'s Burg, Fish à Papa, Double From & Burg\'œuf', yield: '3,50€ à 7,50€ TTC', steps: 'Fish à Papa (Ciappo sésame 120g, poisson pané 80g, 2 cheddar 36g, épinard 15g). Jenny\'s Burg (steak 45g, cheddar 20g, bacon 15g). Double From (steak 100g, œuf 50g, cheddar 36g, bacon 15g).', ings: 'Bun Ciappo Sésame | Steak / Poisson pané 80g | Cheddar 35g | Sauces 20g', traiteurLinks: [
-  { prodIds: ['tr_burgers', 'tr_burgoeur'], ingKey: 'rm_tr_poulet_thon', perUnitG: 75 },
-  { prodIds: ['tr_burgers', 'tr_burgoeur'], ingKey: 'rm_tr_fromages', perUnitG: 35 },
-  { prodIds: ['tr_burgers', 'tr_burgoeur'], ingKey: 'rm_tr_sauces_cream', perUnitG: 20 }
-] },
-{ id: 33, folder: 'Réseau', cat: 'Traiteur', title: 'Les 4 Paninis & Le Croq Pain Moulé', yield: '4,80€ à 5,50€ TTC', steps: 'Paninis sur pain 150g : Jambon-Fromage, Tex Mex (80g poulet, poivrons 20g, mozza 45g), Fromage (65g), Farwest (steak 75g, cheddar 35g). Croq sur tranches de pain moulé (jambon 45g, emmental 40g, béchamel/cream 25g).', ings: 'Pain Panini 150g ou Pain de Mie | Mozzarella / Fromages 45g | Poulet / Jambon / Steak 65g', traiteurLinks: [
-  { prodIds: ['tr_paninis', 'tr_croq'], ingKey: 'rm_tr_fromages', perUnitG: 45 },
-  { prodIds: ['tr_paninis', 'tr_croq'], ingKey: 'rm_tr_poulet_thon', perUnitG: 65 },
-  { prodIds: ['tr_croq'], ingKey: 'rm_tr_sauces_cream', perUnitG: 25 }
-] },
-{ id: 34, folder: 'Réseau', cat: 'Traiteur', title: 'Snacking Chaud : Tartapains, 3 Quiches & Saucisson Brioché', yield: '2,90€ à 3,90€ TTC', steps: 'Tartapains (2 sortes min : Flammekueche / Chèvre Miel sur base 70g, crème 25g, fromage 30g). Quiches obligatoires (Lorraine, Saumon-épinards, Chèvre). Saucisson brioché (60g pâte brioche + 45g saucisson pistaché).', ings: 'Support Tartapain 70g / Foncage Quiche / Brioche 60g + Saucisson 45g + Crème/Fromage 55g', traiteurLinks: [
-  { prodIds: ['tr_tartapain', 'tr_saucbrioche'], ingKey: 'rm_tr_charcuterie', perUnitG: 40 },
-  { prodIds: ['tr_tartapain'], ingKey: 'rm_tr_fromages', perUnitG: 30 },
-  { prodIds: ['tr_tartapain'], ingKey: 'rm_tr_sauces_cream', perUnitG: 25 }
-] },
-{ id: 35, folder: 'Réseau', cat: 'Traiteur', title: 'Grandes Salades 7,90€ & Pots Obligatoires 30cl', yield: '7,90€ / 4,50€ TTC', steps: 'Grandes Salades (+ petit pain 70g) : Pâtes poulet-mozza, Endives cantal-jambon, César poulet pané-grana padano, Falafel chèvre. Base crudités/salade 160g, protéine 75g, fromage 30g, sauce 30g.', ings: 'Bases salades fraîches 160g | Poulet/Jambon 75g | Fromages 30g | Sauce vinaigrette 30g', traiteurLinks: [
-  { prodIds: ['tr_salades'], ingKey: 'rm_tr_crudites', perUnitG: 160 },
-  { prodIds: ['tr_salades'], ingKey: 'rm_tr_poulet_thon', perUnitG: 75 },
-  { prodIds: ['tr_salades'], ingKey: 'rm_tr_fromages', perUnitG: 30 },
-  { prodIds: ['tr_salades'], ingKey: 'rm_tr_sauces_cream', perUnitG: 30 }
-] },
-{ id: 36, folder: 'Réseau', cat: 'Traiteur', title: 'Plats du Jour Automne-Hiver : Canuts, Nouilles Royale, Gratin Ravioles', yield: '8,50€ TTC', steps: 'Salade des Canuts (lentilles 150g, œuf poché 50g, saucisson chaud 60g), Nouilles à la Royale (barquette 280g + topping poulet 80g), Gratin de Ravioles à la crème 80g et Grana Padano 30g.', ings: 'Ravioles/Nouilles/Lentilles 200g | Protéines 70g | Crème 80g | Grana Padano 30g', traiteurLinks: [
-  { prodIds: ['tr_plats'], ingKey: 'rm_tr_crudites', perUnitG: 200 },
-  { prodIds: ['tr_plats'], ingKey: 'rm_tr_poulet_thon', perUnitG: 70 },
-  { prodIds: ['tr_plats'], ingKey: 'rm_tr_sauces_cream', perUnitG: 80 },
-  { prodIds: ['tr_plats'], ingKey: 'rm_tr_fromages', perUnitG: 30 }
-] }
-];
+{ id: 25, folder: 'Réseau', cat: 'Traiteur', title: 'Salade Cesar', yield: '1 salade', steps: 'Disposer Salade Mélangée (60g) et Iceberg (10g), ajouter Poulet pané (50g), Tomate séchée (12g), Croutons (5g) et Ciboulette (2g). Joindre Sauce césar (1 pot).', ings: 'Salade Mélangée 60g | Salade Iceberg 10g | Poulet pané 50g | Tomate séchée 12g | Croutons 5g | Ciboulette 2g | Sauce césar 1 pot' },
+{ id: 26, folder: 'Réseau', cat: 'Traiteur', title: 'Salade endives', yield: '1 salade', steps: 'Disposer Endives (150g), Cantal (25g), Noix (10g), Dès de Jambon (40g) et Persil (2g). Joindre Vinaigrette (1 pot).', ings: 'Endives 150g | Cantal 25g | Noix 10g | Dès de Jambon 40g | Persil 2g | Vinaigrette 1 pot' },
+{ id: 27, folder: 'Réseau', cat: 'Traiteur', title: 'Salade Falachèvre', yield: '1 salade', steps: 'Disposer Salade Mélangée (70g), Tranche de chèvre (3 pce), Concombre tranche (3 pce), Falafels (2 pce), Tomate séchée (12g) et Persil (2g). Joindre Vinaigrette (1 pot).', ings: 'Salade Mélangée 70g | Tranche de chèvre 3 pce | Concombre tranche 3 pce | Falafels 2 pce | Tomate séchée 12g | Persil 2g | Vinaigrette 1 pot' },
+{ id: 28, folder: 'Réseau', cat: 'Traiteur', title: 'Salade Lyonnaise', yield: '1 salade', steps: 'Disposer Salade Mélangée (70g), Lardons (35g), Oeuf poché (1 pce), Ciboulette (2g) et Croutons (5g). Joindre Vinaigrette (1 pot).', ings: 'Salade Mélangée 70g | Lardons 35g | Oeuf poché 1 pce | Ciboulette 2g | Croutons 5g | Vinaigrette 1 pot' },
+{ id: 29, folder: 'Réseau', cat: 'Traiteur', title: 'Salade de pâtes (12X340g)', yield: '12 parts (340g)', steps: 'Cuire Farfalles (1000g avant cuisson), refroidir et mélanger avec Mayonnaise (250g), Cream Cheese (250g), Huile Olive (25 cl), Basilic (50g), Persil (15g), Ciboulette (15g), Poulet (350g), Olives noires (60g), Mozzarella (160g), Tomates séchées (80g) et Sel poivre (2g).', ings: 'Farfalles avant cuisson 1000g | Mayonnaise 250g | Cream Cheese 250g | Huile Olive 25 cl | Basilic 50g | Persil 15g | Ciboulette 15g | Poulet 350g | Olives noires 60g | Mozzarella 160g | Tomates séchées 80g | Sel poivre 2g' },
+{ id: 30, folder: 'Réseau', cat: 'Traiteur', title: 'Lentilles (8 pots)', yield: '8 pots', steps: 'Préparer Lentilles (1kg) avec Oignon rouge (1 pc), Huile Olive (25 cl), Persil (15g), Ciboulette (15g), Olives noires (60g) et Sel poivre (2g) puis répartir en 8 pots.', ings: 'Lentilles 1kg | Oignon rouge 1 pc | Huile Olive 25 cl | Persil 15g | Ciboulette 15g | Olives noires 60g | Sel poivre 2g' },
+{ id: 31, folder: 'Réseau', cat: 'Traiteur', title: 'Mousse de thon', yield: '1 préparation', steps: 'Mélanger Thon émietté (1 bte 4/4), Mayonnaise (450g), Cream cheese (350g), Sel/poivre (4g) et Persillade du midi (200g) jusqu\'à texture homogène.', ings: 'Thon émietté 1 bte 4/4 | Mayonnaise 450g | Cream cheese 350g | Sel/poivre 4g | Persillade du midi 200g' },
+{ id: 32, folder: 'Réseau', cat: 'Traiteur', title: 'Basque', yield: '1 sandwich', steps: 'Ouvrir Miche tradition (1), verser Huile olive (2 filets), garnir avec Tomme de brebis (2 tr), Lomo (5 tr) et Roquette (4g).', ings: 'Miche tradition 1 | Huile olive 2 filets | Tomme de brebis 2 tr | Lomo 5 tr | Roquette 4g' },
+{ id: 33, folder: 'Réseau', cat: 'Traiteur', title: 'Berger', yield: '1 sandwich', steps: 'Ouvrir Miche topp 5 graines (1), beurrer (Beurre 15g), garnir avec Salade batavia (4g), Tranche de Chèvre (4 pc) et Noix (2g).', ings: 'Miche topp 5 graines 1 | Beurre 15g | Salade batavia 4g | Tranche de Chèvre 4 pc | Noix 2g' },
+{ id: 34, folder: 'Réseau', cat: 'Traiteur', title: 'Dolce vita 8 pc', yield: '8 pièces (1 Focaccia)', steps: 'Sur Focaccia (1), étaler Cream Cheese (500g) et garnir avec Tomate séchée (90g), Jambon blanc (8 tr), Mozza Boule effilochée (2 pce) et Roquette (80g), puis détailler en 8 pièces.', ings: 'Foccacia 1 | Cream Cheese 500g | Tomate séchée 90g | Jambon blanc 8 tr | Mozza Boule effilochée 2 pce | Roquette 80g' },
+{ id: 35, folder: 'Réseau', cat: 'Traiteur', title: 'Greenwich', yield: '1 fendu', steps: 'Ouvrir Ciappo maïs épinard (1), garnir avec Cream Cheese (18g), Concombre tranche (3 pce), Chou rouge (20g), Tomates séchées (2 pce), Mozza Boule effilochée (1/4 pce), Falafel (3 pce) et Pousse épinard (4g).', ings: 'Ciappo maïs épinard 1 | Cream Cheese 18g | Concombre tranche 3 pce | Chou rouge 20g | Tomates séchées 2 pce | Mozza Boule effilochée 1/4 pce | Falafel 3 pce | Pousse épinard 4g' },
+{ id: 36, folder: 'Réseau', cat: 'Traiteur', title: 'Jambon Beurre', yield: '1 sandwich', steps: 'Ouvrir 1/2 baguette tradition (1), beurrer (Beurre 15g) et garnir avec Jambon (2 tr).', ings: '1/2 baguette tradition 1 | Beurre 15g | Jambon 2 tr' },
+{ id: 40, folder: 'Réseau', cat: 'Traiteur', title: 'Jambon emmental', yield: '1 sandwich', steps: 'Ouvrir Miche tradition (1), garnir avec Jambon (1 tr), Emmental (1,5 tr) et Batavia (2g).', ings: 'Miche tradition 1 | Jambon 1 tr | Emmental 1,5 tr | Batavia 2g' },
+{ id: 41, folder: 'Réseau', cat: 'Traiteur', title: 'Muesli', yield: '1 sandwich', steps: 'Ouvrir pain sportif (1), garnir avec Cream cheese (20g), Tranche de chèvre (5 pce), Poivron rouge (10g), Noix (10g), Miel (5g) et Roquette (4g).', ings: 'Pain sportif 1 | Cream cheese 20g | Tranche de chèvre 5 pce | Poivron rouge 10g | Noix 10g | Miel 5g | Roquette 4g' },
+{ id: 42, folder: 'Réseau', cat: 'Traiteur', title: 'Pan Bagnat', yield: '1 fendu', steps: 'Ouvrir Ciappo (1), garnir avec Mayonnaise (18g), Thon (45g), Concombre tranche (3 pce), Tomates séchées (3 pce), Oeuf (0,5 pce), Poivron rouge (10g), Olive noire (3 pce) et Batavia (8g).', ings: 'Ciappo 1 | Mayonnaise 18g | Thon 45g | Concombre tranche 3 pce | Tomates séchées 3 pce | Oeuf 0,5 pce | Poivron rouge 10g | Olive noire 3 pce | Batavia 8g' },
+{ id: 43, folder: 'Réseau', cat: 'Traiteur', title: 'Poulet Mayonnaise', yield: '1 sandwich', steps: 'Ouvrir Miche tradition (1), garnir avec Mayonnaise (25g), Poulet (80g) et Batavia (4g).', ings: 'Miche tradition 1 | Mayonnaise 25g | Poulet 80g | Batavia 4g' },
+{ id: 44, folder: 'Réseau', cat: 'Traiteur', title: 'Rosette', yield: '1 sandwich', steps: 'Ouvrir Ficelle tradition (1), beurrer (Beurre 15g), ajouter Rosette (5 tr) et Cornichon coupé en 3 (1 pce).', ings: 'Ficelle tradition 1 | Beurre 15g | Rosette 5 tr | Cornichon coupé en 3 1 pce' },
+{ id: 45, folder: 'Réseau', cat: 'Traiteur', title: 'Tartare de saumon', yield: '1 fendu', steps: 'Garnir avec Sauce tartare / cream cheese (25g), Iceberg (40g), Avocat (40g), Saumon (40g), Aneth (2g) et Jus de citron (2g).', ings: 'Sauce tartare / cream cheese 25g | Iceberg 40g | Avocat 40g | Saumon 40g | Aneth 2g | Jus de citron 2g' },
+{ id: 46, folder: 'Réseau', cat: 'Traiteur', title: 'Thon crudité', yield: '1 sandwich', steps: 'Ouvrir Miche tradition (1), garnir avec Mayonnaise (25g), Thon (45g), Concombre tranche (3 pce), Tomates séchées (3 pce), Oeuf (3 tr) et Batavia (4g).', ings: 'Miche tradition 1 | Mayonnaise 25g | Thon 45g | Concombre tranche 3 pce | Tomates séchées 3 pce | Oeuf 3 tr | Batavia 4g' },
+{ id: 47, folder: 'Réseau', cat: 'Traiteur', title: 'Tout Fromage', yield: '1 sandwich', steps: 'Ouvrir Miche tradition (1), garnir avec Cream cheese (20g), Emmental (1,5 tr), Brie (2 tr) et Iceberg (20g).', ings: 'Miche tradition 1 | Cream cheese 20g | Emmental 1,5 tr | Brie 2 tr | Iceberg 20g' },
+{ id: 48, folder: 'Réseau', cat: 'Traiteur', title: 'Truite fumée', yield: '1 sandwich', steps: 'Ouvrir 1/2 baguette gaspard (1), garnir avec Cream cheese (20g), Aneth (2g), Jus de citron (2g), Truite fumée (40g) et Batavia (4g).', ings: '1/2 baguette gaspard 1 | Cream cheese 20g | Aneth 2g | Jus de citron 2g | Truite fumée 40g | Batavia 4g' },
+{ id: 49, folder: 'Réseau', cat: 'Traiteur', title: 'Double From', yield: '1 burger', steps: 'Sur Burger Ciappo 120g (1 pce), garnir avec Sauce au poivre (10g), Steack haché 100gr (1), Cheddar (2 tr), Oeuf au plat (1), Bacon (1 tr) et Iceberg (4g).', ings: 'Burger Ciappo 120g 1 pce | Sauce au poivre 10g | Steack haché 100gr 1 | Cheddar 2 tr | Oeuf au plat 1 | Bacon 1 tr | Iceberg 4g' },
+{ id: 50, folder: 'Réseau', cat: 'Traiteur', title: 'Fish à papa', yield: '1 burger', steps: 'Sur Burger Ciappo 120g (1 pce), garnir avec Sauce tartare (10g), Cream cheese canut (10g), Poisson pané (1 pc), Cheddar (2 tr) et Epinard (5g).', ings: 'Burger Ciappo 120g 1 pce | Sauce tartare 10g | Cream cheese canut 10g | Poisson pané 1 pc | Cheddar 2 tr | Epinard 5g' },
+{ id: 51, folder: 'Réseau', cat: 'Traiteur', title: 'Panini Jambon Fromage', yield: '1 panini', steps: 'Sur Pain à panini (1 pce), ajouter Huile olive (2 filets), Basilic (2g), Mozzarella fior di latte (40g), Jambon blanc (1 tr) et Tomate séchée (3 pce), puis presser au panini.', ings: 'Pain à panini 1 pce | Huile olive 2 filets | Basilic 2g | Mozzarella fior di latte 40g | Jambon blanc 1 tr | Tomate séchée 3 pce' },
+{ id: 52, folder: 'Réseau', cat: 'Traiteur', title: 'Panini Far West', yield: '1 panini', steps: 'Sur Pain à panini (1 pce), garnir avec Sauce poivre (18g), Mozzarella fior di latte (40g), Oignon rouge (5g), Steack haché (1,5 pc) et Cheddar (1,5 tr), puis presser au panini.', ings: 'Pain à panini 1 pce | Sauce poivre 18g | Mozzarella fior di latte 40g | Oignon rouge 5g | Steack haché 1,5 pc | Cheddar 1,5 tr' },
+{ id: 53, folder: 'Réseau', cat: 'Traiteur', title: 'Panini Fromage', yield: '1 panini', steps: 'Sur Pain à panini (1 pce), ajouter Huile olive (5g), Emmental râpé (20g), Mozzarella fior di latte (20g), Tranche de Chèvre (3 pce), Tomate séchée (3 pce) et Ciboulette (2g), puis presser au panini.', ings: 'Pain à panini 1 pce | Huile olive 5g | Emmental râpé 20g | Mozzarella fior di latte 20g | Tranche de Chèvre 3 pce | Tomate séchée 3 pce | Ciboulette 2g' },
+{ id: 54, folder: 'Réseau', cat: 'Traiteur', title: 'Toasté Cousin', yield: '1 toasté', steps: 'Sur Miche tradition (1), garnir avec Sauce tartare (15g), Epinard pousse (5g), Oignons frits (10g), Bacon (2 tr) et Reblochon (2 tr), puis toaster.', ings: 'Miche tradition 1 | Sauce tartare 15g | Epinard pousse 5g | Oignons frits 10g | Bacon 2 tr | Reblochon 2 tr' },
+{ id: 55, folder: 'Réseau', cat: 'Traiteur', title: 'Toasté Lyonnais', yield: '1 toasté', steps: 'Sur Miche Tradition (1), garnir avec Epinard (5g), Sauce tartare (15g), Saucisson snacké (4 tr) et Cantal en dés (15g), puis toaster.', ings: 'Miche Tradition 1 | Epinard 5g | Sauce tartare 15g | Saucisson snacké 4 tr | Cantal en dés 15g' },
+{ id: 56, folder: 'Réseau', cat: 'Traiteur', title: 'Toasté Poulet Bacon', yield: '1 toasté', steps: 'Sur Miche tradition (1), garnir avec Sauce poivre (10g), Huile olive (1 filet), Poulet (60g), Bacon (1 tr), Cheddar (1 tr) et Estragon (2g), puis toaster.', ings: 'Miche tradition 1 | Sauce poivre 10g | Huile olive 1 filet | Poulet 60g | Bacon 1 tr | Cheddar 1 tr | Estragon 2g' },
+{ id: 57, folder: 'Réseau', cat: 'Traiteur', title: 'Gratin de ravioles', yield: '1 plat', steps: 'Disposer Ravioles (130g), Crème liquide (100g), Grana Padano (12g), Emmental (10g) et Poivre (1g), puis gratiner.', ings: 'Ravioles 130g | Crème liquide 100g | Grana Padano 12g | Emmental 10g | Poivre 1g' },
+{ id: 58, folder: 'Réseau', cat: 'Traiteur', title: 'Nouilles Royales 1 bq= 7 plats', yield: '1 bq = 7 plats', steps: 'Préparer Nouille Royale (285g) et ajouter Topping herbes (4g) au dressage.', ings: 'Nouille Royale 285g | Topping herbes 4g' },
+{ id: 59, folder: 'Réseau', cat: 'Traiteur', title: 'Salade des canuts', yield: '1 salade', steps: 'Assembler Salade Mélangée (30g), Lentilles cuites (140g), Cervelle de canut pot (35g), oeuf poché (1 pce), saucisson lyonnais (35g), Croutons rondelle (3) et Topping persil (2g).', ings: 'Salade Mélangée 30g | Lentilles cuites 140g | Cervelle de canut pot 35g | oeuf poché 1 pce | saucisson lyonnais 35g | Croutons rondelle 3 | Topping persil 2g' },
+{ id: 60, folder: 'Réseau', cat: 'Traiteur', title: 'Cervelle de canut (pour 10 pots)', yield: '10 pots', steps: 'Mélanger Cream cheese (300g) et Persillade jardin du midi (50g) puis répartir en 10 pots.', ings: 'Cream cheese 300g | Persillade jardin du midi 50g' }];
 /* __EMBEDDED_STATE_HOOK__ */
 const EMBEDDED_SNAPSHOT = null;
 function buildDefaultQtyMap(prods, scale) {
@@ -1198,6 +1164,15 @@ ft.recipeLines = JSON.parse(JSON.stringify(defFt.recipeLines));
 }
 if ((!Array.isArray(ft.traiteurLinks) || !ft.traiteurLinks.length) && defFt.traiteurLinks) {
 ft.traiteurLinks = JSON.parse(JSON.stringify(defFt.traiteurLinks));
+}
+const hasGroupedTraiteur = (parsed.fts || []).some(function(x) {
+return x && x.cat === 'Traiteur' && x.id >= 25 && x.id <= 36 && /Classiques Tradition|Miches Garnies|Gamme Fendus|Les Toastés|Les Burgers|Les 4 Paninis|Snacking Chaud|Grandes Salades|Plats du Jour/.test(x.title || '');
+});
+if (hasGroupedTraiteur) {
+parsed.fts = (parsed.fts || []).filter(function(x) { return !(x && x.cat === 'Traiteur' && x.id >= 25 && x.id <= 36); });
+def.fts.filter(function(x) { return x.cat === 'Traiteur'; }).forEach(function(tf) {
+if (!parsed.fts.some(function(y) { return y.id === tf.id; })) parsed.fts.push(JSON.parse(JSON.stringify(tf)));
+});
 }
 if (ft.cat === 'Pains & Levain' || ft.cat === 'Viennoiserie & Pâtisserie' || ft.cat === 'Traiteur AH26' || ft.cat === 'Fêtes 2026') {
 ft.cat = defFt.cat;
