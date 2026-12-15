@@ -1788,9 +1788,7 @@ const unitW = Number(p.weightG) || 0;
 const incW = Number(p.incorpoG) || 0;
 const rawDoughG = Math.round(totalPieces * unitW);
 const rawIncorpoG = Math.round(totalPieces * incW);
-const prodPosMarginPct = Math.max(0, Number((shopData.productDoughMarginPct && shopData.productDoughMarginPct[p.id]) || 0));
-const prodExtraDoughG = Math.round(rawDoughG * (prodPosMarginPct / 100));
-const lineDoughG = (rawDoughG * marginFactor) + prodExtraDoughG;
+const lineDoughG = rawDoughG * marginFactor;
 doughRawTotalsG[p.dough] += rawDoughG;
 doughTotalsG[p.dough] += lineDoughG;
 if (p.incorpoName && incW > 0) {
@@ -1814,8 +1812,6 @@ traiteurQty: autoNeed,
 totalPieces: totalPieces,
 rawDoughG: rawDoughG,
 rawIncorpoG: rawIncorpoG,
-prodMarginPct: prodPosMarginPct,
-prodExtraDoughG: prodExtraDoughG,
 lineDoughG: Math.round(lineDoughG)
 };
 doughProducts[p.dough].push(bItem);
@@ -1840,6 +1836,10 @@ const flourUsageG = {};
 const levainBreakdown = [];
 let totalLevainNeededG = 0;
 state.doughBases.forEach(function(d) {
+const doughPosMarginPct = Math.max(0, Number((shopData.doughMarginPct && shopData.doughMarginPct[d.id]) || 0));
+if (doughPosMarginPct > 0 && (doughTotalsG[d.id] || 0) > 0) {
+doughTotalsG[d.id] = (doughTotalsG[d.id] || 0) * (1 + (doughPosMarginPct / 100));
+}
 const totalDoughG = Math.round(doughTotalsG[d.id] || 0);
 if (totalDoughG <= 0) return;
 const petBreads = doughProducts[d.id] || [];
@@ -2005,6 +2005,7 @@ const targetDow = dt.getDay();
 const weather = getWeatherForShopDate(shopId, dateISO);
 const vac = getVacationForDate(dateISO);
 const holiday = getHolidayName(dateISO);
+const opStatus = getShopOpeningStatus(shopId, dateISO);
 const validDates = Object.keys(shopData.validatedDates || {}).filter(function(d) {
 return d !== dateISO && parseISODate(d).getDay() === targetDow && shopData.dailyForecasts[d];
 }).sort();
@@ -2013,6 +2014,11 @@ const s1Date = addDaysISO(dateISO, -7);
 const n1Date = addDaysISO(dateISO, -364); // Même jour de la semaine à N-1 (52 semaines)
 let weatherFactor = weather && weather.factor ? weather.factor : 1.0;
 let reasons = [];
+if (!opStatus.isOpen) {
+reasons.push('⛔ ' + opStatus.label);
+} else if (opStatus.isExceptional) {
+reasons.push('🔓 ' + opStatus.label);
+}
 if (weather) {
 reasons.push(weather.icon + ' ' + weather.label + ' (' + weather.tmax + '°C)');
 }
@@ -3265,7 +3271,7 @@ html += '<div class="flex flex-wrap items-center gap-2">';
 html += '<span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-sky-50 text-sky-900 border border-sky-200">🎒 ' + esc(shopMeta.zone) + '</span>';
 html += '<button type="button" id="open-copy-days-btn" class="rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold px-3 py-2">📋 Copier un jour → plusieurs jours</button>';
 html += '<button type="button" id="toggle-julvis-panel-btn" class="rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-3 py-2">🤖 Conseils Julius IA</button>';
-html += (canManageProductDoughMargin() ? '<button type="button" id="fcast-prod-margin-btn" class="rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-3 py-2">➕ Marge Pâte / Produit</button>' : '') + '<button type="button" id="fcast-manage-prods-btn" class="rounded-xl bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold px-3 py-2">➕/🗑️ Produits & Liens</button><button type="button" id="print-trat-pat-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-2">🖨️ Imprimer Prévisions Traiteur / Pâtisserie</button>';
+html += (canManageProductDoughMargin() ? '<button type="button" id="fcast-prod-margin-btn" class="rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-3 py-2">➕ Marge Pâte / Pétrie</button>' : '') + '<button type="button" id="fcast-manage-prods-btn" class="rounded-xl bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold px-3 py-2">➕/🗑️ Produits & Liens</button><button type="button" id="print-trat-pat-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-2">🖨️ Imprimer Prévisions Traiteur / Pâtisserie</button>';
 html += '</div></div>';
 html += '<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2.5">';
 const famColors = {
@@ -3317,9 +3323,7 @@ weekDates.forEach(function(dIso, idx) {
 html += '<option value="' + idx + '"' + (idx === focusIdx ? ' selected' : '') + '>' + WEEK_LABELS[idx] + ' ' + formatShortFR(dIso) + '</option>';
 });
 html += '</select>';
-if (jAdvice.suggestions.length > 0) {
-html += '<button type="button" data-julvis-apply-all="' + focusDate + '" class="rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-3 py-1.5">✓ Appliquer les ' + jAdvice.suggestions.length + ' conseils sur ce jour</button>';
-}
+html += '<span class="rounded-xl bg-indigo-100 border border-indigo-300 text-indigo-950 text-[11px] font-extrabold px-3 py-1.5">💡 Conseils uniquement — Décision 100% boutique</span>';
 html += '<button type="button" id="close-julvis-panel-btn" class="rounded-lg bg-white border border-indigo-200 text-indigo-900 text-xs font-bold px-2.5 py-1.5">Fermer</button>';
 html += '</div></div>';
 if (!jAdvice.suggestions.length) {
@@ -3330,7 +3334,7 @@ jAdvice.suggestions.slice(0, 18).forEach(function(sg) {
 html += '<div class="bg-white rounded-xl border border-indigo-200 p-2.5 flex items-center justify-between gap-2 text-xs">';
 html += '<div><div class="font-bold text-stone-900">' + esc(sg.prodName) + '</div>';
 html += '<div class="text-[11px] text-slate-500">Actuel : <strong>' + sg.currentQty + '</strong> → Conseillé : <strong class="text-indigo-700">' + sg.suggestedQty + '</strong> (' + (sg.deltaCA >= 0 ? '+' : '') + sg.deltaCA + '€)</div></div>';
-html += '<button type="button" data-julvis-one="' + focusDate + ':' + sg.prodId + ':' + sg.suggestedQty + '" class="rounded-lg bg-indigo-100 hover:bg-indigo-700 hover:text-white text-indigo-900 font-bold px-2.5 py-1 shrink-0 transition">Appliquer</button>';
+html += '<span class="rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-900 font-bold px-2 py-1 shrink-0 text-[10.5px]">' + (sg.deltaQty >= 0 ? '+' : '') + sg.deltaQty + ' pces</span>';
 html += '</div>';
 });
 html += '</div>';
@@ -3653,7 +3657,7 @@ showToast('🔄 Prévisions S-1 / N-1 insérées sur la semaine (' + updatedCell
 };
 document.getElementById('import-hist-csv-btn').onclick = openImportHistoryModal;
 const fcastMargBtn = document.getElementById('fcast-prod-margin-btn');
-if (fcastMargBtn) fcastMargBtn.onclick = function() { openProductDoughMarginModal(shopId); };
+if (fcastMargBtn) fcastMargBtn.onclick = function() { openDoughMarginModal(shopId); };
 const fcastProdBtn = document.getElementById('fcast-manage-prods-btn');
 if (fcastProdBtn) fcastProdBtn.onclick = function() { openAdminProductModal(); };
 document.getElementById('print-trat-pat-btn').onclick = function() { openMultiDayPrintModal(['traiteur', 'patisserie']); };
@@ -3827,7 +3831,7 @@ html += '<div><h2 class="font-extrabold text-base text-stone-900">Feuilles de P�
 html += '<p class="text-xs text-slate-500">Sur la feuille du <strong>' + esc(formatFullFR(activeDate)) + '</strong>, les quantités de pains sont celles du <strong>' + esc(formatShortFR(activeDate)) + '</strong> et la <strong>Pétrie Levain BioBise</strong> est celle du <strong>' + esc(lvCard.targetFullFR) + '</strong>.</p></div>';
 html += '<div class="flex flex-wrap items-center gap-2">';
 if (canManageProductDoughMargin()) {
-html += '<button type="button" id="prod-dough-margin-btn" class="rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-3 py-2 shadow-sm">➕ Marge Pâte / Produit (' + esc((SHOPS.find(function(s){return s.id===shopId;})||{name:shopId}).name.split(' ')[0]) + ')</button>';
+html += '<button type="button" id="prod-dough-margin-btn" class="rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-3 py-2 shadow-sm">➕ Marge Pâte / Pétrie (' + esc((SHOPS.find(function(s){return s.id===shopId;})||{name:shopId}).name.split(' ')[0]) + ')</button>';
 }
 if (isAdmin) {
 html += '<button type="button" id="admin-add-dough-btn" class="rounded-xl bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold px-3 py-2 shadow-sm">🔐 Direction : Ajouter / Modifier une Pétrie</button>';
@@ -3897,8 +3901,7 @@ html += '<th class="px-3 py-2 text-left">Détail Poids des Pains (Qté × Poids 
 html += '</tr></thead><tbody class="divide-y divide-stone-100">';
 calc.breadItems.forEach(function(b) {
 const multSep = b.startsWithDigit ? ' × ' : ' ';
-const pMargTxt = (b.prodMarginPct > 0) ? (' (+' + b.prodMarginPct + '% pâte = +' + b.prodExtraDoughG + 'g)') : '';
-const formulaLine = b.totalPieces + multSep + b.cleanName + ' ' + b.weightG + 'g = ' + b.rawDoughG + 'g' + pMargTxt;
+const formulaLine = b.totalPieces + multSep + b.cleanName + ' ' + b.weightG + 'g = ' + b.rawDoughG + 'g';
 const incNote = b.incorpoG > 0 ? (' (+ ' + b.totalPieces + '×' + b.incorpoG + 'g ' + b.incorpoName + ' = ' + b.rawIncorpoG + 'g)') : '';
 html += '<tr class="hover:bg-amber-50/40">';
 html += '<td class="px-3 py-1.5 font-bold text-stone-900">' + esc(b.cleanName) + ' <span class="text-[11px] font-semibold text-slate-500">(' + b.weightG + 'g)</span></td>';
@@ -4059,7 +4062,7 @@ switchTab('flour');
 };
 const pMargBtn = document.getElementById('prod-dough-margin-btn');
 if (pMargBtn) {
-pMargBtn.onclick = function() { openProductDoughMarginModal(shopId); };
+pMargBtn.onclick = function() { openDoughMarginModal(shopId); };
 }
 if (isAdmin) {
 const addDBtn = document.getElementById('admin-add-dough-btn');
@@ -4223,7 +4226,7 @@ showToast('✅ Pétrie enregistrée et synchronisée (avec liaison Levain / Fari
 }
 mountEditor();
 }
-function openProductDoughMarginModal(targetShopId) {
+function openDoughMarginModal(targetShopId) {
 if (!canManageProductDoughMargin()) {
 showToast('Action réservée à la Direction ou à un profil autorisé', 'error');
 return;
@@ -4231,34 +4234,33 @@ return;
 const sId = targetShopId || session.activeShopId;
 const sd = state.shops[sId];
 const sMeta = SHOPS.find(function(x) { return x.id === sId; }) || { name: sId };
-if (!sd.productDoughMarginPct || typeof sd.productDoughMarginPct !== 'object') sd.productDoughMarginPct = {};
-const doughProds = state.products.filter(function(p) { return !!p.dough; });
+if (!sd.doughMarginPct || typeof sd.doughMarginPct !== 'object') sd.doughMarginPct = {};
+const listDoughs = (state.doughBases || []).filter(function(d) { return d && d.id; });
 let m = '<div class="space-y-3 text-xs">';
-m += '<div class="rounded-xl bg-indigo-50 border border-indigo-200 p-3 text-indigo-950 font-medium">➕ <strong>Marge positive de pâte par produit — ' + esc(sMeta.name) + ' :</strong> Ajoute un % de pâte supplémentaire uniquement sur les produits choisis pour <strong>ce magasin uniquement</strong>, sans impacter les autres boutiques ni les autres pétries.</div>';
+m += '<div class="rounded-xl bg-indigo-50 border border-indigo-200 p-3 text-indigo-950 font-medium">➕ <strong>Marge positive de pâte par pétrie — ' + esc(sMeta.name) + ' :</strong> Ajoute un % de pâte supplémentaire uniquement sur les pétries choisies pour <strong>ce magasin uniquement</strong>, sans impacter les autres boutiques ni les autres pétries.</div>';
 m += '<div class="max-h-72 overflow-y-auto border border-stone-200 rounded-xl divide-y divide-stone-100">';
-doughProds.forEach(function(pr) {
-const curPct = Math.max(0, Number(sd.productDoughMarginPct[pr.id]) || 0);
-const dObj = state.doughBases.find(function(d) { return d.id === pr.dough; });
+listDoughs.forEach(function(db) {
+const curPct = Math.max(0, Number(sd.doughMarginPct[db.id]) || 0);
 m += '<div class="p-2.5 flex items-center justify-between gap-2 hover:bg-stone-50">';
-m += '<div><div class="font-bold text-stone-900">' + esc(pr.name) + '</div><div class="text-[10.5px] text-slate-500">Pétrie : ' + esc(dObj ? dObj.name.replace('Pétrie ', '') : pr.dough) + ' • Poids ' + (pr.weightG || 0) + 'g</div></div>';
-m += '<div class="flex items-center gap-1.5 shrink-0"><span class="text-[11px] font-bold text-slate-600">+</span><input type="number" step="0.5" min="0" max="200" data-pdm-inp="' + esc(pr.id) + '" value="' + curPct + '" class="w-16 rounded-lg border border-indigo-300 bg-white px-2 py-1 text-center font-extrabold text-indigo-950"><span class="font-bold text-slate-700">%</span></div>';
+m += '<div><div class="font-bold text-stone-900">' + esc(db.name) + '</div><div class="text-[10.5px] text-slate-500">T° ' + esc(db.temp || '—') + ' • ' + esc(db.knead || '') + '</div></div>';
+m += '<div class="flex items-center gap-1.5 shrink-0"><span class="text-[11px] font-bold text-slate-600">+</span><input type="number" step="0.5" min="0" max="200" data-dm-inp="' + esc(db.id) + '" value="' + curPct + '" class="w-16 rounded-lg border border-indigo-300 bg-white px-2 py-1 text-center font-extrabold text-indigo-950"><span class="font-bold text-slate-700">%</span></div>';
 m += '</div>';
 });
 m += '</div>';
-m += '<div class="flex justify-end gap-2 pt-2"><button type="button" id="pdm-save-btn" class="rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold px-5 py-2.5">💾 Enregistrer pour ' + esc(sMeta.name) + '</button></div></div>';
-openModal('Marge Positive Pâte / Produit — ' + sMeta.name, m, false);
-document.getElementById('pdm-save-btn').onclick = function() {
-document.querySelectorAll('[data-pdm-inp]').forEach(function(inp) {
-const pid = inp.getAttribute('data-pdm-inp');
+m += '<div class="flex justify-end gap-2 pt-2"><button type="button" id="dm-save-btn" class="rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold px-5 py-2.5">💾 Enregistrer pour ' + esc(sMeta.name) + '</button></div></div>';
+openModal('Marge Positive de Pâte / Pétrie — ' + sMeta.name, m, false);
+document.getElementById('dm-save-btn').onclick = function() {
+document.querySelectorAll('[data-dm-inp]').forEach(function(inp) {
+const did = inp.getAttribute('data-dm-inp');
 const v = Math.max(0, Math.min(200, Number(inp.value) || 0));
-if (v > 0) sd.productDoughMarginPct[pid] = v;
-else delete sd.productDoughMarginPct[pid];
+if (v > 0) sd.doughMarginPct[did] = v;
+else delete sd.doughMarginPct[did];
 });
 sd.updatedAt = Date.now();
 pushCloudDelta('admin');
 closeModal();
-renderTabPetries();
-showToast('✅ Marges pâte / produit enregistrées pour ' + sMeta.name);
+renderActiveTab();
+showToast('✅ Marges de pâte par pétrie enregistrées pour ' + sMeta.name);
 };
 }
 
@@ -6761,7 +6763,7 @@ const accMain = Array.isArray(acc.tabs) ? acc.tabs : DEFAULT_SHOP_ALLOWED_MAIN;
 const accSub = Array.isArray(acc.subTabs) ? acc.subTabs : DEFAULT_SHOP_ALLOWED_SUB;
 html += '<div class="bg-stone-50 border border-stone-200 rounded-xl p-3 text-xs space-y-2">';
 html += '<div class="flex flex-wrap items-center justify-between gap-2">';
-html += '<div class="flex flex-wrap items-center gap-2"><span class="font-extrabold text-stone-900">' + esc(acc.name) + '</span> <span class="px-2 py-0.5 rounded-full text-[10px] ' + (isAct ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-slate-600') + '">' + (isAct ? 'Actif' : 'Désactivé') + '</span> <span class="text-slate-500">(' + esc(sTxt) + ')</span> <label class="inline-flex items-center gap-1 ml-2 font-bold text-indigo-900 cursor-pointer"><input type="checkbox" data-acc-edit-pmargin="' + esc(acc.id) + '"' + (acc.canProductDoughMargin ? ' checked' : '') + ' class="accent-indigo-700"><span>Marge pâte / produit</span></label></div>';
+html += '<div class="flex flex-wrap items-center gap-2"><span class="font-extrabold text-stone-900">' + esc(acc.name) + '</span> <span class="px-2 py-0.5 rounded-full text-[10px] ' + (isAct ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-slate-600') + '">' + (isAct ? 'Actif' : 'Désactivé') + '</span> <span class="text-slate-500">(' + esc(sTxt) + ')</span> <label class="inline-flex items-center gap-1 ml-2 font-bold text-indigo-900 cursor-pointer"><input type="checkbox" data-acc-edit-pmargin="' + esc(acc.id) + '"' + (acc.canProductDoughMargin ? ' checked' : '') + ' class="accent-indigo-700"><span>Marge pâte / pétrie</span></label></div>';
 html += '<div class="flex items-center gap-1.5">';
 html += '<button type="button" data-toggle-acc="' + esc(acc.id) + '" class="rounded-lg bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold px-2.5 py-1">' + (isAct ? 'Désactiver' : 'Activer') + '</button>';
 html += '<button type="button" data-del-acc="' + esc(acc.id) + '" class="rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold px-2.5 py-1">Supprimer</button>';
