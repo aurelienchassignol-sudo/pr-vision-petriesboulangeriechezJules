@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://ntfy.sh https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://ntfy.sh https://api.github.com https://api.zelty.fr; object-src 'none'; base-uri 'none'; form-action 'none';">
 <meta name="referrer" content="no-referrer">
 <title>Chez Jules — Portail Unifié Réseau & Production (9 Boutiques • v8)</title>
 <style>
@@ -1239,6 +1239,211 @@ if (!parsed.locks) parsed.locks = {};
 parsed.schema = '2027.3';
 return parsed;
 }
+
+function ensureZeltyState() {
+if (!state.zeltySettings || typeof state.zeltySettings !== 'object') {
+state.zeltySettings = {
+enabled: false,
+apiKey: '',
+baseUrl: 'https://api.zelty.fr',
+shopMappings: {},
+lastSyncAt: null,
+lastSyncStatus: ''
+};
+}
+if (!state.zeltySettings.shopMappings || typeof state.zeltySettings.shopMappings !== 'object') {
+state.zeltySettings.shopMappings = {};
+}
+if (!state.realSalesHistory || typeof state.realSalesHistory !== 'object') {
+state.realSalesHistory = {}; // { shopId: { 'YYYY-MM-DD': { totalCA, byFamily: {}, qtyByProduct: {}, source, syncedAt } } }
+}
+SHOPS.forEach(function(s) {
+if (!state.realSalesHistory[s.id]) state.realSalesHistory[s.id] = {};
+});
+}
+
+function getRealSaleRecord(shopId, dateISO) {
+ensureZeltyState();
+const sm = state.realSalesHistory[shopId];
+if (sm && sm[dateISO] && typeof sm[dateISO] === 'object') return sm[dateISO];
+return null;
+}
+
+function getRealSaleCA(shopId, dateISO) {
+const rec = getRealSaleRecord(shopId, dateISO);
+if (rec && Number.isFinite(Number(rec.totalCA)) && Number(rec.totalCA) > 0) {
+return Math.round(Number(rec.totalCA));
+}
+const sd = state.shops[shopId];
+if (sd && sd.validatedDates && sd.validatedDates[dateISO] && sd.dailyForecasts && sd.dailyForecasts[dateISO]) {
+const c = computeDateProduction(sd, dateISO);
+return Math.round(c.estimatedCA || 0);
+}
+return 0;
+}
+
+function getRealSaleQty(shopId, dateISO, prodId) {
+const rec = getRealSaleRecord(shopId, dateISO);
+if (rec && rec.qtyByProduct && rec.qtyByProduct[prodId] !== undefined && rec.qtyByProduct[prodId] !== null) {
+return Number(rec.qtyByProduct[prodId]);
+}
+const sd = state.shops[shopId];
+return getHistoricalRealQty(sd, dateISO, prodId);
+}
+
+function inferFamilyFromZeltyItem(item) {
+const raw = String((item && (item.category || item.family || item.tags || item.name)) || '').toLowerCase();
+if (raw.indexOf('pâtiss') !== -1 || raw.indexOf('patiss') !== -1 || raw.indexOf('tarte') !== -1 || raw.indexOf('éclair') !== -1 || raw.indexOf('flan') !== -1 || raw.indexOf('bûche') !== -1) return 'Pâtisserie';
+if (raw.indexOf('traiteur') !== -1 || raw.indexOf('sand') !== -1 || raw.indexOf('salade') !== -1 || raw.indexOf('burger') !== -1 || raw.indexOf('panini') !== -1 || raw.indexOf('quiche') !== -1) return 'Traiteur';
+if (raw.indexOf('viennois') !== -1 || raw.indexOf('croissant') !== -1 || raw.indexOf('choc') !== -1 || raw.indexOf('cookie') !== -1) return 'Viennoiserie';
+if (raw.indexOf('brioch') !== -1 || raw.indexOf('nanterre') !== -1 || raw.indexOf('mie') !== -1) return 'Brioche';
+return 'Pain';
+}
+
+function matchProductIdFromZeltyName(rawName) {
+const norm = String(rawName || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+if (!norm) return null;
+for (let i = 0; i < state.products.length; i++) {
+const p = state.products[i];
+const pn = String(p.name || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+if (pn === norm || (norm.length >= 5 && pn.indexOf(norm) !== -1) || (pn.length >= 5 && norm.indexOf(pn) !== -1)) {
+return p.id;
+}
+}
+return null;
+}
+
+async function syncZeltySalesForRange(startISO, endISO, targetShopIdOrAll) {
+ensureZeltyState();
+const cfg = state.zeltySettings;
+const apiKey = String(cfg.apiKey || '').trim();
+if (!apiKey) {
+throw new Error('Clé API Zelty manquante : renseignez-la dans Admin & Supervision.');
+}
+const baseUrl = String(cfg.baseUrl || 'https://api.zelty.fr').replace(/\/+$/, '');
+const shopsToSync = (targetShopIdOrAll && targetShopIdOrAll !== 'ALL')
+? SHOPS.filter(function(s) { return s.id === targetShopIdOrAll; })
+: SHOPS.filter(function(s) {
+const m = cfg.shopMappings[s.id];
+return !!(m && m.enabled && String(m.zeltyStoreId || '').trim());
+});
+if (!shopsToSync.length) {
+throw new Error('Aucune boutique Zelty activée avec un ID magasin.');
+}
+const headers = {
+'Authorization': 'Bearer ' + apiKey,
+'Accept': 'application/json'
+};
+let syncedDays = 0;
+let syncedShops = 0;
+for (let i = 0; i < shopsToSync.length; i++) {
+const s = shopsToSync[i];
+const mapCfg = cfg.shopMappings[s.id] || {};
+const zStoreId = encodeURIComponent(String(mapCfg.zeltyStoreId || '').trim());
+const url = baseUrl + '/2.10/orders?store_id=' + zStoreId + '&from=' + encodeURIComponent(startISO + 'T00:00:00Z') + '&to=' + encodeURIComponent(endISO + 'T23:59:59Z') + '&limit=500';
+const res = await fetch(url, { method: 'GET', headers: headers, cache: 'no-store' });
+if (!res.ok) {
+const errTxt = await res.text().catch(function() { return ''; });
+throw new Error('Zelty API (' + s.name + ' • HTTP ' + res.status + ') : ' + errTxt.slice(0, 120));
+}
+const data = await res.json();
+const orders = Array.isArray(data) ? data : (Array.isArray(data.orders) ? data.orders : (Array.isArray(data.data) ? data.data : []));
+const byDay = {};
+orders.forEach(function(ord) {
+if (!ord) return;
+const rawDt = String(ord.created_at || ord.date || ord.closed_at || '').slice(0, 10);
+if (!/^\d{4}-\d{2}-\d{2}$/.test(rawDt)) return;
+if (!byDay[rawDt]) byDay[rawDt] = { totalCA: 0, byFamily: { 'Pain': 0, 'Brioche': 0, 'Viennoiserie': 0, 'Traiteur': 0, 'Pâtisserie': 0 }, qtyByProduct: {} };
+const ordTotal = (Number(ord.total_amount || ord.total || ord.amount_ttc || 0) || 0) / (ord.total_cents ? 100 : 1);
+byDay[rawDt].totalCA += ordTotal;
+const items = Array.isArray(ord.items) ? ord.items : (Array.isArray(ord.lines) ? ord.lines : []);
+items.forEach(function(it) {
+const q = Math.max(0, Number(it.quantity || it.qty || 1) || 0);
+const fam = inferFamilyFromZeltyItem(it);
+const lineAmt = Number(it.total_amount || it.price || 0) || 0;
+byDay[rawDt].byFamily[fam] = (byDay[rawDt].byFamily[fam] || 0) + lineAmt;
+const pid = matchProductIdFromZeltyName(it.name || it.title || it.label || '');
+if (pid) {
+byDay[rawDt].qtyByProduct[pid] = (byDay[rawDt].qtyByProduct[pid] || 0) + q;
+}
+});
+});
+Object.keys(byDay).forEach(function(dIso) {
+const dayRec = byDay[dIso];
+dayRec.totalCA = Math.round(dayRec.totalCA * 100) / 100;
+dayRec.source = 'Zelty API';
+dayRec.syncedAt = Date.now();
+state.realSalesHistory[s.id][dIso] = dayRec;
+// Also populate dailyForecasts for S-1/N-1 fallback if not manually validated
+const sd = state.shops[s.id];
+if (sd && !(sd.validatedDates && sd.validatedDates[dIso])) {
+if (!sd.dailyForecasts[dIso]) sd.dailyForecasts[dIso] = {};
+Object.keys(dayRec.qtyByProduct).forEach(function(pid) {
+sd.dailyForecasts[dIso][pid] = dayRec.qtyByProduct[pid];
+});
+}
+syncedDays++;
+});
+syncedShops++;
+}
+cfg.lastSyncAt = Date.now();
+cfg.lastSyncStatus = 'OK (' + syncedShops + ' boutique(s), ' + syncedDays + ' jour(s))';
+saveLocal(false);
+return { syncedShops: syncedShops, syncedDays: syncedDays };
+}
+
+function openSalesS1Modal(shopId, weekDates) {
+ensureZeltyState();
+const sMeta = SHOPS.find(function(s) { return s.id === shopId; }) || SHOPS[0];
+const sd = state.shops[shopId];
+let totalCAS1 = 0;
+let rowsHtml = '';
+weekDates.forEach(function(dIso, idx) {
+const s1Iso = addDaysISO(dIso, -7);
+const rec = getRealSaleRecord(shopId, s1Iso);
+const caS1 = getRealSaleCA(shopId, s1Iso);
+totalCAS1 += caS1;
+const calcForecast = computeDateProduction(sd, dIso);
+const diffVsForecast = caS1 - calcForecast.estimatedCA;
+rowsHtml += '<tr class="hover:bg-amber-50/40">';
+rowsHtml += '<td class="p-2 font-bold text-stone-900">' + WEEK_LABELS[idx] + ' ' + formatShortFR(dIso) + ' <span class="text-[10px] text-slate-500">(S-1 : ' + formatShortFR(s1Iso) + ')</span></td>';
+rowsHtml += '<td class="p-2 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ' + (rec && rec.source === 'Zelty API' ? 'bg-emerald-100 text-emerald-900' : 'bg-stone-100 text-slate-700') + '">' + esc(rec && rec.source ? rec.source : 'Historique / Est.') + '</span></td>';
+rowsHtml += '<td class="p-2 text-right font-extrabold text-stone-900">' + caS1.toLocaleString('fr-FR') + ' €</td>';
+rowsHtml += '<td class="p-2 text-right text-slate-600">' + calcForecast.estimatedCA.toLocaleString('fr-FR') + ' €</td>';
+rowsHtml += '<td class="p-2 text-center font-bold ' + (diffVsForecast >= 0 ? 'text-emerald-700' : 'text-rose-700') + '">' + (diffVsForecast >= 0 ? '+' : '') + diffVsForecast.toLocaleString('fr-FR') + ' €</td>';
+rowsHtml += '</tr>';
+});
+const html = '<div class="space-y-3 text-xs">' +
+'<div class="flex flex-wrap items-center justify-between gap-2 bg-stone-50 border border-stone-200 rounded-xl p-3">' +
+'<div><div class="font-extrabold text-sm text-stone-900">📊 Détail Ventes S-1 — ' + esc(sMeta.name) + '</div><div class="text-slate-500">Semaine S-1 du ' + formatShortFR(addDaysISO(weekDates[0], -7)) + ' au ' + formatShortFR(addDaysISO(weekDates[6], -7)) + '</div></div>' +
+'<div class="text-right"><div class="text-[10px] uppercase font-bold text-slate-500">Total CA S-1</div><div class="text-lg font-extrabold text-emerald-800">' + totalCAS1.toLocaleString('fr-FR') + ' €</div></div>' +
+'</div>' +
+'<div class="overflow-x-auto border border-stone-200 rounded-xl"><table class="w-full text-xs"><thead class="bg-stone-100 text-slate-700"><tr>' +
+'<th class="p-2 text-left">Jour</th><th class="p-2 text-center">Source</th><th class="p-2 text-right">CA S-1 Réel</th><th class="p-2 text-right">Prév. Semaine</th><th class="p-2 text-center">Écart</th>' +
+'</tr></thead><tbody class="divide-y divide-stone-100">' + rowsHtml + '</tbody></table></div>' +
+'<div class="flex flex-wrap justify-end gap-2 pt-1">' +
+'<button type="button" id="modal-zelty-sync-s1-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-4 py-2">🔄 Actualiser S-1 depuis Zelty API</button>' +
+'</div></div>';
+openModal('Ventes S-1 — ' + sMeta.name, html, false);
+const zBtn = document.getElementById('modal-zelty-sync-s1-btn');
+if (zBtn) {
+zBtn.onclick = async function() {
+try {
+zBtn.disabled = true;
+zBtn.textContent = '⏳ Synchro Zelty...';
+const res = await syncZeltySalesForRange(addDaysISO(weekDates[0], -7), addDaysISO(weekDates[6], -1), shopId);
+showToast('✅ Zelty : ' + res.syncedDays + ' jour(s) S-1 synchronisés');
+closeModal();
+if (session.tab === 'forecast') renderTabForecast();
+} catch (err) {
+showToast('❌ ' + err.message, 'error');
+zBtn.disabled = false;
+zBtn.textContent = '🔄 Actualiser S-1 depuis Zelty API';
+}
+};
+}
+}
+
 
 function inferFlourCodeFromName(ingName) {
 const low = String(ingName || '').toLowerCase();
@@ -3268,7 +3473,22 @@ html += '<button type="button" id="wk-today-btn" class="rounded-xl bg-stone-800 
 html += '<input type="date" id="wk-jump-date" value="' + session.weekMondayISO + '" class="rounded-xl border border-stone-300 px-2.5 py-1.5 text-xs font-semibold">';
 html += '</div>';
 html += '<div class="flex flex-wrap items-center gap-2">';
-html += '<span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-sky-50 text-sky-900 border border-sky-200">🎒 ' + esc(shopMeta.zone) + '</span>';
+html += 'ensureZeltyState();
+let caS1Week = 0, caN1Week = 0;
+weekDates.forEach(function(dIso) {
+  caS1Week += getRealSaleCA(shopId, addDaysISO(dIso, -7));
+  caN1Week += getRealSaleCA(shopId, addDaysISO(dIso, -364));
+});
+const manualCaN1Val = (shop.manualCaN1ByWeek && shop.manualCaN1ByWeek[weekDates[0]] !== undefined) ? Number(shop.manualCaN1ByWeek[weekDates[0]]) : caN1Week;
+html += '<div class="flex flex-wrap items-center gap-1.5 bg-stone-50 border border-stone-300 rounded-xl px-2.5 py-1 text-xs">';
+html += '<span class="font-bold text-emerald-900">CA S-1 : <strong>' + caS1Week.toLocaleString('fr-FR') + ' €</strong></span>';
+html += '<button type="button" id="view-sales-s1-btn" class="rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-950 font-extrabold px-2 py-0.5 text-[11px]">👁️ Ventes S-1</button>';
+html += '<span class="text-stone-300">|</span>';
+html += '<label for="fcast-ca-n1-inp" class="font-bold text-amber-950">CA N-1 :</label>';
+html += '<input id="fcast-ca-n1-inp" type="number" min="0" value="' + Math.round(manualCaN1Val) + '" class="w-24 rounded-lg border border-amber-400 bg-white px-2 py-0.5 text-right font-extrabold text-stone-900 text-xs">';
+html += '<span class="font-bold text-stone-600">€</span>';
+html += '</div>';
+html += <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-sky-50 text-sky-900 border border-sky-200">🎒 ' + esc(shopMeta.zone) + '</span>';
 html += '<button type="button" id="open-copy-days-btn" class="rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold px-3 py-2">📋 Copier un jour → plusieurs jours</button>';
 html += '<button type="button" id="toggle-julvis-panel-btn" class="rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-3 py-2">🤖 Conseils Julius IA</button>';
 html += (canManageProductDoughMargin() ? '<button type="button" id="fcast-prod-margin-btn" class="rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-3 py-2">➕ Marge Pâte / Pétrie</button>' : '') + '<button type="button" id="fcast-manage-prods-btn" class="rounded-xl bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold px-3 py-2">➕/🗑️ Produits & Liens</button><button type="button" id="print-trat-pat-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-2">🖨️ Imprimer Prévisions Traiteur / Pâtisserie</button>';
@@ -3401,7 +3621,7 @@ const calc = dayCalcs[idx];
 const isValidated = !!(shop.validatedDates && shop.validatedDates[dIso]);
 const opSt = getShopOpeningStatus(shopId, dIso);
 const headBg = !opSt.isOpen ? 'bg-slate-200' : (calc.caStatus === 'UNDER' ? 'bg-amber-50' : (calc.caStatus === 'OVER' ? 'bg-rose-50' : 'bg-stone-100'));
-html += '<th colspan="3" class="p-2 border-r border-stone-300 min-w-[168px] align-top ' + headBg + '">';
+html += '<th colspan="4" class="p-2 border-r border-stone-300 min-w-[216px] align-top ' + headBg + '">';
 html += '<div class="flex items-center justify-between gap-1">';
 html += '<span class="font-extrabold text-stone-900 text-xs">' + WEEK_LABELS[idx] + ' ' + formatShortFR(dIso) + '</span>';
 if (isValidated) html += '<span class="text-[9px] bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded font-bold" title="Journée validée dans l\'historique">✓ Validé</span>';
@@ -3440,6 +3660,7 @@ html += '<th class="sticky-col px-3 py-1 text-left border-r border-stone-300 bg-
 visibleIndexes.forEach(function() {
 html += '<th class="px-1 py-1 text-center w-11 border-r border-stone-200 font-semibold" title="Semaine dernière (J-7)">S-1</th>';
 html += '<th class="px-1 py-1 text-center w-11 border-r border-stone-200 font-semibold" title="Année dernière (-52 sem.)">N-1</th>';
+html += '<th class="px-1 py-1 text-center w-14 border-r border-stone-200 font-bold text-amber-900 bg-amber-50/80" title="Vente réelle N-1 (-52 sem.)">Vente N-1</th>';
 html += '<th class="px-1.5 py-1 text-center w-16 border-r border-stone-300 font-extrabold text-amber-950 bg-amber-100/60">Prév.</th>';
 });
 html += '</tr></thead>';
@@ -3459,10 +3680,12 @@ const dIso = weekDates[idx];
 const mapDay = ensureDayForecastExists(shop, dIso);
 const curVal = Number(mapDay[p.id]) || 0;
 const autoT = Math.ceil(dayCalcs[idx].traiteurNeeds[p.id] || 0);
-const s1Val = getHistoricalRealQty(shop, addDaysISO(dIso, -7), p.id);
-const n1Val = getHistoricalRealQty(shop, addDaysISO(dIso, -364), p.id);
+const s1Val = getRealSaleQty(shopId, addDaysISO(dIso, -7), p.id);
+const n1Val = getRealSaleQty(shopId, addDaysISO(dIso, -364), p.id);
+const venteN1Val = getRealSaleQty(shopId, addDaysISO(dIso, -364), p.id);
 html += '<td class="px-1 py-1.5 text-center text-[11px] text-slate-500 bg-stone-50/70 border-r border-stone-100 font-medium">' + (s1Val !== '' ? s1Val : '') + '</td>';
 html += '<td class="px-1 py-1.5 text-center text-[11px] text-slate-500 bg-stone-50/70 border-r border-stone-200 font-medium">' + (n1Val !== '' ? n1Val : '') + '</td>';
+html += '<td class="px-1 py-1.5 text-center text-[11px] text-amber-950 bg-amber-50/60 border-r border-stone-200 font-bold">' + (venteN1Val !== '' ? venteN1Val : '') + '</td>';
 html += '<td class="px-1.5 py-1 text-center border-r border-stone-300">';
 html += '<input type="number" min="0" data-fcast-date="' + dIso + '" data-fcast-pid="' + p.id + '" value="' + curVal + '" class="fcast-inp w-14 rounded-lg border border-stone-300 focus:border-amber-600 focus:ring-1 focus:ring-amber-500 px-1.5 py-1 text-center font-extrabold text-stone-900 text-xs">';
 if (autoT > 0) {
@@ -3477,7 +3700,7 @@ html += '<tr class="bg-stone-50 font-semibold text-[11px] border-t border-stone-
 html += '<td class="sticky-col px-3 py-1.5 border-r border-stone-300 bg-stone-100 font-bold text-stone-700">Sous-total CA ' + esc(fam) + '</td>';
 visibleIndexes.forEach(function(idx) {
 const v = Math.round(dayCalcs[idx].caByFamily[fam] || 0);
-html += '<td colspan="3" class="px-2 py-1.5 text-right border-r border-stone-300 font-bold text-stone-800">' + v + ' €</td>';
+html += '<td colspan="4" class="px-2 py-1.5 text-right border-r border-stone-300 font-bold text-stone-800">' + v + ' €</td>';
 });
 html += '</tr>';
 });
@@ -3485,7 +3708,7 @@ html += '<tr class="bg-stone-900 text-white font-extrabold text-xs">';
 html += '<td class="sticky-col px-3 py-2 border-r border-stone-700 bg-stone-900 text-amber-300">TOTAL CA PRÉVISIONNEL TTC</td>';
 visibleIndexes.forEach(function(idx) {
 const c = dayCalcs[idx];
-html += '<td colspan="3" class="px-2 py-2 text-right border-r border-stone-700">' + c.estimatedCA + ' € <span class="text-[10px] font-normal text-stone-300">/ ' + c.targetCA + '€</span></td>';
+html += '<td colspan="4" class="px-2 py-2 text-right border-r border-stone-700">' + c.estimatedCA + ' € <span class="text-[10px] font-normal text-stone-300">/ ' + c.targetCA + '€</span></td>';
 });
 html += '</tr>';
 html += '</tbody></table></div></div>';
@@ -3494,6 +3717,32 @@ const activeEl = document.activeElement;
 const focusMeta = (activeEl && activeEl.classList && activeEl.classList.contains('fcast-inp'))
 ? { date: activeEl.getAttribute('data-fcast-date'), pid: activeEl.getAttribute('data-fcast-pid'), selStart: activeEl.selectionStart, selEnd: activeEl.selectionEnd }
 : null;
+ensureZeltyState();
+const zCfg = state.zeltySettings;
+let zHtml = '<div class="bg-white rounded-2xl border-2 border-emerald-300 shadow-sm p-4 space-y-3">';
+zHtml += '<div class="flex flex-wrap items-center justify-between gap-3">';
+zHtml += '<div><h3 class="font-extrabold text-base text-stone-900">🔌 Intégration API Zelty — Ventes & CA en Direct</h3>';
+zHtml += '<p class="text-xs text-slate-500">Ajoutez votre clé API Zelty, associez les boutiques concernées et synchronisez les ventes/CA (S-1 & N-1) en direct.</p></div>';
+zHtml += '<div class="flex flex-wrap items-center gap-2 text-xs">';
+zHtml += '<span class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold">' + esc(zCfg.lastSyncStatus || 'Jamais synchronisé') + '</span>';
+zHtml += '<button type="button" id="zelty-save-btn" class="rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-bold px-3.5 py-2">💾 Enregistrer Clé API</button>';
+zHtml += '<button type="button" id="zelty-sync-all-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-4 py-2">🔄 Synchroniser Ventes Zelty</button>';
+zHtml += '</div></div>';
+zHtml += '<div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">';
+zHtml += '<label class="flex items-center gap-2 bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 font-bold cursor-pointer"><input type="checkbox" id="zelty-enabled-cb"' + (zCfg.enabled ? ' checked' : '') + ' class="w-4 h-4 accent-emerald-700"> <span>Activer la liaison Zelty</span></label>';
+zHtml += '<div><label class="block font-bold mb-1">Clé API Zelty (Bearer Token)</label><input id="zelty-api-key-inp" type="password" value="' + esc(zCfg.apiKey || '') + '" placeholder="zk_live_..." class="w-full rounded-lg border border-stone-300 px-2.5 py-1.5 font-mono"></div>';
+zHtml += '<div><label class="block font-bold mb-1">URL API Zelty</label><input id="zelty-base-url-inp" type="text" value="' + esc(zCfg.baseUrl || 'https://api.zelty.fr') + '" class="w-full rounded-lg border border-stone-300 px-2.5 py-1.5 font-mono"></div>';
+zHtml += '</div>';
+zHtml += '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs">';
+SHOPS.forEach(function(s) {
+  const m = zCfg.shopMappings[s.id] || { enabled: false, zeltyStoreId: '' };
+  zHtml += '<div class="rounded-xl border border-stone-200 bg-stone-50 p-2.5 flex items-center justify-between gap-2">';
+  zHtml += '<label class="flex items-center gap-1.5 font-bold text-stone-900 cursor-pointer truncate"><input type="checkbox" data-zelty-shop-en="' + s.id + '"' + (m.enabled ? ' checked' : '') + ' class="accent-emerald-700"> <span class="truncate">' + esc(s.name) + '</span></label>';
+  zHtml += '<input type="text" data-zelty-shop-id="' + s.id + '" value="' + esc(m.zeltyStoreId || '') + '" placeholder="ID Zelty" class="w-24 rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs font-mono text-center">';
+  zHtml += '</div>';
+});
+zHtml += '</div></div>';
+html = zHtml + html;
 container.innerHTML = html;
 const fScrollEl = document.getElementById('forecast-table-scroll');
 if (fScrollEl) fScrollEl.addEventListener('scroll', syncStickyForecastHeaderTop, { passive: true });
@@ -3618,6 +3867,16 @@ registerCAAlert(shopId, weekDates, outDays.join(' | '), weekDiffPct, 'Validation
 }
 renderTabForecast();
 showToast('✅ Semaine validée : elle alimentera S-1, N-1 et Julius IA !');
+};
+const viewS1Btn = document.getElementById('view-sales-s1-btn');
+if (viewS1Btn) viewS1Btn.onclick = function() { openSalesS1Modal(shopId, weekDates); };
+const caN1Inp = document.getElementById('fcast-ca-n1-inp');
+if (caN1Inp) caN1Inp.onchange = function(e) {
+  if (!shop.manualCaN1ByWeek) shop.manualCaN1ByWeek = {};
+  shop.manualCaN1ByWeek[weekDates[0]] = Math.max(0, Number(e.target.value) || 0);
+  shop.updatedAt = Date.now();
+  pushCloudDelta('forecast');
+  showToast('💾 CA N-1 enregistré pour la semaine');
 };
 document.getElementById('open-copy-days-btn').onclick = openCopyDayModal;
 document.getElementById('apply-s1-n1-week-btn').onclick = function() {
@@ -7025,6 +7284,37 @@ html += '<div class="font-bold text-slate-900">💬 État de la liaison GitHub &
 html += '<div id="gh-diag-msg">Cliquez sur <strong>🧪 Tester Connexion GitHub</strong> pour vérifier si votre navigateur peut joindre GitHub et envoyer un fichier.</div>';
 html += '</div></div></div>';
 container.innerHTML = html;
+function saveZeltyFromDOM() {
+  ensureZeltyState();
+  zCfg.enabled = !!document.getElementById('zelty-enabled-cb').checked;
+  zCfg.apiKey = (document.getElementById('zelty-api-key-inp').value || '').trim();
+  zCfg.baseUrl = (document.getElementById('zelty-base-url-inp').value || 'https://api.zelty.fr').trim();
+  SHOPS.forEach(function(s) {
+    const enEl = container.querySelector('[data-zelty-shop-en="' + s.id + '"]');
+    const idEl = container.querySelector('[data-zelty-shop-id="' + s.id + '"]');
+    zCfg.shopMappings[s.id] = { enabled: !!(enEl && enEl.checked), zeltyStoreId: (idEl && idEl.value || '').trim() };
+  });
+  saveLocal(false);
+}
+const zSaveBtn = document.getElementById('zelty-save-btn');
+if (zSaveBtn) zSaveBtn.onclick = function() { saveZeltyFromDOM(); showToast('🔌 Configuration API Zelty enregistrée'); };
+const zSyncBtn = document.getElementById('zelty-sync-all-btn');
+if (zSyncBtn) zSyncBtn.onclick = async function() {
+  saveZeltyFromDOM();
+  try {
+    zSyncBtn.disabled = true;
+    zSyncBtn.textContent = '⏳ Synchro Zelty...';
+    const dEnd = todayISO();
+    const dStart = addDaysISO(dEnd, -14);
+    const res = await syncZeltySalesForRange(dStart, dEnd, 'ALL');
+    showToast('✅ Zelty : ' + res.syncedShops + ' boutique(s), ' + res.syncedDays + ' jour(s) synchronisés');
+    renderTabNetwork();
+  } catch (err) {
+    showToast('❌ ' + err.message, 'error');
+    zSyncBtn.disabled = false;
+    zSyncBtn.textContent = '🔄 Synchroniser Ventes Zelty';
+  }
+};
 document.getElementById('sec-save-key-btn').onclick = function() {
 if (!state.securitySettings) state.securitySettings = { cloudEnabled: true, networkKey: '' };
 state.securitySettings.networkKey = document.getElementById('sec-net-key').value.trim();
