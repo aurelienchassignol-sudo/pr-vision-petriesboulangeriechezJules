@@ -4,7 +4,7 @@
     "cloudEnabled": true,
     "networkKey": ""
   },
-  "updatedAt": 1797346145134,
+  "updatedAt": 1797422474688,
   "caAlertSettings": {
     "minPct": -5,
     "maxPct": 10
@@ -31610,11 +31610,11 @@
   "sosList": [],
   "rhLedger": [],
   "flourHistory": [],
-  "lastMidnightBackupDate": "2026-12-15",
+  "lastMidnightBackupDate": "2026-12-16",
   "locks": {
     "direction": {
       "deviceId": "pc_qp0rod29_mxioe5tc",
-      "ts": 1797346162784,
+      "ts": 1797831954551,
       "revokedAt": 0
     },
     "zola": {
