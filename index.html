@@ -3473,7 +3473,7 @@ html += '<button type="button" id="wk-today-btn" class="rounded-xl bg-stone-800 
 html += '<input type="date" id="wk-jump-date" value="' + session.weekMondayISO + '" class="rounded-xl border border-stone-300 px-2.5 py-1.5 text-xs font-semibold">';
 html += '</div>';
 html += '<div class="flex flex-wrap items-center gap-2">';
-html += 'ensureZeltyState();
+ensureZeltyState();
 let caS1Week = 0, caN1Week = 0;
 weekDates.forEach(function(dIso) {
   caS1Week += getRealSaleCA(shopId, addDaysISO(dIso, -7));
@@ -3488,7 +3488,7 @@ html += '<label for="fcast-ca-n1-inp" class="font-bold text-amber-950">CA N-1 :<
 html += '<input id="fcast-ca-n1-inp" type="number" min="0" value="' + Math.round(manualCaN1Val) + '" class="w-24 rounded-lg border border-amber-400 bg-white px-2 py-0.5 text-right font-extrabold text-stone-900 text-xs">';
 html += '<span class="font-bold text-stone-600">€</span>';
 html += '</div>';
-html += <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-sky-50 text-sky-900 border border-sky-200">🎒 ' + esc(shopMeta.zone) + '</span>';
+html += '<span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-sky-50 text-sky-900 border border-sky-200">🎒 ' + esc(shopMeta.zone) + '</span>';
 html += '<button type="button" id="open-copy-days-btn" class="rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold px-3 py-2">📋 Copier un jour → plusieurs jours</button>';
 html += '<button type="button" id="toggle-julvis-panel-btn" class="rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-3 py-2">🤖 Conseils Julius IA</button>';
 html += (canManageProductDoughMargin() ? '<button type="button" id="fcast-prod-margin-btn" class="rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-3 py-2">➕ Marge Pâte / Pétrie</button>' : '') + '<button type="button" id="fcast-manage-prods-btn" class="rounded-xl bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold px-3 py-2">➕/🗑️ Produits & Liens</button><button type="button" id="print-trat-pat-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-2">🖨️ Imprimer Prévisions Traiteur / Pâtisserie</button>';
@@ -3717,32 +3717,6 @@ const activeEl = document.activeElement;
 const focusMeta = (activeEl && activeEl.classList && activeEl.classList.contains('fcast-inp'))
 ? { date: activeEl.getAttribute('data-fcast-date'), pid: activeEl.getAttribute('data-fcast-pid'), selStart: activeEl.selectionStart, selEnd: activeEl.selectionEnd }
 : null;
-ensureZeltyState();
-const zCfg = state.zeltySettings;
-let zHtml = '<div class="bg-white rounded-2xl border-2 border-emerald-300 shadow-sm p-4 space-y-3">';
-zHtml += '<div class="flex flex-wrap items-center justify-between gap-3">';
-zHtml += '<div><h3 class="font-extrabold text-base text-stone-900">🔌 Intégration API Zelty — Ventes & CA en Direct</h3>';
-zHtml += '<p class="text-xs text-slate-500">Ajoutez votre clé API Zelty, associez les boutiques concernées et synchronisez les ventes/CA (S-1 & N-1) en direct.</p></div>';
-zHtml += '<div class="flex flex-wrap items-center gap-2 text-xs">';
-zHtml += '<span class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold">' + esc(zCfg.lastSyncStatus || 'Jamais synchronisé') + '</span>';
-zHtml += '<button type="button" id="zelty-save-btn" class="rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-bold px-3.5 py-2">💾 Enregistrer Clé API</button>';
-zHtml += '<button type="button" id="zelty-sync-all-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-4 py-2">🔄 Synchroniser Ventes Zelty</button>';
-zHtml += '</div></div>';
-zHtml += '<div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">';
-zHtml += '<label class="flex items-center gap-2 bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 font-bold cursor-pointer"><input type="checkbox" id="zelty-enabled-cb"' + (zCfg.enabled ? ' checked' : '') + ' class="w-4 h-4 accent-emerald-700"> <span>Activer la liaison Zelty</span></label>';
-zHtml += '<div><label class="block font-bold mb-1">Clé API Zelty (Bearer Token)</label><input id="zelty-api-key-inp" type="password" value="' + esc(zCfg.apiKey || '') + '" placeholder="zk_live_..." class="w-full rounded-lg border border-stone-300 px-2.5 py-1.5 font-mono"></div>';
-zHtml += '<div><label class="block font-bold mb-1">URL API Zelty</label><input id="zelty-base-url-inp" type="text" value="' + esc(zCfg.baseUrl || 'https://api.zelty.fr') + '" class="w-full rounded-lg border border-stone-300 px-2.5 py-1.5 font-mono"></div>';
-zHtml += '</div>';
-zHtml += '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs">';
-SHOPS.forEach(function(s) {
-  const m = zCfg.shopMappings[s.id] || { enabled: false, zeltyStoreId: '' };
-  zHtml += '<div class="rounded-xl border border-stone-200 bg-stone-50 p-2.5 flex items-center justify-between gap-2">';
-  zHtml += '<label class="flex items-center gap-1.5 font-bold text-stone-900 cursor-pointer truncate"><input type="checkbox" data-zelty-shop-en="' + s.id + '"' + (m.enabled ? ' checked' : '') + ' class="accent-emerald-700"> <span class="truncate">' + esc(s.name) + '</span></label>';
-  zHtml += '<input type="text" data-zelty-shop-id="' + s.id + '" value="' + esc(m.zeltyStoreId || '') + '" placeholder="ID Zelty" class="w-24 rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs font-mono text-center">';
-  zHtml += '</div>';
-});
-zHtml += '</div></div>';
-html = zHtml + html;
 container.innerHTML = html;
 const fScrollEl = document.getElementById('forecast-table-scroll');
 if (fScrollEl) fScrollEl.addEventListener('scroll', syncStickyForecastHeaderTop, { passive: true });
@@ -7283,9 +7257,37 @@ html += '<div id="gh-diag-panel" class="rounded-xl border border-slate-200 bg-sl
 html += '<div class="font-bold text-slate-900">💬 État de la liaison GitHub & explication des messages :</div>';
 html += '<div id="gh-diag-msg">Cliquez sur <strong>🧪 Tester Connexion GitHub</strong> pour vérifier si votre navigateur peut joindre GitHub et envoyer un fichier.</div>';
 html += '</div></div></div>';
+ensureZeltyState();
+const zCfg = state.zeltySettings;
+let zHtml = '<div class="bg-white rounded-2xl border-2 border-emerald-300 shadow-sm p-4 space-y-3">';
+zHtml += '<div class="flex flex-wrap items-center justify-between gap-3">';
+zHtml += '<div><h3 class="font-extrabold text-base text-stone-900">🔌 Intégration API Zelty — Ventes & CA en Direct</h3>';
+zHtml += '<p class="text-xs text-slate-500">Ajoutez votre clé API Zelty, associez les boutiques concernées et synchronisez les ventes/CA (S-1 & N-1) en direct.</p></div>';
+zHtml += '<div class="flex flex-wrap items-center gap-2 text-xs">';
+zHtml += '<span class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold">' + esc(zCfg.lastSyncStatus || 'Jamais synchronisé') + '</span>';
+zHtml += '<button type="button" id="zelty-save-btn" class="rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-bold px-3.5 py-2">💾 Enregistrer Clé API</button>';
+zHtml += '<button type="button" id="zelty-sync-all-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-4 py-2">🔄 Synchroniser Ventes Zelty</button>';
+zHtml += '</div></div>';
+zHtml += '<div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">';
+zHtml += '<label class="flex items-center gap-2 bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 font-bold cursor-pointer"><input type="checkbox" id="zelty-enabled-cb"' + (zCfg.enabled ? ' checked' : '') + ' class="w-4 h-4 accent-emerald-700"> <span>Activer la liaison Zelty</span></label>';
+zHtml += '<div><label class="block font-bold mb-1">Clé API Zelty (Bearer Token)</label><input id="zelty-api-key-inp" type="password" value="' + esc(zCfg.apiKey || '') + '" placeholder="zk_live_..." class="w-full rounded-lg border border-stone-300 px-2.5 py-1.5 font-mono"></div>';
+zHtml += '<div><label class="block font-bold mb-1">URL API Zelty</label><input id="zelty-base-url-inp" type="text" value="' + esc(zCfg.baseUrl || 'https://api.zelty.fr') + '" class="w-full rounded-lg border border-stone-300 px-2.5 py-1.5 font-mono"></div>';
+zHtml += '</div>';
+zHtml += '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs">';
+SHOPS.forEach(function(s) {
+  const m = zCfg.shopMappings[s.id] || { enabled: false, zeltyStoreId: '' };
+  zHtml += '<div class="rounded-xl border border-stone-200 bg-stone-50 p-2.5 flex items-center justify-between gap-2">';
+  zHtml += '<label class="flex items-center gap-1.5 font-bold text-stone-900 cursor-pointer truncate"><input type="checkbox" data-zelty-shop-en="' + s.id + '"' + (m.enabled ? ' checked' : '') + ' class="accent-emerald-700"> <span class="truncate">' + esc(s.name) + '</span></label>';
+  zHtml += '<input type="text" data-zelty-shop-id="' + s.id + '" value="' + esc(m.zeltyStoreId || '') + '" placeholder="ID Zelty" class="w-24 rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs font-mono text-center">';
+  zHtml += '</div>';
+});
+zHtml += '</div></div>';
+
+html += zHtml;
 container.innerHTML = html;
 function saveZeltyFromDOM() {
   ensureZeltyState();
+  const zCfg = state.zeltySettings;
   zCfg.enabled = !!document.getElementById('zelty-enabled-cb').checked;
   zCfg.apiKey = (document.getElementById('zelty-api-key-inp').value || '').trim();
   zCfg.baseUrl = (document.getElementById('zelty-base-url-inp').value || 'https://api.zelty.fr').trim();
