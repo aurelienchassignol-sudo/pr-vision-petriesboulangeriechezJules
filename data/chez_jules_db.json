@@ -4,10 +4,10 @@
     "cloudEnabled": true,
     "networkKey": ""
   },
-  "updatedAt": 1797422474688,
+  "updatedAt": 1797840648141,
   "caAlertSettings": {
     "minPct": -5,
-    "maxPct": 10
+    "maxPct": 9
   },
   "caAlertsLog": [
     {
@@ -17567,7 +17567,7 @@
       "validatedDates": {},
       "manualWeather": {},
       "flourOrder": {},
-      "updatedAt": 1797335547397,
+      "updatedAt": 1797840648187,
       "plainPwd": "berthelot",
       "vphProdTarget": 168,
       "vphSaleTarget": 160,
@@ -31610,12 +31610,11 @@
   "sosList": [],
   "rhLedger": [],
   "flourHistory": [],
-  "lastMidnightBackupDate": "2026-12-16",
+  "lastMidnightBackupDate": "2026-12-21",
   "locks": {
     "direction": {
       "deviceId": "pc_qp0rod29_mxioe5tc",
-      "ts": 1797831954551,
-      "revokedAt": 0
+      "ts": 0
     },
     "zola": {
       "deviceId": "pc_qp0rod29_mxioe5tc",
@@ -31848,5 +31847,61 @@
       "email": "commandes.mp2@chezjules-fournisseurs.fr"
     }
   ],
-  "deletedRawMaterialIds": []
+  "deletedRawMaterialIds": [],
+  "zeltySettings": {
+    "enabled": true,
+    "apiKey": "Bearer MjcyMDM6sqinZapVdKJTltj45RWjnmN/JiI=",
+    "baseUrl": "https://api.zelty.fr/2.12/",
+    "shopMappings": {
+      "zola": {
+        "enabled": true,
+        "zeltyStoreId": ""
+      },
+      "jaures": {
+        "enabled": true,
+        "zeltyStoreId": ""
+      },
+      "vitton": {
+        "enabled": true,
+        "zeltyStoreId": ""
+      },
+      "brotteaux": {
+        "enabled": true,
+        "zeltyStoreId": "Jules Brotteaux"
+      },
+      "berthelot": {
+        "enabled": false,
+        "zeltyStoreId": ""
+      },
+      "beynost": {
+        "enabled": true,
+        "zeltyStoreId": ""
+      },
+      "villefranche": {
+        "enabled": true,
+        "zeltyStoreId": ""
+      },
+      "caluire": {
+        "enabled": false,
+        "zeltyStoreId": ""
+      },
+      "saintpaul": {
+        "enabled": true,
+        "zeltyStoreId": ""
+      }
+    },
+    "lastSyncAt": null,
+    "lastSyncStatus": ""
+  },
+  "realSalesHistory": {
+    "zola": {},
+    "jaures": {},
+    "vitton": {},
+    "brotteaux": {},
+    "berthelot": {},
+    "beynost": {},
+    "villefranche": {},
+    "caluire": {},
+    "saintpaul": {}
+  }
 }
