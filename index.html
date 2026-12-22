@@ -770,28 +770,56 @@ const DEFAULT_PRODUCTS = [
 { id: 'tr_rosette', name: 'Sandwich Rosette (Ficelle Trad)', family: 'Traiteur', dough: null, price: 4.60, defQty: 12, bridge: { prodId: 'ficelle_trad', factor: 1 } },
 { id: 'tr_jb', name: 'Sandwich Jambon Beurre (1/2 Baguette Trad)', family: 'Traiteur', dough: null, price: 4.60, defQty: 20, bridge: { prodId: 'trad_bag', factor: 0.5 } },
 { id: 'tr_je', name: 'Sandwich Jambon Emmental (Miche Sésame)', family: 'Traiteur', dough: null, price: 4.60, defQty: 16, bridge: { prodId: 'psand_ses', factor: 1 } },
-{ id: 'tr_classiques_miche', name: 'Poulet Mayo / Tout Fromage / Basque / Thon Crud.', family: 'Traiteur', dough: null, price: 4.80, defQty: 36, bridge: { prodId: 'psand_nat', factor: 1 } },
+{ id: 'tr_poulet_mayo', name: 'Sandwich Poulet Mayo (Miche Nat)', family: 'Traiteur', dough: null, price: 4.80, defQty: 9, bridge: { prodId: 'psand_nat', factor: 1 } },
+{ id: 'tr_tout_fromage', name: 'Sandwich Tout Fromage (Miche Nat)', family: 'Traiteur', dough: null, price: 4.80, defQty: 9, bridge: { prodId: 'psand_nat', factor: 1 } },
+{ id: 'tr_basque', name: 'Sandwich Basque (Miche Nat)', family: 'Traiteur', dough: null, price: 4.80, defQty: 9, bridge: { prodId: 'psand_nat', factor: 1 } },
+{ id: 'tr_thon_crud', name: 'Sandwich Thon Crudités (Miche Nat)', family: 'Traiteur', dough: null, price: 4.80, defQty: 9, bridge: { prodId: 'psand_nat', factor: 1 } },
 { id: 'tr_berger', name: 'Sandwich Berger Chèvre Miel (Miche 5 Graines)', family: 'Traiteur', dough: null, price: 4.80, defQty: 12, bridge: { prodId: 'psand_gra', factor: 1 } },
 { id: 'tr_dolce_vita', name: 'Dolce Vita Italien (1/8 Plaque Focaccia)', family: 'Traiteur', dough: null, price: 5.80, defQty: 16, bridge: { prodId: 'focaccia_plaque', factor: 0.125 } },
 { id: 'tr_muesli', name: 'Sandwich Muesli (Sportif Rond 160g)', family: 'Traiteur', dough: null, price: 4.80, defQty: 8, bridge: { prodId: 'sportif_sand', factor: 1 } },
-{ id: 'tr_ciappo_duo', name: 'Fendu Tartare Saumon & Pan Bagno (Ciappo 180g)', family: 'Traiteur', dough: null, price: 6.50, defQty: 12, bridge: { prodId: 'ciappo_180', factor: 1 } },
+{ id: 'tr_tartare_saumon', name: 'Fendu Tartare Saumon (Ciappo 180g)', family: 'Traiteur', dough: null, price: 6.50, defQty: 6, bridge: { prodId: 'ciappo_180', factor: 1 } },
+{ id: 'tr_pan_bagnat', name: 'Fendu Pan Bagnat (Ciappo 180g)', family: 'Traiteur', dough: null, price: 6.50, defQty: 6, bridge: { prodId: 'ciappo_180', factor: 1 } },
 { id: 'tr_truite', name: 'Sandwich Truite Fumée (1/2 Baguette Gaspard)', family: 'Traiteur', dough: null, price: 6.50, defQty: 8, bridge: { prodId: 'gaspard_sand2', factor: 0.5 } },
 { id: 'tr_greenwich', name: 'Fendu Greenwich Falafel (Pain Maïs-Épinard)', family: 'Traiteur', dough: null, price: 6.50, defQty: 8, bridge: { prodId: 'mais_epinard', factor: 1 } },
-{ id: 'tr_toastes', name: 'Toastés Poulet Bacon / Lyonnais / Cousin', family: 'Traiteur', dough: null, price: 5.80, defQty: 18, bridge: { prodId: 'psand_nat', factor: 1 } },
-{ id: 'tr_burgers', name: 'Jenny\'s Burg / Fish à Papa / Double From', family: 'Traiteur', dough: null, price: 6.20, defQty: 16, bridge: { prodId: 'burger_ses', factor: 1 } },
-{ id: 'tr_burgoeur', name: 'Burg\'œuf / Petit Fish Burg', family: 'Traiteur', dough: null, price: 3.50, defQty: 6, bridge: { prodId: 'petit_burger', factor: 1 } },
-{ id: 'tr_paninis', name: 'Paninis (Jambon-From, Tex Mex, Fromage, Farwest)', family: 'Traiteur', dough: null, price: 5.20, defQty: 20, bridge: { prodId: 'panini_pain', factor: 1 } },
+{ id: 'tr_toaste_poulet', name: 'Toasté Poulet Bacon (Miche Nat)', family: 'Traiteur', dough: null, price: 5.80, defQty: 6, bridge: { prodId: 'psand_nat', factor: 1 } },
+{ id: 'tr_toaste_lyonnais', name: 'Toasté Lyonnais (Miche Nat)', family: 'Traiteur', dough: null, price: 5.80, defQty: 6, bridge: { prodId: 'psand_nat', factor: 1 } },
+{ id: 'tr_toaste_cousin', name: 'Toasté Cousin (Miche Nat)', family: 'Traiteur', dough: null, price: 5.80, defQty: 6, bridge: { prodId: 'psand_nat', factor: 1 } },
+{ id: 'tr_burger_jenny', name: 'Burger Jenny\'s Burg (Bun Ciappo)', family: 'Traiteur', dough: null, price: 6.20, defQty: 6, bridge: { prodId: 'burger_ses', factor: 1 } },
+{ id: 'tr_burger_fish', name: 'Burger Fish à Papa (Bun Ciappo)', family: 'Traiteur', dough: null, price: 6.20, defQty: 5, bridge: { prodId: 'burger_ses', factor: 1 } },
+{ id: 'tr_burger_double', name: 'Burger Double From (Bun Ciappo)', family: 'Traiteur', dough: null, price: 6.20, defQty: 5, bridge: { prodId: 'burger_ses', factor: 1 } },
+{ id: 'tr_burgoeur', name: 'Burg\'œuf (Petit Burger 70g)', family: 'Traiteur', dough: null, price: 3.50, defQty: 3, bridge: { prodId: 'petit_burger', factor: 1 } },
+{ id: 'tr_petit_fish', name: 'Petit Fish Burg (Petit Burger 70g)', family: 'Traiteur', dough: null, price: 3.50, defQty: 3, bridge: { prodId: 'petit_burger', factor: 1 } },
+{ id: 'tr_panini_jf', name: 'Panini Jambon Fromage', family: 'Traiteur', dough: null, price: 5.20, defQty: 5, bridge: { prodId: 'panini_pain', factor: 1 } },
+{ id: 'tr_panini_texmex', name: 'Panini Tex Mex', family: 'Traiteur', dough: null, price: 5.20, defQty: 5, bridge: { prodId: 'panini_pain', factor: 1 } },
+{ id: 'tr_panini_from', name: 'Panini Fromage', family: 'Traiteur', dough: null, price: 5.20, defQty: 5, bridge: { prodId: 'panini_pain', factor: 1 } },
+{ id: 'tr_panini_farwest', name: 'Panini Farwest', family: 'Traiteur', dough: null, price: 5.20, defQty: 5, bridge: { prodId: 'panini_pain', factor: 1 } },
 { id: 'tr_croq', name: 'Croq Toasté (2 tr. Pain de Mie = 1/4 moule)', family: 'Traiteur', dough: null, price: 4.80, defQty: 12, bridge: { prodId: 'pain_de_mie', factor: 0.25 } },
-{ id: 'tr_tartapain', name: 'Les Tartapains (Flammekueche / Chèvre Miel)', family: 'Traiteur', dough: null, price: 3.50, defQty: 12, bridge: { prodId: 'tartapain_base', factor: 1 } },
+{ id: 'tr_tartapain_flamm', name: 'Tartapain Flammekueche', family: 'Traiteur', dough: null, price: 3.50, defQty: 6, bridge: { prodId: 'tartapain_base', factor: 1 } },
+{ id: 'tr_tartapain_chevre', name: 'Tartapain Chèvre Miel', family: 'Traiteur', dough: null, price: 3.50, defQty: 6, bridge: { prodId: 'tartapain_base', factor: 1 } },
 { id: 'tr_saucbrioche', name: 'Saucisson Brioché Snacking', family: 'Traiteur', dough: null, price: 2.90, defQty: 10, bridge: { prodId: 'saucisson_brioche_base', factor: 1 } },
-{ id: 'tr_salades', name: 'Grandes Salades (César, Falafel, Pâtes, Endives, Canuts)', family: 'Traiteur', dough: null, price: 7.90, defQty: 18, bridge: { prodId: 'pain_salade', factor: 1 } },
-{ id: 'tr_plats', name: 'Quiches & Plats Chauds (Gratin Ravioles, Nouilles Royale)', family: 'Traiteur', dough: null, price: 8.50, defQty: 14, bridge: null },
-{ id: 'eclair_choco_van', name: 'Éclairs Chocolat 60% & Vanille', family: 'Pâtisserie', dough: null, weightG: 0, price: 4.00, defQty: 28 },
-{ id: 'tartelette_citron', name: 'Tartelettes Citron Meringuées Sablé Breton', family: 'Pâtisserie', dough: null, weightG: 0, price: 4.50, defQty: 20 },
-{ id: 'tartelette_gamme', name: 'Tartelettes (Praline, Pommes, Framboise, Choc)', family: 'Pâtisserie', dough: null, weightG: 0, price: 4.10, defQty: 28 },
-{ id: 'flan_patissier', name: 'Parts Flan Pâtissier (Vanille, Pistache, Noisette)', family: 'Pâtisserie', dough: null, weightG: 0, price: 3.80, defQty: 24 },
-{ id: 'entremets_indiv', name: 'Pâtisseries & Entremets Individuels / Partager', family: 'Pâtisserie', dough: null, weightG: 0, price: 5.20, defQty: 18 },
-{ id: 'galette_rois', name: 'Galettes des Rois / Bûches Fêtes (4/6p & 6/8p)', family: 'Pâtisserie', dough: null, weightG: 0, price: 28.00, defQty: 2 },
+{ id: 'tr_salade_cesar', name: 'Salade César', family: 'Traiteur', dough: null, price: 7.90, defQty: 4, bridge: { prodId: 'pain_salade', factor: 1 } },
+{ id: 'tr_salade_falafel', name: 'Salade Falachèvre / Falafel', family: 'Traiteur', dough: null, price: 7.90, defQty: 4, bridge: { prodId: 'pain_salade', factor: 1 } },
+{ id: 'tr_salade_pates', name: 'Salade de Pâtes', family: 'Traiteur', dough: null, price: 7.90, defQty: 4, bridge: { prodId: 'pain_salade', factor: 1 } },
+{ id: 'tr_salade_endives', name: 'Salade Endives', family: 'Traiteur', dough: null, price: 7.90, defQty: 3, bridge: { prodId: 'pain_salade', factor: 1 } },
+{ id: 'tr_salade_canuts', name: 'Salade des Canuts', family: 'Traiteur', dough: null, price: 7.90, defQty: 3, bridge: { prodId: 'pain_salade', factor: 1 } },
+{ id: 'tr_quiche', name: 'Quiche du Jour (Part)', family: 'Traiteur', dough: null, price: 4.90, defQty: 6, bridge: null },
+{ id: 'tr_gratin_ravioles', name: 'Gratin de Ravioles', family: 'Traiteur', dough: null, price: 8.50, defQty: 4, bridge: null },
+{ id: 'tr_nouilles_royale', name: 'Nouilles Royales', family: 'Traiteur', dough: null, price: 8.50, defQty: 4, bridge: null },
+{ id: 'eclair_choco', name: 'Éclair Chocolat Noir 60%', family: 'Pâtisserie', dough: null, weightG: 0, price: 4.00, defQty: 14 },
+{ id: 'eclair_vanille', name: 'Éclair Vanille', family: 'Pâtisserie', dough: null, weightG: 0, price: 4.00, defQty: 14 },
+{ id: 'tartelette_citron', name: 'Tartelette Citron Meringuée Sablé Breton', family: 'Pâtisserie', dough: null, weightG: 0, price: 4.50, defQty: 20 },
+{ id: 'tartelette_praline', name: 'Tartelette Praline', family: 'Pâtisserie', dough: null, weightG: 0, price: 4.10, defQty: 7 },
+{ id: 'tartelette_pommes', name: 'Tartelette Pommes', family: 'Pâtisserie', dough: null, weightG: 0, price: 4.10, defQty: 7 },
+{ id: 'tartelette_framboise', name: 'Tartelette Framboise', family: 'Pâtisserie', dough: null, weightG: 0, price: 4.10, defQty: 7 },
+{ id: 'tartelette_choc', name: 'Tartelette Chocolat', family: 'Pâtisserie', dough: null, weightG: 0, price: 4.10, defQty: 7 },
+{ id: 'flan_vanille', name: 'Part Flan Pâtissier Vanille', family: 'Pâtisserie', dough: null, weightG: 0, price: 3.80, defQty: 8 },
+{ id: 'flan_pistache', name: 'Part Flan Pâtissier Pistache', family: 'Pâtisserie', dough: null, weightG: 0, price: 3.80, defQty: 8 },
+{ id: 'flan_noisette', name: 'Part Flan Pâtissier Noisette', family: 'Pâtisserie', dough: null, weightG: 0, price: 3.80, defQty: 8 },
+{ id: 'entremets_indiv', name: 'Entremet / Pâtisserie Individuelle', family: 'Pâtisserie', dough: null, weightG: 0, price: 5.20, defQty: 12 },
+{ id: 'entremets_partager', name: 'Entremet à Partager (4/6p)', family: 'Pâtisserie', dough: null, weightG: 0, price: 24.00, defQty: 6 },
+{ id: 'galette_rois_46', name: 'Galette des Rois 4/6 parts', family: 'Pâtisserie', dough: null, weightG: 0, price: 26.00, defQty: 1 },
+{ id: 'galette_rois_68', name: 'Galette des Rois 6/8 parts', family: 'Pâtisserie', dough: null, weightG: 0, price: 32.00, defQty: 1 },
+{ id: 'buche_fetes_68', name: 'Bûche Fêtes 6/8 parts', family: 'Pâtisserie', dough: null, weightG: 0, price: 34.00, defQty: 1 },
 { id: 'psand_nat', name: 'Pain Sandwich Nature (175g cru)', family: 'Supports Traiteur', dough: 'tradition', weightG: 175, price: 0, defQty: 0 },
 { id: 'psand_ses', name: 'Pain Sandwich Sésame (175g cru)', family: 'Supports Traiteur', dough: 'tradition', weightG: 175, price: 0, defQty: 0 },
 { id: 'psand_gra', name: 'Pain Sandwich 5 Graines (175g cru)', family: 'Supports Traiteur', dough: 'tradition', weightG: 175, price: 0, defQty: 0 },
@@ -1065,6 +1093,15 @@ if (!Array.isArray(parsed.doughBases) || !parsed.doughBases.length) parsed.dough
 if (!Array.isArray(parsed.products) || !parsed.products.length) {
 parsed.products = def.products;
 } else {
+const trPatLegacyIds = ['tr_classiques_miche', 'tr_ciappo_duo', 'tr_toastes', 'tr_burgers', 'tr_burgoeur', 'tr_paninis', 'tr_tartapain', 'tr_salades', 'tr_plats', 'eclair_choco_van', 'tartelette_gamme', 'flan_patissier', 'entremets_indiv', 'galette_rois'];
+if (parsed.products.some(function(p) { return p && trPatLegacyIds.indexOf(p.id) !== -1 && !parsed.products.some(function(x) { return x && x.id === 'tr_poulet_mayo'; }); })) {
+  const newDefIds = ['tr_poulet_mayo','tr_tout_fromage','tr_basque','tr_thon_crud','tr_tartare_saumon','tr_pan_bagnat','tr_toaste_poulet','tr_toaste_lyonnais','tr_toaste_cousin','tr_burger_jenny','tr_burger_fish','tr_burger_double','tr_petit_fish','tr_panini_jf','tr_panini_texmex','tr_panini_from','tr_panini_farwest','tr_tartapain_flamm','tr_tartapain_chevre','tr_salade_cesar','tr_salade_falafel','tr_salade_pates','tr_salade_endives','tr_salade_canuts','tr_quiche','tr_gratin_ravioles','tr_nouilles_royale','eclair_choco','eclair_vanille','tartelette_praline','tartelette_pommes','tartelette_framboise','tartelette_choc','flan_vanille','flan_pistache','flan_noisette','entremets_partager','galette_rois_46','galette_rois_68','buche_fetes_68'];
+  parsed.products = parsed.products.filter(function(p) { return p && ['tr_classiques_miche','tr_ciappo_duo','tr_toastes','tr_burgers','tr_paninis','tr_tartapain','tr_salades','tr_plats','eclair_choco_van','tartelette_gamme','flan_patissier','galette_rois'].indexOf(p.id) === -1; });
+  newDefIds.forEach(function(nid) {
+    const dp = def.products.find(function(x) { return x.id === nid; });
+    if (dp && !parsed.products.some(function(y) { return y && y.id === nid; })) parsed.products.push(JSON.parse(JSON.stringify(dp)));
+  });
+}
 const legacyIds = ['brioche_nanterre', 'brioche_nant_inc', 'bressane_pm', 'briochette'];
 const hasLegacyBrioche = parsed.products.some(function(p) { return p && legacyIds.indexOf(p.id) !== -1; });
 if (hasLegacyBrioche) {
@@ -1736,6 +1773,10 @@ id: 'production',
 label: '🥖 Production',
 subTabs: [
 { id: 'overview', label: '📊 0. Graphiques & Synthèse' },
+{ id: 'forecast', label: '1. Prévisions (Lun → Dim)' },
+{ id: 'petries', label: '2. Pétries & Levain' },
+{ id: 'flour', label: '3. Commandes Farines' },
+{ id: 'raw_materials', label: '4. Matières Premières' },
 { id: 'ft', label: '5. Fiches Techniques' }
 ]
 },
