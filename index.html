@@ -1377,7 +1377,10 @@ for (let i = 0; i < shopsToSync.length; i++) {
 const s = shopsToSync[i];
 const mapCfg = cfg.shopMappings[s.id] || {};
 const zStoreId = encodeURIComponent(String(mapCfg.zeltyStoreId || '').trim());
-const url = baseUrl + '/2.10/orders?store_id=' + zStoreId + '&from=' + encodeURIComponent(startISO + 'T00:00:00Z') + '&to=' + encodeURIComponent(endISO + 'T23:59:59Z') + '&limit=500';
+const isProxyUrl = /\/api\/zelty\/?$/i.test(baseUrl);
+const url = isProxyUrl
+  ? (baseUrl + '?store_id=' + zStoreId + '&from=' + encodeURIComponent(startISO + 'T00:00:00Z') + '&to=' + encodeURIComponent(endISO + 'T23:59:59Z') + '&limit=500')
+  : (baseUrl + '/2.10/orders?store_id=' + zStoreId + '&from=' + encodeURIComponent(startISO + 'T00:00:00Z') + '&to=' + encodeURIComponent(endISO + 'T23:59:59Z') + '&limit=500');
 const res = await fetch(url, { method: 'GET', headers: headers, cache: 'no-store' });
 if (!res.ok) {
 const errTxt = await res.text().catch(function() { return ''; });
