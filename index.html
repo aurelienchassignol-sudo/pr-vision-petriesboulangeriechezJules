@@ -1353,7 +1353,9 @@ async function syncZeltySalesForRange(startISO, endISO, targetShopIdOrAll) {
 ensureZeltyState();
 const cfg = state.zeltySettings;
 const apiKey = String(cfg.apiKey || '').trim();
-if (!apiKey) {
+const baseUrlCheck = String(cfg.baseUrl || 'https://api.zelty.fr').replace(/\/+$/, '');
+const isProxyCheck = /\/api\/zelty\/?$/i.test(baseUrlCheck);
+if (!apiKey && !isProxyCheck) {
 throw new Error('Clé API Zelty manquante : renseignez-la dans Admin & Supervision.');
 }
 const baseUrl = String(cfg.baseUrl || 'https://api.zelty.fr').replace(/\/+$/, '');
@@ -1367,9 +1369,12 @@ if (!shopsToSync.length) {
 throw new Error('Aucune boutique Zelty activée avec un ID magasin.');
 }
 const headers = {
-'Authorization': 'Bearer ' + apiKey,
 'Accept': 'application/json'
 };
+if (apiKey) {
+headers['Authorization'] = 'Bearer ' + apiKey;
+headers['x-zelty-api-key'] = apiKey;
+}
 let syncedDays = 0;
 let syncedShops = 0;
 for (let i = 0; i < shopsToSync.length; i++) {
@@ -3420,7 +3425,10 @@ switchTab(targetSub);
 (function autoSyncZeltyOnLogin() {
   ensureZeltyState();
   const zCfg = state.zeltySettings;
-  if (!zCfg || !zCfg.enabled || !String(zCfg.apiKey || '').trim()) return;
+  if (!zCfg || !zCfg.enabled) return;
+  const zBase = String(zCfg.baseUrl || 'https://api.zelty.fr').replace(/\/+$/, '');
+  const zIsProxy = /\/api\/zelty\/?$/i.test(zBase);
+  if (!String(zCfg.apiKey || '').trim() && !zIsProxy) return;
   const targetScope = (profile === 'direction') ? 'ALL' : session.activeShopId;
   const dEnd = todayISO();
   const dStart = addDaysISO(dEnd, -14);
