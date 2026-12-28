@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://ntfy.sh https://api.github.com https://api.zelty.fr; object-src 'none'; base-uri 'none'; form-action 'none';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://ntfy.sh https://api.github.com https://api.zelty.fr https://previsionspetriesboulangeriechezjul.vercel.app; object-src 'none'; base-uri 'none'; form-action 'none';">
 <meta name="referrer" content="no-referrer">
 <title>Chez Jules — Portail Unifié Réseau & Production (9 Boutiques • v8)</title>
 <style>
@@ -1378,12 +1378,12 @@ const mapCfg = cfg.shopMappings[s.id] || {};
 const zStoreId = encodeURIComponent(String(mapCfg.zeltyStoreId || '').trim());
 const isProxyUrl = /\/api\/zelty\/?$/i.test(baseUrl);
 const url = isProxyUrl
-  ? (baseUrl + '?store_id=' + zStoreId + '&from=' + encodeURIComponent(startISO + 'T00:00:00Z') + '&to=' + encodeURIComponent(endISO + 'T23:59:59Z') + '&limit=500')
-  : (baseUrl + '/2.10/orders?store_id=' + zStoreId + '&from=' + encodeURIComponent(startISO + 'T00:00:00Z') + '&to=' + encodeURIComponent(endISO + 'T23:59:59Z') + '&limit=500');
+  ? (baseUrl + '?store_id=' + zStoreId + '&from=' + encodeURIComponent(startISO) + '&to=' + encodeURIComponent(endISO) + '&limit=500')
+  : (baseUrl + '/2.10/orders?store_id=' + zStoreId + '&from=' + encodeURIComponent(startISO) + '&to=' + encodeURIComponent(endISO) + '&limit=500');
 const res = await fetch(url, { method: 'GET', headers: headers, cache: 'no-store' });
 if (!res.ok) {
 const errTxt = await res.text().catch(function() { return ''; });
-throw new Error('Zelty API (' + s.name + ' • HTTP ' + res.status + ') : ' + errTxt.slice(0, 120));
+throw new Error('Zelty API (' + s.name + ' • HTTP ' + res.status + ') [' + url + '] : ' + errTxt.slice(0, 160));
 }
 const data = await res.json();
 const orders = Array.isArray(data) ? data : (Array.isArray(data.orders) ? data.orders : (Array.isArray(data.data) ? data.data : []));
