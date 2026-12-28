@@ -1353,12 +1353,11 @@ async function syncZeltySalesForRange(startISO, endISO, targetShopIdOrAll) {
 ensureZeltyState();
 const cfg = state.zeltySettings;
 const apiKey = String(cfg.apiKey || '').trim();
-const baseUrlCheck = String(cfg.baseUrl || 'https://api.zelty.fr').replace(/\/+$/, '');
-const isProxyCheck = /\/api\/zelty\/?$/i.test(baseUrlCheck);
-if (!apiKey && !isProxyCheck) {
+const baseUrl = String(cfg.baseUrl || 'https://api.zelty.fr').replace(/\/+$/, '');
+const isProxyUrl = /\/api\/zelty\/?$/i.test(baseUrl);
+if (!apiKey && !isProxyUrl) {
 throw new Error('Clé API Zelty manquante : renseignez-la dans Admin & Supervision.');
 }
-const baseUrl = String(cfg.baseUrl || 'https://api.zelty.fr').replace(/\/+$/, '');
 const shopsToSync = (targetShopIdOrAll && targetShopIdOrAll !== 'ALL')
 ? SHOPS.filter(function(s) { return s.id === targetShopIdOrAll; })
 : SHOPS.filter(function(s) {
@@ -1368,33 +1367,12 @@ return !!(m && m.enabled && String(m.zeltyStoreId || '').trim());
 if (!shopsToSync.length) {
 throw new Error('Aucune boutique Zelty activée avec un ID magasin.');
 }
-const headers = {
-'Accept': 'application/json'
-};
+const headers = { 'Accept': 'application/json' };
 if (apiKey) {
 headers['Authorization'] = 'Bearer ' + apiKey;
 headers['x-zelty-api-key'] = apiKey;
 }
-let syncedDays = 0;
-let syncedShops = 0;
-for (let i = 0; i < shopsToSync.length; i++) {
-const s = shopsToSync[i];
-const mapCfg = cfg.shopMappings[s.id] || {};
-const zStoreId = encodeURIComponent(String(mapCfg.zeltyStoreId || '').trim());
-const isProxyUrl = /\/api\/zelty\/?$/i.test(baseUrl);
-const url = isProxyUrl
-  ? (baseUrl + '?store_id=' + zStoreId + '&from=' + encodeURIComponent(startISO) + '&to=' + encodeURIComponent(endISO) + '&limit=500')
-  : (baseUrl + '/2.10/orders?store_id=' + zStoreId + '&from=' + encodeURIComponent(startISO) + '&to=' + encodeURIComponent(endISO) + '&limit=500');
-const res = await fetch(url, { method: 'GET', headers: headers, cache: 'no-store' });
-if (!res.ok) {
-const errTxt = await res.text().catch(function() { return ''; });
-throw new Error('Zelty API (' + s.name + ' • HTTP ' + res.status + ') [' + url + '] : ' + errTxt.slice(0, 160));
-}
-const data = await res.json();
-const orders = Array.isArray(data)
-  ? data
-  : (Array.isArray(data.orders) ? data.orders : (Array.isArray(data.data) ? data.data : (Array.isArray(data.items) ? data.items : (Array.isArray(data.sales) ? data.sales : []))));
-const byDay = {};
+
 function toDateISO(v) {
   if (typeof v === 'number' && Number.isFinite(v)) {
     const ms = v > 1e12 ? v : v * 1000;
@@ -1407,48 +1385,120 @@ function toDateISO(v) {
   if (!isNaN(parsed)) return formatISODate(new Date(parsed));
   return '';
 }
-orders.forEach(function(ord) {
-if (!ord) return;
-const rawDt = toDateISO(ord.created_at || ord.date || ord.closed_at || ord.day || ord.timestamp);
-if (!/^\d{4}-\d{2}-\d{2}$/.test(rawDt)) return;
-if (!byDay[rawDt]) byDay[rawDt] = { totalCA: 0, byFamily: { 'Pain': 0, 'Brioche': 0, 'Viennoiserie': 0, 'Traiteur': 0, 'Pâtisserie': 0 }, qtyByProduct: {} };
-let ordTotal = Number(ord.total_amount || ord.total || ord.amount_ttc || ord.ca || ord.revenue || 0) || 0;
-if (ord.total_cents || ord.amount_cents) ordTotal = (Number(ord.total_cents || ord.amount_cents) || 0) / 100;
-byDay[rawDt].totalCA += ordTotal;
-const items = Array.isArray(ord.items) ? ord.items : (Array.isArray(ord.lines) ? ord.lines : (Array.isArray(ord.products) ? ord.products : []));
-items.forEach(function(it) {
-const q = Math.max(0, Number(it.quantity || it.qty || it.count || 1) || 0);
-const fam = inferFamilyFromZeltyItem(it);
-const lineAmt = Number(it.total_amount || it.amount || it.price || 0) || 0;
-byDay[rawDt].byFamily[fam] = (byDay[rawDt].byFamily[fam] || 0) + lineAmt;
-const pid = matchProductIdFromZeltyName(it.name || it.title || it.label || it.product_name || '');
-if (pid) {
-byDay[rawDt].qtyByProduct[pid] = (byDay[rawDt].qtyByProduct[pid] || 0) + q;
+
+function extractOrderTotalEur(ord) {
+  if (!ord || typeof ord !== 'object') return 0;
+  // Zelty v2.10 nested price object (often in cents)
+  if (ord.price && typeof ord.price === 'object') {
+    if (ord.price.final_amount_inc_tax !== undefined) return (Number(ord.price.final_amount_inc_tax) || 0) / 100;
+    if (ord.price.amount_inc_tax !== undefined) return (Number(ord.price.amount_inc_tax) || 0) / 100;
+    if (ord.price.total_amount !== undefined) {
+      const v = Number(ord.price.total_amount) || 0;
+      return v > 1000 ? v / 100 : v;
+    }
+    if (ord.price.final_amount !== undefined) return (Number(ord.price.final_amount) || 0) / 100;
+  }
+  if (ord.total_cents !== undefined || ord.amount_cents !== undefined) {
+    return (Number(ord.total_cents || ord.amount_cents) || 0) / 100;
+  }
+  const raw = Number(
+    ord.final_amount_inc_tax ?? ord.amount_inc_tax ?? ord.total_inc_tax ??
+    ord.total_ttc ?? ord.amount_ttc ?? ord.total_amount ?? ord.total ??
+    ord.ca ?? ord.revenue ?? ord.amount ?? 0
+  ) || 0;
+  return raw;
 }
-});
-});
-Object.keys(byDay).forEach(function(dIso) {
-const dayRec = byDay[dIso];
-dayRec.totalCA = Math.round(dayRec.totalCA * 100) / 100;
-dayRec.source = 'Zelty API';
-dayRec.syncedAt = Date.now();
-state.realSalesHistory[s.id][dIso] = dayRec;
-// Also populate dailyForecasts for S-1/N-1 fallback if not manually validated
-const sd = state.shops[s.id];
-if (sd && !(sd.validatedDates && sd.validatedDates[dIso])) {
-if (!sd.dailyForecasts[dIso]) sd.dailyForecasts[dIso] = {};
-Object.keys(dayRec.qtyByProduct).forEach(function(pid) {
-sd.dailyForecasts[dIso][pid] = dayRec.qtyByProduct[pid];
-});
+
+function extractItemPriceEur(it) {
+  if (!it || typeof it !== 'object') return 0;
+  if (it.price && typeof it.price === 'object') {
+    if (it.price.final_amount_inc_tax !== undefined) return (Number(it.price.final_amount_inc_tax) || 0) / 100;
+    if (it.price.amount_inc_tax !== undefined) return (Number(it.price.amount_inc_tax) || 0) / 100;
+  }
+  return Number(it.total_amount || it.amount || it.price || 0) || 0;
 }
-syncedDays++;
-});
-syncedShops++;
+
+// Build list of individual dates from startISO to endISO
+const datesList = [];
+let cur = startISO;
+let guard = 0;
+while (cur <= endISO && guard < 31) {
+  datesList.push(cur);
+  cur = addDaysISO(cur, 1);
+  guard++;
 }
+
+let syncedDays = 0;
+let syncedShops = 0;
+let lastRawPreview = '';
+
+for (let i = 0; i < shopsToSync.length; i++) {
+  const s = shopsToSync[i];
+  const mapCfg = cfg.shopMappings[s.id] || {};
+  const zStoreId = encodeURIComponent(String(mapCfg.zeltyStoreId || '').trim());
+  const byDay = {};
+
+  for (let dIdx = 0; dIdx < datesList.length; dIdx++) {
+    const dayISO = datesList[dIdx];
+    const url = isProxyUrl
+      ? (baseUrl + '?store_id=' + zStoreId + '&from=' + encodeURIComponent(dayISO) + '&to=' + encodeURIComponent(dayISO) + '&limit=500')
+      : (baseUrl + '/2.10/orders?store_id=' + zStoreId + '&from=' + encodeURIComponent(dayISO) + '&to=' + encodeURIComponent(dayISO) + '&limit=500');
+    const res = await fetch(url, { method: 'GET', headers: headers, cache: 'no-store' });
+    if (!res.ok) {
+      const errTxt = await res.text().catch(function() { return ''; });
+      throw new Error('Zelty API (' + s.name + ' • ' + dayISO + ' • HTTP ' + res.status + ') : ' + errTxt.slice(0, 140));
+    }
+    const data = await res.json();
+    if (!lastRawPreview && data) {
+      try { lastRawPreview = JSON.stringify(data).slice(0, 1200); } catch (e) {}
+    }
+    const orders = Array.isArray(data)
+      ? data
+      : (Array.isArray(data.orders) ? data.orders : (Array.isArray(data.data) ? data.data : (Array.isArray(data.items) ? data.items : (Array.isArray(data.sales) ? data.sales : []))));
+
+    orders.forEach(function(ord) {
+      if (!ord) return;
+      const rawDt = toDateISO(ord.created_at || ord.date || ord.closed_at || ord.day || ord.timestamp) || dayISO;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(rawDt)) return;
+      if (!byDay[rawDt]) byDay[rawDt] = { totalCA: 0, byFamily: { 'Pain': 0, 'Brioche': 0, 'Viennoiserie': 0, 'Traiteur': 0, 'Pâtisserie': 0 }, qtyByProduct: {} };
+      byDay[rawDt].totalCA += extractOrderTotalEur(ord);
+      const items = Array.isArray(ord.items) ? ord.items : (Array.isArray(ord.lines) ? ord.lines : (Array.isArray(ord.products) ? ord.products : []));
+      items.forEach(function(it) {
+        const q = Math.max(0, Number(it.quantity || it.qty || it.count || 1) || 0);
+        const fam = inferFamilyFromZeltyItem(it);
+        const lineAmt = extractItemPriceEur(it);
+        byDay[rawDt].byFamily[fam] = (byDay[rawDt].byFamily[fam] || 0) + lineAmt;
+        const pid = matchProductIdFromZeltyName(it.name || it.title || it.label || it.product_name || '');
+        if (pid) {
+          byDay[rawDt].qtyByProduct[pid] = (byDay[rawDt].qtyByProduct[pid] || 0) + q;
+        }
+      });
+    });
+  }
+
+  Object.keys(byDay).forEach(function(dIso) {
+    const dayRec = byDay[dIso];
+    dayRec.totalCA = Math.round(dayRec.totalCA * 100) / 100;
+    dayRec.source = 'Zelty API';
+    dayRec.syncedAt = Date.now();
+    state.realSalesHistory[s.id][dIso] = dayRec;
+    const sd = state.shops[s.id];
+    if (sd && !(sd.validatedDates && sd.validatedDates[dIso])) {
+      if (!sd.dailyForecasts[dIso]) sd.dailyForecasts[dIso] = {};
+      Object.keys(dayRec.qtyByProduct).forEach(function(pid) {
+        sd.dailyForecasts[dIso][pid] = dayRec.qtyByProduct[pid];
+      });
+    }
+    syncedDays++;
+  });
+  syncedShops++;
+}
+
 cfg.lastSyncAt = Date.now();
 cfg.lastSyncStatus = 'OK (' + syncedShops + ' boutique(s), ' + syncedDays + ' jour(s))';
+if (lastRawPreview) cfg.lastRawSample = lastRawPreview;
 saveLocal(false);
-return { syncedShops: syncedShops, syncedDays: syncedDays };
+return { syncedShops: syncedShops, syncedDays: syncedDays, lastRawSample: lastRawPreview };
 }
 
 function openSalesS1Modal(shopId, weekDates) {
