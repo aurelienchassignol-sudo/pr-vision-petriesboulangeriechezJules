@@ -1965,6 +1965,14 @@ return !!(acc && acc.readOnly);
 }
 return false;
 }
+function canManageRawMaterialsCatalog() {
+if (session.role === 'direction') return true;
+if (session.role === 'custom' && session.customAccessId) {
+const acc = (state.customAccesses || []).find(function(a) { return a.id === session.customAccessId && a.active !== false; });
+return !!(acc && acc.canRawMaterialsCatalog);
+}
+return false;
+}
 function canManageProductDoughMargin() {
 if (session.role === 'direction') return true;
 if (session.role === 'custom' && session.customAccessId) {
@@ -6147,6 +6155,9 @@ html += '<div class="flex flex-wrap items-center gap-2">';
 html += '<div class="flex items-center gap-1.5 bg-emerald-50 border border-emerald-300 rounded-xl px-2.5 py-1.5 text-xs"><label class="font-bold text-emerald-950">📅 Livraison souhaitée :</label><input id="rm-delivery-date-inp" type="date" value="' + esc(desiredDate) + '" class="rounded-lg border border-emerald-400 bg-white px-2 py-1 text-xs font-extrabold text-emerald-950"></div>';
 html += '<button type="button" id="rm-pdf-active-btn" class="rounded-xl bg-stone-800 hover:bg-stone-700 text-white text-xs font-bold px-3.5 py-2">📄 BDC PDF (' + filledCount + ' ligne(s))</button>';
 html += '<button type="button" id="rm-validate-send-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold px-4 py-2">✅ Valider & Envoyer par Mail (' + filledCount + ')</button>';
+if (canManageRawMaterialsCatalog()) {
+  html += '<button type="button" id="rm-add-ref-btn" class="rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-3.5 py-2">➕ Ajouter référence</button>';
+}
 html += '</div></div>';
 
 // Sous-onglets Fournisseurs
@@ -6190,14 +6201,14 @@ const allSections = sectionsOrder.concat(extraSections);
 
 html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">';
 html += '<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="bg-stone-100 text-slate-700 border-b border-stone-200"><tr>';
-html += '<th class="p-2.5 text-left w-28">CODE</th><th class="p-2.5 text-left">DÉSIGNATION</th><th class="p-2.5 text-center w-36">COLISAGE</th><th class="p-2.5 text-center w-28">COMMANDE</th>';
+html += '<th class="p-2.5 text-left w-28">CODE</th><th class="p-2.5 text-left">DÉSIGNATION</th><th class="p-2.5 text-center w-36">COLISAGE</th><th class="p-2.5 text-center w-28">COMMANDE</th>' + (canManageRawMaterialsCatalog() ? '<th class="p-2.5 text-center w-16">RETIRER</th>' : '');
 html += '</tr></thead><tbody class="divide-y divide-stone-100">';
 
 let shownCount = 0;
 allSections.forEach(function(secName) {
   const secItems = filteredItems.filter(function(x) { return (x.section || 'AUTRES') === secName; });
   if (!secItems.length) return;
-  html += '<tr class="bg-stone-800 text-amber-300 font-extrabold"><td colspan="4" class="px-3 py-1.5 text-[11px] tracking-wider uppercase">' + esc(secName) + ' (' + secItems.length + ')</td></tr>';
+  html += '<tr class="bg-stone-800 text-amber-300 font-extrabold"><td colspan="' + (canManageRawMaterialsCatalog() ? '5' : '4') + '" class="px-3 py-1.5 text-[11px] tracking-wider uppercase">' + esc(secName) + ' (' + secItems.length + ')</td></tr>';
   secItems.forEach(function(rm) {
     shownCount++;
     const ord = shop.rawMatOrder[rm.id] || { stock: 0, packs: 0 };
@@ -6207,6 +6218,9 @@ allSections.forEach(function(secName) {
     html += '<td class="p-2 font-bold text-stone-900">' + esc(rm.name) + '</td>';
     html += '<td class="p-2 text-center text-slate-700 font-semibold">' + esc(rm.unit || '—') + '</td>';
     html += '<td class="p-2 text-center"><input type="number" min="0" data-rm-packs="' + esc(rm.id) + '" value="' + (packsVal > 0 ? packsVal : '') + '" placeholder="0" class="w-20 rounded-lg border ' + (packsVal > 0 ? 'border-emerald-500 bg-white text-emerald-900' : 'border-amber-400 bg-amber-50 text-stone-900') + ' px-2 py-1 text-center font-extrabold"></td>';
+    if (canManageRawMaterialsCatalog()) {
+      html += '<td class="p-2 text-center"><button type="button" data-rm-remove="' + esc(rm.id) + '" class="rounded bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold px-2 py-0.5 text-[11px]" title="Retirer cette référence">🗑️</button></td>';
+    }
     html += '</tr>';
   });
 });
@@ -6277,6 +6291,56 @@ container.querySelectorAll('[data-rm-packs]').forEach(function(inp) {
 });
 document.getElementById('rm-pdf-active-btn').onclick = function() { printRawMaterialsPdf(activeSup.id, false); };
 document.getElementById('rm-validate-send-btn').onclick = function() { sendRawMaterialsEmail(activeSup.id); };
+if (canManageRawMaterialsCatalog()) {
+  const addRefBtn = document.getElementById('rm-add-ref-btn');
+  if (addRefBtn) {
+    addRefBtn.onclick = function() {
+      let m = '<div class="space-y-3 text-xs">';
+      m += '<div class="rounded-xl bg-indigo-50 border border-indigo-200 p-2.5 text-indigo-950 font-bold">➕ Ajouter une référence — ' + esc(activeSup.name) + '</div>';
+      m += '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">';
+      m += '<div><label class="block font-bold mb-1">Code article</label><input id="nrm-code" type="text" placeholder="Ex: 123456" class="w-full rounded-lg border p-2 font-mono"></div>';
+      m += '<div><label class="block font-bold mb-1">Rayon / Section</label><select id="nrm-sec" class="w-full rounded-lg border p-2 font-bold"><option>FRAIS</option><option>SEC</option><option>SURGELÉS</option><option>EMBALLAGE</option><option>PETIT MATÉRIEL</option></select></div>';
+      m += '<div class="sm:col-span-2"><label class="block font-bold mb-1">Désignation</label><input id="nrm-name" type="text" placeholder="Nom exact du produit..." class="w-full rounded-lg border p-2 font-bold"></div>';
+      m += '<div class="sm:col-span-2"><label class="block font-bold mb-1">Colisage</label><input id="nrm-unit" type="text" placeholder="Ex: CARTON, 1 KG, LOT..." value="CARTON" class="w-full rounded-lg border p-2"></div>';
+      m += '</div><button type="button" id="nrm-confirm-btn" class="rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold px-4 py-2">💾 Ajouter à ' + esc(activeSup.name) + '</button></div>';
+      openModal('Ajouter une référence MP', m, false);
+      document.getElementById('nrm-confirm-btn').onclick = function() {
+        const nm = (document.getElementById('nrm-name').value || '').trim();
+        if (!nm) { showToast('Saisissez une désignation', 'warn'); return; }
+        const newRm = {
+          id: 'rm_' + activeSup.id + '_' + Date.now(),
+          refCode: (document.getElementById('nrm-code').value || '').trim(),
+          name: nm,
+          unit: (document.getElementById('nrm-unit').value || 'CARTON').trim(),
+          packSize: 1,
+          section: document.getElementById('nrm-sec').value || 'SEC',
+          supplierId: activeSup.id,
+          supplierName: activeSup.name,
+          autoMode: 'MANUAL',
+          orderable: true
+        };
+        state.rawMaterials.push(newRm);
+        saveLocal(false);
+        pushCloudDelta('catalog');
+        closeModal();
+        renderTabRawMaterials();
+        showToast('✅ Référence ajoutée chez ' + activeSup.name);
+      };
+    };
+  }
+  container.querySelectorAll('[data-rm-remove]').forEach(function(btn) {
+    btn.onclick = function() {
+      const rid = btn.getAttribute('data-rm-remove');
+      if (!Array.isArray(state.deletedRawMaterialIds)) state.deletedRawMaterialIds = [];
+      if (state.deletedRawMaterialIds.indexOf(rid) === -1) state.deletedRawMaterialIds.push(rid);
+      state.rawMaterials = (state.rawMaterials || []).filter(function(x) { return x.id !== rid; });
+      saveLocal(false);
+      pushCloudDelta('catalog');
+      renderTabRawMaterials();
+      showToast('🗑️ Référence retirée du catalogue');
+    };
+  });
+}
 }
 
 function renderTabCommerce() {
@@ -7086,7 +7150,7 @@ html += '</div></div>';
 });
 html += '</div></div>';
 html += '<div class="flex flex-wrap items-center justify-between gap-3 pt-1">';
-html += '<div class="flex flex-wrap items-center gap-4"><label class="flex items-center gap-1.5 font-bold text-stone-800 cursor-pointer"><input type="checkbox" id="ca-acc-readonly" class="w-4 h-4 accent-amber-700"> Mode lecture seule</label><label class="flex items-center gap-1.5 font-extrabold text-indigo-950 cursor-pointer"><input type="checkbox" id="ca-acc-dough-margin" class="w-4 h-4 accent-indigo-700"> Droit : Marge positive pâte par magasin & produit</label></div>';
+html += '<div class="flex flex-wrap items-center gap-4"><label class="flex items-center gap-1.5 font-bold text-stone-800 cursor-pointer"><input type="checkbox" id="ca-acc-readonly" class="w-4 h-4 accent-amber-700"> Mode lecture seule</label><label class="flex items-center gap-1.5 font-extrabold text-indigo-950 cursor-pointer"><input type="checkbox" id="ca-acc-dough-margin" class="w-4 h-4 accent-indigo-700"> Droit : Marge positive pâte par magasin & produit</label><label class="flex items-center gap-1.5 font-extrabold text-amber-950 cursor-pointer"><input type="checkbox" id="ca-acc-rm-catalog" class="w-4 h-4 accent-amber-700"> Droit : Ajouter / Enlever références MP</label></div>';
 html += '<button type="button" id="ca-acc-create-btn" class="rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-bold px-4 py-2">➕ Créer ce profil & Attribuer ses vues</button>';
 html += '</div></div>';
 
@@ -7100,7 +7164,7 @@ const accMain = Array.isArray(acc.tabs) ? acc.tabs : DEFAULT_SHOP_ALLOWED_MAIN;
 const accSub = Array.isArray(acc.subTabs) ? acc.subTabs : DEFAULT_SHOP_ALLOWED_SUB;
 html += '<div class="bg-stone-50 border border-stone-200 rounded-xl p-3 text-xs space-y-2">';
 html += '<div class="flex flex-wrap items-center justify-between gap-2">';
-html += '<div class="flex flex-wrap items-center gap-2"><span class="font-extrabold text-stone-900">' + esc(acc.name) + '</span> <span class="px-2 py-0.5 rounded-full text-[10px] ' + (isAct ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-slate-600') + '">' + (isAct ? 'Actif' : 'Désactivé') + '</span> <span class="text-slate-500">(' + esc(sTxt) + ')</span> <label class="inline-flex items-center gap-1 ml-2 font-bold text-indigo-900 cursor-pointer"><input type="checkbox" data-acc-edit-pmargin="' + esc(acc.id) + '"' + (acc.canProductDoughMargin ? ' checked' : '') + ' class="accent-indigo-700"><span>Marge pâte / pétrie</span></label></div>';
+html += '<div class="flex flex-wrap items-center gap-2"><span class="font-extrabold text-stone-900">' + esc(acc.name) + '</span> <span class="px-2 py-0.5 rounded-full text-[10px] ' + (isAct ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-slate-600') + '">' + (isAct ? 'Actif' : 'Désactivé') + '</span> <span class="text-slate-500">(' + esc(sTxt) + ')</span> <label class="inline-flex items-center gap-1 ml-2 font-bold text-indigo-900 cursor-pointer"><input type="checkbox" data-acc-edit-pmargin="' + esc(acc.id) + '"' + (acc.canProductDoughMargin ? ' checked' : '') + ' class="accent-indigo-700"><span>Marge pâte / pétrie</span></label><label class="inline-flex items-center gap-1 ml-2 font-bold text-amber-950 cursor-pointer"><input type="checkbox" data-acc-edit-rmcat="' + esc(acc.id) + '"' + (acc.canRawMaterialsCatalog ? ' checked' : '') + ' class="accent-amber-700"><span>Catalogue MP (+/-)</span></label></div>';
 html += '<div class="flex items-center gap-1.5">';
 html += '<button type="button" data-toggle-acc="' + esc(acc.id) + '" class="rounded-lg bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold px-2.5 py-1">' + (isAct ? 'Désactiver' : 'Activer') + '</button>';
 html += '<button type="button" data-del-acc="' + esc(acc.id) + '" class="rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold px-2.5 py-1">Supprimer</button>';
@@ -7774,6 +7838,16 @@ pushCloudDelta('catalog');
 showToast('🔑 Droit marge pâte / produit ' + (cb.checked ? 'activé' : 'retiré') + ' pour ' + acc.name);
 };
 });
+container.querySelectorAll('[data-acc-edit-rmcat]').forEach(function(cb) {
+cb.onchange = function() {
+const aid = cb.getAttribute('data-acc-edit-rmcat');
+const acc = (state.customAccesses || []).find(function(x) { return x.id === aid; });
+if (!acc) return;
+acc.canRawMaterialsCatalog = cb.checked;
+pushCloudDelta('catalog');
+showToast('🔑 Droit catalogue MP (+/-) ' + (cb.checked ? 'activé' : 'retiré') + ' pour ' + acc.name);
+};
+});
 container.querySelectorAll('[data-acc-edit-sub]').forEach(function(cb) {
 cb.onchange = function() {
 const parts = cb.getAttribute('data-acc-edit-sub').split(':');
@@ -7813,6 +7887,7 @@ tabs: tabs,
 subTabs: subTabs,
 readOnly: !!document.getElementById('ca-acc-readonly').checked,
 canProductDoughMargin: !!(document.getElementById('ca-acc-dough-margin') && document.getElementById('ca-acc-dough-margin').checked),
+canRawMaterialsCatalog: !!(document.getElementById('ca-acc-rm-catalog') && document.getElementById('ca-acc-rm-catalog').checked),
 active: true,
 createdAt: Date.now()
 };
