@@ -1321,11 +1321,10 @@ return 0;
 
 function getRealSaleQty(shopId, dateISO, prodId) {
 const rec = getRealSaleRecord(shopId, dateISO);
-if (rec && rec.qtyByProduct && rec.qtyByProduct[prodId] !== undefined && rec.qtyByProduct[prodId] !== null) {
+if (rec && rec.source === 'Zelty API' && rec.qtyByProduct && rec.qtyByProduct[prodId] !== undefined && rec.qtyByProduct[prodId] !== null) {
 return Number(rec.qtyByProduct[prodId]);
 }
-const sd = state.shops[shopId];
-return getHistoricalRealQty(sd, dateISO, prodId);
+return '';
 }
 
 function inferFamilyFromZeltyItem(item) {
@@ -7355,8 +7354,11 @@ if (zSyncBtn) zSyncBtn.onclick = async function() {
     zSyncBtn.textContent = '⏳ Synchro Zelty...';
     const dEnd = todayISO();
     const dStart = addDaysISO(dEnd, -14);
-    const res = await syncZeltySalesForRange(dStart, dEnd, 'ALL');
-    showToast('✅ Zelty : ' + res.syncedShops + ' boutique(s), ' + res.syncedDays + ' jour(s) synchronisés');
+    const resS1 = await syncZeltySalesForRange(dStart, dEnd, 'ALL');
+    const n1End = addDaysISO(dEnd, -364);
+    const n1Start = addDaysISO(dStart, -364);
+    const resN1 = await syncZeltySalesForRange(n1Start, n1End, 'ALL');
+    showToast('✅ Zelty S-1 & N-1 : ' + resS1.syncedShops + ' boutique(s), ' + (resS1.syncedDays + resN1.syncedDays) + ' jour(s) synchronisés');
     renderTabNetwork();
   } catch (err) {
     showToast('❌ ' + err.message, 'error');
