@@ -5959,58 +5959,44 @@ mountFtModal();
 });
 }
 
-const DEFAULT_RAW_MATERIALS = [
-{ id: 'rm_levure', refCode: 'MP-LEV-10', name: 'Levure fraîche boulangerie (carton 10 kg)', unit: 'kg', packSize: 10, supplierId: 'rm_sup_1', supplierName: 'Fournisseur MP 1 — Fournil & Crèmerie', autoMode: 'YEAST', orderable: true },
-{ id: 'rm_sel', refCode: 'MP-SEL-25', name: 'Sel fin de mer / Guérande (sac 25 kg)', unit: 'kg', packSize: 25, supplierId: 'rm_sup_1', supplierName: 'Fournisseur MP 1 — Fournil & Crèmerie', autoMode: 'SALT', orderable: true },
-{ id: 'rm_beurre_tour', refCode: 'MP-BTR-10', name: 'Beurre de tourage AOP 84% MG (plaque 10 kg)', unit: 'kg', packSize: 10, supplierId: 'rm_sup_1', supplierName: 'Fournisseur MP 1 — Fournil & Crèmerie', autoMode: 'BUTTER_VIENN', orderable: true },
-{ id: 'rm_beurre_fin', refCode: 'MP-BFN-10', name: 'Beurre fin doux (brioche, pâtisserie & sandwichs, 10 kg)', unit: 'kg', packSize: 10, supplierId: 'rm_sup_1', supplierName: 'Fournisseur MP 1 — Fournil & Crèmerie', autoMode: 'BUTTER_DOUGH', orderable: true },
-{ id: 'rm_oeufs', refCode: 'MP-OEU-360', name: 'Œufs frais plein air (carton 360 œufs ≈ 21,6 kg)', unit: 'kg', packSize: 21.6, supplierId: 'rm_sup_1', supplierName: 'Fournisseur MP 1 — Fournil & Crèmerie', autoMode: 'EGGS', orderable: true },
-{ id: 'rm_lait', refCode: 'MP-LAI-12', name: 'Lait entier UHT (pack 12 L)', unit: 'L', packSize: 12, supplierId: 'rm_sup_1', supplierName: 'Fournisseur MP 1 — Fournil & Crèmerie', autoMode: 'MILK', orderable: true },
-{ id: 'rm_tr_fromages', refCode: 'TR-FRM-5', name: 'Fromages Traiteur (Emmental, Mozzarella, Chèvre, Cheddar, Grana — 5 kg)', unit: 'kg', packSize: 5, supplierId: 'rm_sup_1', supplierName: 'Fournisseur MP 1 — Fournil & Crèmerie', autoMode: 'TR_FROMAGES', orderable: true },
-{ id: 'rm_tr_sauces_cream', refCode: 'TR-SCE-5', name: 'Cream cheese, Crème fraîche & Sauces Traiteur (seau 5 kg)', unit: 'kg', packSize: 5, supplierId: 'rm_sup_1', supplierName: 'Fournisseur MP 1 — Fournil & Crèmerie', autoMode: 'TR_SAUCES', orderable: true },
-{ id: 'rm_tr_charcuterie', refCode: 'TR-CHR-5', name: 'Charcuteries Traiteur (Jambon blanc, Rosette, Jambon cru, Saucisson — 5 kg)', unit: 'kg', packSize: 5, supplierId: 'rm_sup_2', supplierName: 'Fournisseur MP 2 — Épicerie, Traiteur & Emballages', autoMode: 'TR_CHARCUTERIE', orderable: true },
-{ id: 'rm_tr_poulet_thon', refCode: 'TR-PRT-5', name: 'Garnitures Traiteur (Poulet rôti, Thon, Saumon/Truite, Steaks — 5 kg)', unit: 'kg', packSize: 5, supplierId: 'rm_sup_2', supplierName: 'Fournisseur MP 2 — Épicerie, Traiteur & Emballages', autoMode: 'TR_PROTEINES', orderable: true },
-{ id: 'rm_tr_crudites', refCode: 'TR-CRD-5', name: 'Crudités, Salades, Tomates séchées & Bases Plats Chauds (colis 5 kg)', unit: 'kg', packSize: 5, supplierId: 'rm_sup_2', supplierName: 'Fournisseur MP 2 — Épicerie, Traiteur & Emballages', autoMode: 'TR_CRUDITES', orderable: true },
-{ id: 'rm_huile_olive', refCode: 'MP-HOL-5', name: 'Huile d\'olive vierge extra (bidon 5 L)', unit: 'L', packSize: 5, supplierId: 'rm_sup_2', supplierName: 'Fournisseur MP 2 — Épicerie, Traiteur & Emballages', autoMode: 'OLIVE_OIL', orderable: true },
-{ id: 'rm_choco_bat', refCode: 'MP-CHB-5', name: 'Bâtons chocolat noir 44% (boîte 5 kg)', unit: 'kg', packSize: 5, supplierId: 'rm_sup_2', supplierName: 'Fournisseur MP 2 — Épicerie, Traiteur & Emballages', autoMode: 'CHOCO_BATON', orderable: true },
-{ id: 'rm_noix', refCode: 'MP-NOI-5', name: 'Cerneaux de noix (pains & sandwich Berger — carton 5 kg)', unit: 'kg', packSize: 5, supplierId: 'rm_sup_2', supplierName: 'Fournisseur MP 2 — Épicerie, Traiteur & Emballages', autoMode: 'INCORPO_NOIX', orderable: true },
-{ id: 'rm_figues', refCode: 'MP-FIG-5', name: 'Figues séchées (carton 5 kg)', unit: 'kg', packSize: 5, supplierId: 'rm_sup_2', supplierName: 'Fournisseur MP 2 — Épicerie, Traiteur & Emballages', autoMode: 'INCORPO_FIGUE', orderable: true },
-{ id: 'rm_olives', refCode: 'MP-OLI-5', name: 'Olives vertes/noires dénoyautées (pains & Pan Bagno — seau 5 kg)', unit: 'kg', packSize: 5, supplierId: 'rm_sup_2', supplierName: 'Fournisseur MP 2 — Épicerie, Traiteur & Emballages', autoMode: 'INCORPO_OLIVE', orderable: true },
-{ id: 'rm_sucre', refCode: 'MP-SUC-25', name: 'Sucre semoule cristal (sac 25 kg)', unit: 'kg', packSize: 25, supplierId: 'rm_sup_2', supplierName: 'Fournisseur MP 2 — Épicerie, Traiteur & Emballages', autoMode: 'SUGAR', orderable: true },
-{ id: 'rm_sacs_pain', refCode: 'EMB-SAC-1000', name: 'Sacs à pain & baguettes Chez Jules (colis 1000)', unit: 'colis', packSize: 1, supplierId: 'rm_sup_2', supplierName: 'Fournisseur MP 2 — Épicerie, Traiteur & Emballages', autoMode: 'MANUAL', orderable: true }
-];
+const CHEZ_JULES_LOGO_DATA_URL = "data:image/png;base64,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";
 
-const DEFAULT_RAW_MAT_SUPPLIERS = [
-{ id: 'rm_sup_1', name: 'Fournisseur Matières Premières 1 (Fournil & Crèmerie)', email: 'commandes.mp1@chezjules-fournisseurs.fr' },
-{ id: 'rm_sup_2', name: 'Fournisseur Matières Premières 2 (Épicerie, Traiteur & Emballages)', email: 'commandes.mp2@chezjules-fournisseurs.fr' }
-];
+const DEFAULT_RAW_MATERIALS = [{"id": "rm_metro_1", "refCode": "239207", "name": "Ustam Lamelle de Kebab veau poulet 900g", "unit": "1 pièce", "packSize": 1, "section": "SURGELÉS", "supplierId": "metro", "supplierName": "Métro (Code client 30/3628)", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_metro_2", "refCode": "286401", "name": "Emincés de poulet rôti surgelés IQF 1kg", "unit": "1 Kg", "packSize": 1, "section": "SURGELÉS", "supplierId": "metro", "supplierName": "Métro (Code client 30/3628)", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_metro_3", "refCode": "261690", "name": "Cube de saumon sans peau sans arêtes 500gr", "unit": "1 pièce", "packSize": 1, "section": "SURGELÉS", "supplierId": "metro", "supplierName": "Métro (Code client 30/3628)", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_metro_4", "refCode": "167436", "name": "Labelfresh distributeur étiquette 7X250 Labels easy", "unit": "1 Pièce", "packSize": 1, "section": "PETIT MATÉRIEL", "supplierId": "metro", "supplierName": "Métro (Code client 30/3628)", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_metro_5", "refCode": "175959", "name": "Métro Chef Assortiment d'épices à la mexicaine", "unit": "500gr", "packSize": 1, "section": "SEC", "supplierId": "metro", "supplierName": "Métro (Code client 30/3628)", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_1", "refCode": "62185", "name": "ALLUMETTES CHORIZO 500G", "unit": "BQT", "packSize": 1, "section": "FRAIS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_2", "refCode": "62070", "name": "BACON FUME (LOMO) 80TRANCHES 500GR", "unit": "BQT", "packSize": 1, "section": "FRAIS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_3", "refCode": "22192", "name": "BEURRE BLOC 10KG FLECHARD", "unit": "10KG", "packSize": 1, "section": "FRAIS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_4", "refCode": "24014", "name": "BEURRE 82% NORMANDIE LINGOT 1 KG CRT/10KG - Beynost", "unit": "CRT/10KG", "packSize": 1, "section": "FRAIS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_5", "refCode": "24050", "name": "BEURRE FIN BACKEUROP RLX/10KG 1 carton = 10kg", "unit": "CARTON", "packSize": 1, "section": "FRAIS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_6", "refCode": "24085", "name": "BEURE DOUX AOC ISIGNY 10G 1 boite = 60 pièces (petit beurre)", "unit": "BOITE", "packSize": 1, "section": "FRAIS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_7", "refCode": "", "name": "BEURRE DE TOURAGE FLECHARD 1 carton = 10kg", "unit": "CARTON", "packSize": 1, "section": "FRAIS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_8", "refCode": "57080", "name": "BLANC D'ŒUF ABCD 2L", "unit": "2L", "packSize": 1, "section": "FRAIS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_9", "refCode": "61345", "name": "CANTAL CUBE 500Gr", "unit": "BOITE", "packSize": 1, "section": "FRAIS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_10", "refCode": "56023", "name": "CREME LIQUIDE 20% 1 pack = 12L - BEYNOST", "unit": "PACK", "packSize": 1, "section": "FRAIS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_11", "refCode": "60230", "name": "EMMENTAL TRANCHETTE 500G", "unit": "BQT", "packSize": 1, "section": "FRAIS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_12", "refCode": "60026", "name": "EMMENTAL RAPE D AVOINE 1KG", "unit": "1 KG", "packSize": 1, "section": "FRAIS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_13", "refCode": "60328", "name": "FROMAGE BLANC BATTU 40% MG Seau 5kg", "unit": "5kg", "packSize": 1, "section": "FRAIS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_14", "refCode": "60201", "name": "GRANA PADANO 500G", "unit": "SACHET", "packSize": 1, "section": "FRAIS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_15", "refCode": "62213", "name": "JAMBON TORCHON CUIT SUP DD BQT 20TR - 900G", "unit": "BQT", "packSize": 1, "section": "FRAIS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_16", "refCode": "62186", "name": "JAMBON SERRANO 9 MOIS", "unit": "BQT", "packSize": 1, "section": "FRAIS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_17", "refCode": "75061", "name": "JUS D'ORANGE KOOKABARRA 25cl * 24", "unit": "LOT", "packSize": 1, "section": "FRAIS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_18", "refCode": "75062", "name": "JUS PAMPLEMOUSSE ROSE KOOKABARRA 25cl * 24", "unit": "LOT", "packSize": 1, "section": "FRAIS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_19", "refCode": "62115", "name": "LARDON FUME BACK EUROPE 1KG", "unit": "1 KG", "packSize": 1, "section": "FRAIS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_20", "refCode": "10040", "name": "BANDE LEVURE 2,5KG", "unit": "2,5KG", "packSize": 1, "section": "FRAIS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_21", "refCode": "10006", "name": "LEVURE DE PANIFICATION 1 carton = 10kg", "unit": "CARTON", "packSize": 1, "section": "FRAIS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_22", "refCode": "60055", "name": "MAYONNAISE 5L", "unit": "SEAU", "packSize": 1, "section": "FRAIS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_23", "refCode": "60780", "name": "MOZZARELLA FIORDILATTE JULIENNE 2,5K", "unit": "SAC", "packSize": 1, "section": "FRAIS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_24", "refCode": "80243", "name": "NOUILLES ROYALES (2Kg)", "unit": "BQT", "packSize": 1, "section": "FRAIS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_25", "refCode": "57048", "name": "ŒUFS PLEIN AIR 1 lot = 90 pièces", "unit": "LOT", "packSize": 1, "section": "FRAIS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_26", "refCode": "600219", "name": "PERSILLADE EN PUREE FRAIS POT 450GR JARDIN DU MIDI", "unit": "POT", "packSize": 1, "section": "FRAIS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_27", "refCode": "62061", "name": "SAUCISSON LYONNAIS A CUIRE 70g X 10", "unit": "LOT", "packSize": 1, "section": "FRAIS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_28", "refCode": "75063", "name": "SMOOTHIE FRUIT VERGER KOOKABARRA 25cl * 24", "unit": "LOT", "packSize": 1, "section": "FRAIS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_29", "refCode": "60351", "name": "TOMME DE BREBIS", "unit": "BQT", "packSize": 1, "section": "FRAIS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_30", "refCode": "62028", "name": "TRUITE FUMEE MOULIN CAOULEY 400g", "unit": "BQT", "packSize": 1, "section": "FRAIS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_31", "refCode": "600456", "name": "YAOURT FRAMBOISE LA COTIERE /6", "unit": "CARTON", "packSize": 1, "section": "FRAIS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_32", "refCode": "600249", "name": "YAOURT FRUIT DES BOIS LA COTIERE /6", "unit": "CARTON", "packSize": 1, "section": "FRAIS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_33", "refCode": "600632", "name": "YAOURT FRUIT JAUNE LA COTIERE /6", "unit": "CARTON", "packSize": 1, "section": "FRAIS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_34", "refCode": "60275", "name": "AIL SEMOULE POT 540G", "unit": "POT", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_35", "refCode": "26110", "name": "AMANDES ENTIERES BRUT CALIFORNIENNE", "unit": "1KG", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_36", "refCode": "600043", "name": "CANELLE MOULUE SACHET 1KG", "unit": "1KG", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_37", "refCode": "38883", "name": "CASSONADE BOURBON 1 sac = 25kg", "unit": "SAC", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_38", "refCode": "28015", "name": "CERNEAUX DE NOIX INVALID 1KG", "unit": "1KG", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_39", "refCode": "", "name": "CHOCOLAT NOIR TOBADO 1 sac = 5kg - BEYNOST", "unit": "SAC", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_40", "refCode": "", "name": "CHOCOLAT LAIT SANKUAL 1 sac = 5kg - BEYNOST", "unit": "SAC", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_41", "refCode": "48043", "name": "CHOCOLAT BLANC ISTAK 1 sac = 5kg - BEYNOST", "unit": "SAC", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_42", "refCode": "98025", "name": "CODINEIGE 5KG 1 sac = 5kg", "unit": "SAC", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_43", "refCode": "46030", "name": "COMPOTE DE POMME 26% - BEYNOST", "unit": "BTE", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_44", "refCode": "", "name": "CONFITURE FRAISE 1 pack = 60 pièces", "unit": "CARTON", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_45", "refCode": "34021", "name": "CONFITURE ABRICOT 1 pack = 60 pièces", "unit": "CARTON", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_46", "refCode": "34004", "name": "CONFITURE FRAMBOISE 1 pack = 60 pièces", "unit": "CARTON", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_47", "refCode": "34003", "name": "CONFITURE MYRTILLE 1 pack = 60 pièces", "unit": "CARTON", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_48", "refCode": "60185", "name": "CORNICHON 5/1", "unit": "BTE", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_49", "refCode": "49190", "name": "DROPS GOUTTE BACK EUROP NOIR 44% 25 KG - Beynost", "unit": "SAC", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_50", "refCode": "80888", "name": "FARFALLE BARRILLA 5KG 1 sac = 5kg", "unit": "SAC", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_51", "refCode": "36130", "name": "FONDANT BLANC ABSOLU MARGUERITE 7kg 1 seau = 7 kg", "unit": "SEAU", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_52", "refCode": "48519", "name": "GLACAGE ICING CARAMEL 1 seau = 7kg", "unit": "SEAU", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_53", "refCode": "38120", "name": "GLUCOSE CRISTAL 7KG 1 seau = 7 kg", "unit": "SEAU", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_54", "refCode": "20060", "name": "HUILE OLIVE BIDON 5L", "unit": "BIDON", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_55", "refCode": "34411", "name": "MIEL DE FLEURS LIQUIDE SEAU 3KG 1 seau = 3kg", "unit": "SEAU", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_56", "refCode": "34965", "name": "MIEL EN SQUIZE", "unit": "PCE", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_57", "refCode": "60125", "name": "OIGNONS FRITS 500GR", "unit": "PQT", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_58", "refCode": "600225", "name": "ORIGAN PIZZA 250GR", "unit": "POT", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_59", "refCode": "48100", "name": "PATE A GLACER BLONDE Seau 5kg", "unit": "SEAU", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_60", "refCode": "26150", "name": "POUDRE AMANDE BLANCHE EXTRA-FINE", "unit": "KG", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_61", "refCode": "50576", "name": "POUDRE DE PRALINE 1 sac = 5kg", "unit": "SAC", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_62", "refCode": "30003", "name": "PRALINÉ AMANDE GRAND CONFISEUR 1 seau = 6kg", "unit": "SEAU", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_63", "refCode": "50104", "name": "PRALINE CONCASSE 12% SACHET 5KG 1 sac = 5kg", "unit": "SAC", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_64", "refCode": "44000", "name": "RAISIN SEC TURC BLOND (1 carton = 12,50 kg)", "unit": "CARTON", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_65", "refCode": "80715", "name": "SAUCE AU POIVRE COLONA 3L", "unit": "POT", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_66", "refCode": "80987", "name": "SAUCE SAMOURAI 950ML", "unit": "POT", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_67", "refCode": "80085", "name": "SAUCE TARTARE COLONA 3L", "unit": "POT", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_68", "refCode": "80186", "name": "SAUCE VINAIGRETTE COUPELLES 20GR X 200", "unit": "CARTON", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_69", "refCode": "80194", "name": "SAUCE CESAR STICK KRAFT", "unit": "CARTON", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_70", "refCode": "10802", "name": "SMARTIES BTE 500G", "unit": "BTE", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_71", "refCode": "38070", "name": "SUCRE CRISTAL 1 sac = 25kg", "unit": "SAC", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_72", "refCode": "38030", "name": "SUCRE GLACE 10KG 1 sac = 10kg", "unit": "SAC", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_73", "refCode": "60410", "name": "THON NATUREL 3/1", "unit": "BTE", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_74", "refCode": "60882", "name": "TOUMATI PIZZA BTE 5/1", "unit": "BTE", "packSize": 1, "section": "SEC", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_75", "refCode": "70609", "name": "BASILIC SURGELE 1 KG", "unit": "KG", "packSize": 1, "section": "SURGELÉS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_76", "refCode": "70558", "name": "BRIQUE DE VACHE (BRIE) TRANCHE 15G - 1KG", "unit": "KG", "packSize": 1, "section": "SURGELÉS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_77", "refCode": "70132", "name": "CREME DE COCO BOIRON 1KG", "unit": "KG", "packSize": 1, "section": "SURGELÉS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_78", "refCode": "70597", "name": "CRUNCHY FISH SW (1Kg = 9 pièces)", "unit": "KG", "packSize": 1, "section": "SURGELÉS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_79", "refCode": "72089", "name": "ECLAIRS GM 1 carton = 110 pièces", "unit": "CARTON", "packSize": 1, "section": "SURGELÉS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_80", "refCode": "70015", "name": "FALAFELS SACHET 2,5 KG", "unit": "SACHET", "packSize": 1, "section": "SURGELÉS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_81", "refCode": "72371", "name": "FOND DE TARTE SALE 9,5CM BORD HAUT 30 pce (quiche)", "unit": "CARTON", "packSize": 1, "section": "SURGELÉS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_82", "refCode": "60422", "name": "FROMAGE CHEVRE TRANCHETTE 7G SURG", "unit": "1 BOITE", "packSize": 1, "section": "SURGELÉS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_83", "refCode": "720235", "name": "MUFFIN MYRTILLE 1 carton = 36 pièces * 100g", "unit": "CARTON", "packSize": 1, "section": "SURGELÉS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_84", "refCode": "72745", "name": "MUFFIN DOUBLE CHOCOLAT 1 carton = 24 pièces * 120g", "unit": "CARTON", "packSize": 1, "section": "SURGELÉS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_85", "refCode": "60260", "name": "OIGNONS SURGELES 2,5kg", "unit": "SAC", "packSize": 1, "section": "SURGELÉS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_86", "refCode": "70350", "name": "POULET PANE AIGUILLETTE 1KG", "unit": "1KG", "packSize": 1, "section": "SURGELÉS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_87", "refCode": "72280", "name": "PLAQUE FEUILLETAGE 2,8 MM (14 pièces)", "unit": "CARTON", "packSize": 1, "section": "SURGELÉS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_88", "refCode": "600034", "name": "REBLOCHON TRANCHE AOP IQF", "unit": "1Kg", "packSize": 1, "section": "SURGELÉS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_89", "refCode": "70395", "name": "STEACK HACHE HALAL 1 carton = 120X45GR BIGAR (PANINI)", "unit": "CARTON", "packSize": 1, "section": "SURGELÉS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_90", "refCode": "70390", "name": "STEACK HACHE FACON BOUCHERE 100GR (BURGER) X 60", "unit": "CARTON", "packSize": 1, "section": "SURGELÉS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_91", "refCode": "70281", "name": "TOMATE SECHEES QUARTIER IQF 500G", "unit": "SAC", "packSize": 1, "section": "SURGELÉS", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_92", "refCode": "86397", "name": "CAGETTE CARTON PAR 50", "unit": "LOT", "packSize": 1, "section": "EMBALLAGE", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_93", "refCode": "66004", "name": "BOMBE A GRAISSE BIO", "unit": "PCE", "packSize": 1, "section": "PETIT MATÉRIEL", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_94", "refCode": "", "name": "FILM ETIRABLE WRAPMASTER 4500 X3", "unit": "LOT", "packSize": 1, "section": "PETIT MATÉRIEL", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_disprodal_95", "refCode": "92440", "name": "TABLIERS JETABLES X 100", "unit": "LOT", "packSize": 1, "section": "PETIT MATÉRIEL", "supplierId": "disprodal", "supplierName": "Disprodal", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_1", "refCode": "554281", "name": "CHEDDAR FONDU 27% 12,3G*88TR 1K082 BLOOMFIELD", "unit": "PCE", "packSize": 1, "section": "FRAIS", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_2", "refCode": "168902", "name": "CHORIZO EXTRA VELA", "unit": "BQT", "packSize": 1, "section": "FRAIS", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_3", "refCode": "103063", "name": "COPPA 50 TR 500g", "unit": "BQT", "packSize": 1, "section": "FRAIS", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_4", "refCode": "21821", "name": "CREAM CHEESE 25% 1,5KG", "unit": "SEAU", "packSize": 1, "section": "FRAIS", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_5", "refCode": "17047", "name": "CREME DEBIC 1 bidon = 5L - BEYNOST", "unit": "BIDON", "packSize": 1, "section": "FRAIS", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_6", "refCode": "100246", "name": "CREME FRAICHE EPAISSE 1L (bressane)", "unit": "L", "packSize": 1, "section": "FRAIS", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_7", "refCode": "17776", "name": "CREME UHT A FOUETTER 35% 1L NAARMANN - Beynost", "unit": "12 L", "packSize": 1, "section": "FRAIS", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_8", "refCode": "233740", "name": "DELICREAM CITRON 1 seau = 6kg", "unit": "SEAU", "packSize": 1, "section": "FRAIS", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_9", "refCode": "235171", "name": "FRAMBOISE LINZER ANCEL 1 seau = 6kg", "unit": "SEAU", "packSize": 1, "section": "FRAIS", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_10", "refCode": "243911", "name": "FOURRAGE POMME MORCEAUX 1 seau = 5,5kg", "unit": "SEAU", "packSize": 1, "section": "FRAIS", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_11", "refCode": "", "name": "FOURME D'AMBERT 50% (2Kg100)", "unit": "PCE", "packSize": 1, "section": "FRAIS", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_12", "refCode": "42667", "name": "JAUNES D'ŒUFS COCOVITE", "unit": "1L", "packSize": 1, "section": "FRAIS", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_13", "refCode": "190042", "name": "LAIT 1/2 ECREME UHT (1L x 6) (production)", "unit": "PACK", "packSize": 1, "section": "FRAIS", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_14", "refCode": "51123", "name": "LAIT ENTIER (1Lx6) - BEYNOST", "unit": "PACK", "packSize": 1, "section": "FRAIS", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_15", "refCode": "170991", "name": "MOZZARELLA VACHE 18,5% 125G", "unit": "PCE", "packSize": 1, "section": "FRAIS", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_16", "refCode": "68626", "name": "ŒUF ENTIER 5L 1 bidon = 5L", "unit": "BIDON", "packSize": 1, "section": "FRAIS", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_17", "refCode": "59768", "name": "ŒUF ENTIER 10L 1 bidon = 10L", "unit": "BIDON", "packSize": 1, "section": "FRAIS", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_18", "refCode": "645039", "name": "ŒUF POCHE X75", "unit": "SEAU", "packSize": 1, "section": "FRAIS", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_19", "refCode": "148880", "name": "POITRINE FUMEE CRUE TR FINE VF 800G COOPERL", "unit": "BQT", "packSize": 1, "section": "FRAIS", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_20", "refCode": "26660", "name": "ROSETTE DE LYON 10GRX50TR X8", "unit": "BQT", "packSize": 1, "section": "FRAIS", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_21", "refCode": "179049", "name": "SAUCE BECHAMEL 20CL*3 BRIDELICE", "unit": "LOT", "packSize": 1, "section": "FRAIS", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_22", "refCode": "37481", "name": "SAUCISSON LYON PRÊT A CUIRE 400GX4 RANDY", "unit": "POCHE", "packSize": 1, "section": "FRAIS", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_23", "refCode": "116256", "name": "ABRICOT SIROP ESPAGNE 3/1", "unit": "BOITE", "packSize": 1, "section": "SEC", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_24", "refCode": "220012", "name": "AMANDES EFFILEES", "unit": "5K", "packSize": 1, "section": "SEC", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_25", "refCode": "115633", "name": "AMELIORANT IBIS (IBIS violet pour les bugnes)", "unit": "10KG", "packSize": 1, "section": "SEC", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_26", "refCode": "116186", "name": "BATON BOULANGER 300 BARRY", "unit": "COLIS 1.6Kg", "packSize": 1, "section": "SEC", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_27", "refCode": "116133", "name": "CACAO AROME POUDRE BARRY", "unit": "1KG", "packSize": 1, "section": "SEC", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_28", "refCode": "237217", "name": "CARTH'AGRUME CITRON BIDON 1L", "unit": "L", "packSize": 1, "section": "SEC", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_29", "refCode": "236969", "name": "CARTH'AGRUME CITRON BIDON 10L 1 bidon = 10L", "unit": "BIDON", "packSize": 1, "section": "SEC", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_30", "refCode": "237705", "name": "COLORANT POUDRE LIM HYDRO ROUGE FRAMBOISE 1 pot = 100g", "unit": "POT", "packSize": 1, "section": "SEC", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_31", "refCode": "233832", "name": "CREME PAT A CHAUD CONGELE 1 sac = 5kg", "unit": "SAC", "packSize": 1, "section": "SEC", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_32", "refCode": "117750", "name": "CREME PATISSIERE A FROID EXTRA 10KG T&T 1 sac = 10kg", "unit": "SAC", "packSize": 1, "section": "SEC", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_33", "refCode": "554206", "name": "CURRY BOMBAY DOUX 1KG", "unit": "KG", "packSize": 1, "section": "SEC", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_34", "refCode": "114298", "name": "DROPS 44% 10KG SCHOKINAG 1 carton = 10kg", "unit": "CARTON", "packSize": 1, "section": "SEC", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_35", "refCode": "173700", "name": "GAMIP CREMACHAUD SAC 10KG (crème pâtissière) 1 sac = 10kg", "unit": "SAC", "packSize": 1, "section": "SEC", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_36", "refCode": "245879", "name": "GELATINE FEUILLE HALAL 150 BLOOMS SEBALCE", "unit": "1 KG", "packSize": 1, "section": "SEC", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_37", "refCode": "550075", "name": "GRAINE SESAME 1KG", "unit": "1KG", "packSize": 1, "section": "SEC", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_38", "refCode": "554606", "name": "LENTILLES VERTES VIVIEN PAILLE 5KG", "unit": "1 SAC", "packSize": 1, "section": "SEC", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_39", "refCode": "116936", "name": "LEVURE CHIMIQUE POWDER", "unit": "1KG", "packSize": 1, "section": "SEC", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_40", "refCode": "233862", "name": "NAPPAGE ANCEL NEUTRE POUR NAPPEUSE 13KG 1 seau = 13kg", "unit": "SEAU", "packSize": 1, "section": "SEC", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_41", "refCode": "120953", "name": "NOIX BRISURES VRAC 12K5", "unit": "CARTON", "packSize": 1, "section": "SEC", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_42", "refCode": "550077", "name": "NOIX DE COCO RAPEE 4 KG", "unit": "CARTON", "packSize": 1, "section": "SEC", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_43", "refCode": "101207", "name": "OLIVE N.F. GRECE DENOYAUTEE 4KG 1 boite = 4kg", "unit": "BOITE", "packSize": 1, "section": "SEC", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_44", "refCode": "117514", "name": "OLIVE VERTE DENOYAUTEE 5/1 DPF 1 boite", "unit": "BOITE", "packSize": 1, "section": "SEC", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_45", "refCode": "184006", "name": "PATE GLACER SUPERBRILL BRUNE 10K CHOCOVIC", "unit": "CARTON", "packSize": 1, "section": "SEC", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_46", "refCode": "554324", "name": "PECTINE NH LOUIS FRANCOIS", "unit": "KG", "packSize": 1, "section": "SEC", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_47", "refCode": "116668", "name": "PERLE DE SUCRE N°6 1 sac = 10kg", "unit": "SAC", "packSize": 1, "section": "SEC", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_48", "refCode": "220014", "name": "POUDRE AMANDE GRISE 1 sac = 5kg", "unit": "SAC", "packSize": 1, "section": "SEC", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_49", "refCode": "174338", "name": "PRALINE ENTIERE", "unit": "KG", "packSize": 1, "section": "SEC", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_50", "refCode": "116352", "name": "SEL FIN ESCO SAC 25KG 1 sac = 25kg", "unit": "SAC", "packSize": 1, "section": "SEC", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_51", "refCode": "118220", "name": "TRIMOLINE (LEBOLINE) 82%MS 7KG ERSTEIN 1 seau = 7kg", "unit": "SEAU", "packSize": 1, "section": "SEC", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_52", "refCode": "54971", "name": "AVOCAT CUBES", "unit": "SAC", "packSize": 1, "section": "SURGELÉS", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_53", "refCode": "88834", "name": "CHOUQUETTES sucre 14g*540 1 carton = 540 pièces", "unit": "CARTON", "packSize": 1, "section": "SURGELÉS", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_54", "refCode": "176550", "name": "DISQUE FEUILLETAGE D180 (90g*80 pièces)", "unit": "CARTON", "packSize": 1, "section": "SURGELÉS", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_55", "refCode": "176551", "name": "DISQUE FEUILLETAGE D220 (140g*20 pièces)", "unit": "CARTON", "packSize": 1, "section": "SURGELÉS", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_56", "refCode": "110841", "name": "EPINARD BRANCHE PALET 2,5KG", "unit": "2,5KG", "packSize": 1, "section": "SURGELÉS", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_57", "refCode": "241636", "name": "FOND TARTE SABLE CRU PB20% D220 240GX18 T&T", "unit": "CARTON", "packSize": 1, "section": "SURGELÉS", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_58", "refCode": "241637", "name": "FOND TARTE SABLE CRU PB20% D180 185GX30 T&T", "unit": "CARTON", "packSize": 1, "section": "SURGELÉS", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_59", "refCode": "241639", "name": "FOND TARTELETTE SABLE SUCRE D85 (29g*144 pièces)", "unit": "CARTON", "packSize": 1, "section": "SURGELÉS", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_60", "refCode": "9191", "name": "PLAQUE FEUIL NP 33%B 60CM 700G X17 GOURMANCE", "unit": "CARTON", "packSize": 1, "section": "SURGELÉS", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_61", "refCode": "19885", "name": "POULET TRANCHETTE VF", "unit": "1KG", "packSize": 1, "section": "SURGELÉS", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_62", "refCode": "551094", "name": "RAVIOLES DU DAUPHINE IGP 1 Kg", "unit": "1 Kg", "packSize": 1, "section": "SURGELÉS", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_63", "refCode": "29602", "name": "MYRTILLES SAUVAGES CANADA IQF 1K", "unit": "1 KG", "packSize": 1, "section": "SURGELÉS", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_64", "refCode": "116457", "name": "BOMBE A GRAISSE", "unit": "PCE", "packSize": 1, "section": "PETIT MATÉRIEL", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_65", "refCode": "", "name": "FEUILLES GUITARE SOUPLES", "unit": "LOT", "packSize": 1, "section": "PETIT MATÉRIEL", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_66", "refCode": "250446", "name": "GRIGNETTE BLEUE X10 P285C GR2002B FFRA", "unit": "LOT", "packSize": 1, "section": "PETIT MATÉRIEL", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_67", "refCode": "179457", "name": "POCHE JETABLE 100 PCE", "unit": "LOT", "packSize": 1, "section": "PETIT MATÉRIEL", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_68", "refCode": "250456", "name": "PAPIER CUISSON", "unit": "LOT", "packSize": 1, "section": "PETIT MATÉRIEL", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_69", "refCode": "", "name": "LAME BOULANGER", "unit": "LOT", "packSize": 1, "section": "PETIT MATÉRIEL", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}, {"id": "rm_francefrais_70", "refCode": "", "name": "SAUCISSON LYON PETIT", "unit": "LOT", "packSize": 1, "section": "PETIT MATÉRIEL", "supplierId": "francefrais", "supplierName": "France Frais", "autoMode": "MANUAL", "orderable": true}];
+
+const DEFAULT_RAW_MAT_SUPPLIERS = [{"id": "metro", "name": "Métro", "clientCode": "30/3628", "email1": "", "email2": ""}, {"id": "disprodal", "name": "Disprodal", "clientCode": "", "email1": "televente.disprodal@backeurop.fr", "email2": ""}, {"id": "francefrais", "name": "France Frais", "clientCode": "", "email1": "", "email2": ""}];
 
 function ensureRawMaterialsState() {
 if (!Array.isArray(state.deletedRawMaterialIds)) state.deletedRawMaterialIds = [];
-if (!Array.isArray(state.rawMaterials)) {
-state.rawMaterials = DEFAULT_RAW_MATERIALS.filter(function(defRm) {
-return state.deletedRawMaterialIds.indexOf(defRm.id) === -1;
-}).map(function(x) { return JSON.parse(JSON.stringify(x)); });
+if (!Array.isArray(state.rawMaterialSuppliers) || !state.rawMaterialSuppliers.length) {
+  state.rawMaterialSuppliers = JSON.parse(JSON.stringify(DEFAULT_RAW_MAT_SUPPLIERS));
 } else {
-DEFAULT_RAW_MATERIALS.forEach(function(defRm) {
-if (state.deletedRawMaterialIds.indexOf(defRm.id) === -1 && !state.rawMaterials.some(function(x) { return x.id === defRm.id; })) {
-state.rawMaterials.push(JSON.parse(JSON.stringify(defRm)));
+  DEFAULT_RAW_MAT_SUPPLIERS.forEach(function(ds) {
+    if (!state.rawMaterialSuppliers.some(function(x) { return x && x.id === ds.id; })) {
+      state.rawMaterialSuppliers.push(JSON.parse(JSON.stringify(ds)));
+    }
+  });
+  state.rawMaterialSuppliers.forEach(function(x) {
+    if (x.email1 === undefined) x.email1 = x.email || '';
+    if (x.email2 === undefined) x.email2 = '';
+  });
 }
-});
+if (!Array.isArray(state.rawMaterials)) {
+  state.rawMaterials = DEFAULT_RAW_MATERIALS.filter(function(defRm) {
+    return state.deletedRawMaterialIds.indexOf(defRm.id) === -1;
+  }).map(function(x) { return JSON.parse(JSON.stringify(x)); });
+} else {
+  DEFAULT_RAW_MATERIALS.forEach(function(defRm) {
+    if (state.deletedRawMaterialIds.indexOf(defRm.id) === -1 && !state.rawMaterials.some(function(x) { return x && x.id === defRm.id; })) {
+      state.rawMaterials.push(JSON.parse(JSON.stringify(defRm)));
+    }
+  });
 }
-if (!Array.isArray(state.rawMaterialSuppliers) || state.rawMaterialSuppliers.length < 2) {
-state.rawMaterialSuppliers = JSON.parse(JSON.stringify(DEFAULT_RAW_MAT_SUPPLIERS));
-}
-state.rawMaterials.forEach(function(rm, idx) {
-if (!rm.supplierId) rm.supplierId = (idx < 8) ? 'rm_sup_1' : 'rm_sup_2';
-const supObj = state.rawMaterialSuppliers.find(function(s) { return s.id === rm.supplierId; });
-if (supObj && !rm.supplierName) rm.supplierName = supObj.name;
-});
 SHOPS.forEach(function(s) {
-if (state.shops[s.id]) {
-if (!state.shops[s.id].rawMatOrder || typeof state.shops[s.id].rawMatOrder !== 'object') state.shops[s.id].rawMatOrder = {};
-if (!state.shops[s.id].rawMatDeliveryDate) state.shops[s.id].rawMatDeliveryDate = addDaysISO(todayISO(), 2);
-}
+  if (state.shops[s.id]) {
+    if (!state.shops[s.id].rawMatOrder || typeof state.shops[s.id].rawMatOrder !== 'object') state.shops[s.id].rawMatOrder = {};
+    if (!state.shops[s.id].rawMatDeliveryDate) state.shops[s.id].rawMatDeliveryDate = addDaysISO(todayISO(), 2);
+    if (state.shops[s.id].address === undefined) state.shops[s.id].address = s.deliveryNote || '';
+  }
 });
 }
 
@@ -6021,135 +6007,74 @@ if (dEnd < dStart) dEnd = dStart;
 const dates = [];
 let cur = dStart, guard = 0;
 while (cur <= dEnd && guard < 62) {
-dates.push(cur);
-cur = addDaysISO(cur, 1);
-guard++;
+  dates.push(cur);
+  cur = addDaysISO(cur, 1);
+  guard++;
 }
 return { startDate: dStart, endDate: dEnd, dates: dates, daysCount: dates.length || 1 };
-}
-
-function computeRawMaterialsNeedForPeriod(shopData, startDate, endDate) {
-const rng = getRawMatPeriodRange();
-const dates = (startDate && endDate) ? (function() {
-const arr = []; let c = startDate, g = 0;
-while (c <= endDate && g < 62) { arr.push(c); c = addDaysISO(c, 1); g++; }
-return arr;
-})() : rng.dates;
-
-const totals = {
-YEAST: 0, SALT: 0, BUTTER_DOUGH: 0, BUTTER_VIENN: 0, EGGS: 0, MILK: 0,
-OLIVE_OIL: 0, CHOCO_BATON: 0, INCORPO_NOIX: 0, INCORPO_FIGUE: 0, INCORPO_OLIVE: 0, SUGAR: 0,
-TR_FROMAGES: 0, TR_SAUCES: 0, TR_CHARCUTERIE: 0, TR_PROTEINES: 0, TR_CRUDITES: 0
-};
-
-const traiteurFts = (state.fts || []).filter(function(ft) {
-return ft && (ft.cat === 'Traiteur' || ft.cat === 'Traiteur AH26') && Array.isArray(ft.traiteurLinks) && ft.traiteurLinks.length;
-});
-
-dates.forEach(function(dIso) {
-const c = computeDateProduction(shopData, dIso);
-(c.petries || []).forEach(function(pet) {
-(pet.ings || []).forEach(function(ing) {
-const nm = String(ing.name || '').toLowerCase();
-const kg = (Number(ing.grams) || 0) / 1000;
-if (nm.indexOf('levure') !== -1) totals.YEAST += kg;
-else if (nm.indexOf('sel') !== -1) totals.SALT += kg;
-else if (nm.indexOf('beurre') !== -1) totals.BUTTER_DOUGH += kg;
-else if (nm.indexOf('œuf') !== -1 || nm.indexOf('oeuf') !== -1) totals.EGGS += kg;
-else if (nm.indexOf('lait') !== -1) totals.MILK += kg;
-else if (nm.indexOf('huile') !== -1 && nm.indexOf('olive') !== -1) totals.OLIVE_OIL += kg;
-else if (nm.indexOf('sucre') !== -1) totals.SUGAR += kg;
-});
-Object.keys(pet.incorpos || {}).forEach(function(incName) {
-const low = incName.toLowerCase();
-const kg = (Number(pet.incorpos[incName]) || 0) / 1000;
-if (low.indexOf('noix') !== -1) totals.INCORPO_NOIX += kg;
-else if (low.indexOf('figue') !== -1) totals.INCORPO_FIGUE += kg;
-else if (low.indexOf('olive') !== -1) totals.INCORPO_OLIVE += kg;
-});
-});
-const mapDay = ensureDayForecastExists(shopData, dIso);
-const qCrois = Number(mapDay['croissant']) || 0;
-const qPchoc = Number(mapDay['pain_choc']) || 0;
-const qRais = Number(mapDay['pain_raisin_suisse']) || 0;
-const qChaus = Number(mapDay['chausson_pommes']) || 0;
-totals.BUTTER_VIENN += ((qCrois + qPchoc + qRais + qChaus) * 24) / 1000;
-totals.CHOCO_BATON += (qPchoc * 10) / 1000;
-
-traiteurFts.forEach(function(ft) {
-(ft.traiteurLinks || []).forEach(function(lnk) {
-let sumUnits = 0;
-(lnk.prodIds || []).forEach(function(pid) {
-sumUnits += (Number(mapDay[pid]) || 0);
-});
-if (sumUnits <= 0) return;
-const kgNeed = (sumUnits * (Number(lnk.perUnitG) || 0)) / 1000;
-if (lnk.ingKey === 'rm_beurre_fin') totals.BUTTER_DOUGH += kgNeed;
-else if (lnk.ingKey === 'rm_noix') totals.INCORPO_NOIX += kgNeed;
-else if (lnk.ingKey === 'rm_olives') totals.INCORPO_OLIVE += kgNeed;
-else if (lnk.ingKey === 'rm_tr_fromages') totals.TR_FROMAGES += kgNeed;
-else if (lnk.ingKey === 'rm_tr_sauces_cream') totals.TR_SAUCES += kgNeed;
-else if (lnk.ingKey === 'rm_tr_charcuterie') totals.TR_CHARCUTERIE += kgNeed;
-else if (lnk.ingKey === 'rm_tr_poulet_thon') totals.TR_PROTEINES += kgNeed;
-else if (lnk.ingKey === 'rm_tr_crudites') totals.TR_CRUDITES += kgNeed;
-});
-});
-});
-return totals;
 }
 
 function getRawMatSupplierLines(supId) {
 const shop = state.shops[session.activeShopId];
 const lines = [];
 (state.rawMaterials || []).forEach(function(rm) {
-const rid = rm.supplierId || 'rm_sup_1';
-if (supId && rid !== supId) return;
-const ord = shop.rawMatOrder[rm.id] || { stock: 0, packs: 0 };
-const packs = Number(ord.packs) || 0;
-if (packs > 0) {
-lines.push({
-supplierName: rm.supplierName || '',
-refCode: rm.refCode || '—',
-name: rm.name,
-packSize: Number(rm.packSize) || 1,
-unit: rm.unit || 'u',
-packs: packs,
-totalVol: Math.round(packs * (Number(rm.packSize) || 1) * 10) / 10
-});
-}
+  if (supId && rm.supplierId !== supId) return;
+  const ord = shop.rawMatOrder[rm.id] || { stock: 0, packs: 0 };
+  const packs = Number(ord.packs) || 0;
+  if (packs > 0) {
+    lines.push({
+      supplierName: rm.supplierName || '',
+      section: rm.section || '',
+      refCode: rm.refCode || '—',
+      name: rm.name,
+      unit: rm.unit || 'u',
+      packs: packs
+    });
+  }
 });
 return lines;
+}
+
+function buildRawMatLogoHtml(maxH) {
+const h = maxH || 48;
+if (CHEZ_JULES_LOGO_DATA_URL) {
+  return '<img src="' + CHEZ_JULES_LOGO_DATA_URL + '" alt="Chez Jules" style="height:' + h + 'px;width:auto;object-fit:contain;display:block;">';
+}
+return getChezJulesLogoSvgHtml(false);
 }
 
 function printRawMaterialsPdf(supId, launchNow) {
 ensureRawMaterialsState();
 const shop = state.shops[session.activeShopId];
 const shopMeta = SHOPS.find(function(s) { return s.id === session.activeShopId; }) || SHOPS[0];
-const rng = getRawMatPeriodRange();
 const storeEmails = [shop.shopEmail || shopMeta.email || '', shop.shopEmail2 || ''].map(function(x){return String(x||'').trim();}).filter(Boolean).join(' / ');
 const desiredDate = shop.rawMatDeliveryDate || addDaysISO(todayISO(), 2);
+const orderDate = todayISO();
 const supObj = supId ? (state.rawMaterialSuppliers || []).find(function(x) { return x.id === supId; }) : null;
 const lines = getRawMatSupplierLines(supId || null);
-if (!lines.length) { showToast('Aucun colis (> 0) saisi pour ce bon de commande', 'warn'); return; }
+if (!lines.length) { showToast('Aucune ligne remplie (> 0) pour générer le bon de commande PDF', 'warn'); return; }
+const supMails = supObj ? [supObj.email1 || '', supObj.email2 || ''].map(function(x){return String(x||'').trim();}).filter(Boolean).join(' / ') : '';
+const shopAddr = (shop.address || shop.deliveryNote || shopMeta.deliveryNote || '').trim();
 
-let h = '<div style="font-family:Arial,sans-serif;color:#000;">';
-h += '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1C1917;padding-bottom:8px;margin-bottom:10px;">';
-h += getChezJulesLogoSvgHtml(false);
-h += '<div style="text-align:right;"><div style="font-size:15px;font-weight:900;color:#1C1917;">BON DE COMMANDE MATIÈRES PREMIÈRES</div><div style="font-size:10px;color:#475569;">Émis le ' + esc(formatFullFR(todayISO())) + '</div></div>';
+let h = '<div style="font-family:Arial,sans-serif;color:#000;padding:6px;">';
+h += '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1C1917;padding-bottom:10px;margin-bottom:12px;">';
+h += '<div>' + buildRawMatLogoHtml(52) + '</div>';
+h += '<div style="text-align:right;"><div style="font-size:16px;font-weight:900;color:#1C1917;">BON DE COMMANDE MATIÈRES PREMIÈRES</div><div style="font-size:11px;color:#475569;margin-top:2px;">Fournisseur : <strong>' + esc(supObj ? supObj.name : 'Tous') + (supObj && supObj.clientCode ? ' (Code client ' + esc(supObj.clientCode) + ')' : '') + '</strong></div></div>';
 h += '</div>';
-h += '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;background:#FFFBEB;border:1px solid #FCD34D;border-radius:6px;padding:7px 9px;font-size:10.5px;margin-bottom:10px;">';
-h += '<div><strong>Boutique :</strong> ' + esc(shopMeta.name) + '<br><strong>Mail(s) magasin :</strong> ' + esc(storeEmails || '—') + '</div>';
-h += '<div><strong>Fournisseur :</strong> ' + esc(supObj ? supObj.name : 'Tous fournisseurs MP') + '<br><strong>Mail fournisseur :</strong> ' + esc(supObj ? (supObj.email || '—') : (state.rawMaterialSuppliers || []).map(function(x){return x.email;}).filter(Boolean).join(' / ')) + '</div>';
-h += '<div><strong>Date de livraison souhaitée :</strong> <span style="font-weight:900;color:#92400E;">' + esc(formatFullFR(desiredDate)) + '</span><br><strong>Période :</strong> ' + esc(formatShortFR(rng.startDate)) + ' → ' + esc(formatShortFR(rng.endDate)) + '</div>';
+h += '<div style="display:grid;grid-template-columns:1.2fr 1fr;gap:10px;background:#FFFBEB;border:1px solid #FCD34D;border-radius:6px;padding:8px 10px;font-size:11px;margin-bottom:12px;">';
+h += '<div><strong>Boulangerie :</strong> Chez Jules — ' + esc(shopMeta.name) + '<br><strong>Adresse :</strong> ' + esc(shopAddr || 'À renseigner') + '<br><strong>E-mail(s) boutique :</strong> ' + esc(storeEmails || '—') + '</div>';
+h += '<div><strong>Date de commande :</strong> ' + esc(formatFullFR(orderDate)) + '<br><strong>Date de livraison souhaitée :</strong> <span style="font-weight:900;color:#92400E;">' + esc(formatFullFR(desiredDate)) + '</span>' + (supMails ? '<br><strong>E-mail(s) fournisseur :</strong> ' + esc(supMails) : '') + '</div>';
 h += '</div>';
-h += '<table class="p-table"><thead><tr><th>Fournisseur</th><th>Réf.</th><th>Matière Première</th><th>Conditionnement</th><th style="text-align:center;">Colis</th><th style="text-align:right;">Volume Total</th></tr></thead><tbody>';
+h += '<table class="p-table"><thead><tr><th style="width:90px;">CODE</th><th>DÉSIGNATION</th><th style="width:110px;">COLISAGE</th><th style="text-align:center;width:90px;">COMMANDE</th></tr></thead><tbody>';
 lines.forEach(function(l) {
-h += '<tr><td>' + esc(l.supplierName) + '</td><td><strong>' + esc(l.refCode) + '</strong></td><td>' + esc(l.name) + '</td><td>' + l.packSize + ' ' + esc(l.unit) + '</td><td style="text-align:center;font-weight:800;">' + l.packs + '</td><td style="text-align:right;font-weight:800;">' + l.totalVol + ' ' + esc(l.unit) + '</td></tr>';
+  h += '<tr><td><strong>' + esc(l.refCode) + '</strong></td><td>' + esc(l.name) + '</td><td>' + esc(l.unit) + '</td><td style="text-align:center;font-weight:900;font-size:11px;">' + l.packs + '</td></tr>';
 });
-h += '</tbody></table></div>';
+h += '</tbody></table>';
+h += '<div style="margin-top:10px;font-size:10px;color:#64748B;">Seules les lignes commandées (quantité &gt; 0) figurent sur ce bon de commande (' + lines.length + ' ligne(s)).</div>';
+h += '</div>';
 document.getElementById('print-sheet').innerHTML = h;
-openModal('Bon de Commande Matières Premières — Chez Jules', h, true);
-if (launchNow) setTimeout(function() { try { window.print(); } catch (e) {} }, 180);
+openModal('Bon de Commande PDF — ' + (supObj ? supObj.name : 'MP') + ' (' + shopMeta.name + ')', h, true);
+if (launchNow) setTimeout(function() { try { window.print(); } catch (e) {} }, 200);
 }
 
 function sendRawMaterialsEmail(supId) {
@@ -6158,256 +6083,200 @@ const shop = state.shops[session.activeShopId];
 const shopMeta = SHOPS.find(function(s) { return s.id === session.activeShopId; }) || SHOPS[0];
 const supObj = (state.rawMaterialSuppliers || []).find(function(x) { return x.id === supId; });
 const lines = getRawMatSupplierLines(supId);
-if (!lines.length) { showToast('Aucun colis (> 0) saisi pour ce fournisseur', 'warn'); return; }
-const supEmail = (supObj && supObj.email || '').trim();
-if (!supEmail || supEmail.indexOf('@') === -1) { showToast('Renseignez l\'adresse e-mail de ce fournisseur MP', 'error'); return; }
+if (!lines.length) { showToast('Aucune ligne remplie (> 0) à envoyer pour ce fournisseur', 'warn'); return; }
+const supEmails = supObj ? [supObj.email1 || '', supObj.email2 || ''].map(function(x){return String(x||'').trim();}).filter(function(x,i,a){return x && x.indexOf('@')!==-1 && a.indexOf(x)===i;}) : [];
+if (!supEmails.length) { showToast('Aucun e-mail fournisseur renseigné (seul l\'admin peut les saisir)', 'error'); return; }
 const storeEmails = [shop.shopEmail || shopMeta.email || '', shop.shopEmail2 || ''].map(function(x){return String(x||'').trim();}).filter(function(x,i,a){return x && x.indexOf('@')!==-1 && a.indexOf(x)===i;});
 const desiredDate = shop.rawMatDeliveryDate || addDaysISO(todayISO(), 2);
-const rng = getRawMatPeriodRange();
-const subj = '[COMMANDE MATIÈRES PREMIÈRES] Chez Jules - ' + shopMeta.name + ' - Livraison souhaitée ' + formatShortFR(desiredDate);
-let body = 'Bonjour,\n\nVeuillez trouver ci-dessous la commande Matières Premières pour Chez Jules — ' + shopMeta.name + ' :\n';
-body += 'Magasin : Chez Jules — ' + shopMeta.name + '\n';
-if (storeEmails.length) body += 'E-mail(s) magasin : ' + storeEmails.join(' / ') + '\n';
-body += 'Fournisseur : ' + (supObj ? supObj.name : supId) + '\n';
-body += 'Date de livraison souhaitée : ' + formatFullFR(desiredDate) + '\n';
-body += 'Période couverte : ' + formatFullFR(rng.startDate) + ' au ' + formatFullFR(rng.endDate) + '\n\n';
+const orderDate = todayISO();
+const shopAddr = (shop.address || shop.deliveryNote || shopMeta.deliveryNote || '').trim();
+const subj = '[COMMANDE ' + (supObj ? supObj.name.toUpperCase() : 'MP') + '] Chez Jules - ' + shopMeta.name + ' - Livraison ' + formatShortFR(desiredDate);
+let body = 'Bonjour,\n\nVeuillez trouver ci-dessous notre commande Matières Premières :\n\n';
+body += 'Boulangerie : Chez Jules — ' + shopMeta.name + '\n';
+body += 'Adresse : ' + (shopAddr || '—') + '\n';
+if (supObj && supObj.clientCode) body += 'Code client : ' + supObj.clientCode + '\n';
+if (storeEmails.length) body += 'E-mail(s) boutique (copie) : ' + storeEmails.join(' / ') + '\n';
+body += 'Date de commande : ' + formatFullFR(orderDate) + '\n';
+body += 'Date de livraison souhaitée : ' + formatFullFR(desiredDate) + '\n\n';
+body += 'LIGNES COMMANDÉES (' + lines.length + ') :\n';
 lines.forEach(function(l) {
-body += '- [' + l.refCode + '] ' + l.name + ' : ' + l.packs + ' colis (' + l.totalVol + ' ' + l.unit + ')\n';
+  body += '- [' + l.refCode + '] ' + l.name + ' (' + l.unit + ') : ' + l.packs + '\n';
 });
-body += '\nCordialement,\nChez Jules — ' + shopMeta.name;
+body += '\nPensez à joindre le Bon de Commande PDF (ouvert pour impression/enregistrement).\n\nCordialement,\nChez Jules — ' + shopMeta.name;
 const ccParam = storeEmails.length ? ('&cc=' + encodeURIComponent(storeEmails.join(','))) : '';
 const a = document.createElement('a');
-a.href = 'mailto:' + encodeURIComponent(supEmail) + '?subject=' + encodeURIComponent(subj) + ccParam + '&body=' + encodeURIComponent(body);
+a.href = 'mailto:' + supEmails.map(encodeURIComponent).join(',') + '?subject=' + encodeURIComponent(subj) + ccParam + '&body=' + encodeURIComponent(body);
 a.target = '_blank';
 document.body.appendChild(a);
 a.click();
 document.body.removeChild(a);
-showToast('✉️ Commande MP préparée pour ' + supEmail + (storeEmails.length ? (' + copie ' + storeEmails.join(', ')) : ''));
+printRawMaterialsPdf(supId, false);
+showToast('✉️ Mail préparé vers ' + supEmails.join(', ') + (storeEmails.length ? (' + copie ' + storeEmails.join(', ')) : '') + ' • BDC PDF prêt');
 }
 
 function renderTabRawMaterials() {
 ensureRawMaterialsState();
 const shop = state.shops[session.activeShopId];
 const shopMeta = SHOPS.find(function(s) { return s.id === session.activeShopId; }) || SHOPS[0];
-const rng = getRawMatPeriodRange();
-const needsMap = computeRawMaterialsNeedForPeriod(shop, rng.startDate, rng.endDate);
 const isAdmin = session.role === 'direction';
+const suppliers = state.rawMaterialSuppliers || [];
+if (!session.rawMatSubTab || !suppliers.some(function(s) { return s.id === session.rawMatSubTab; })) {
+  session.rawMatSubTab = suppliers[0] ? suppliers[0].id : 'metro';
+}
+if (session.rawMatSearch === undefined) session.rawMatSearch = '';
+const activeSup = suppliers.find(function(s) { return s.id === session.rawMatSubTab; }) || suppliers[0];
+const desiredDate = shop.rawMatDeliveryDate || addDaysISO(todayISO(), 2);
 const storeEmail1 = shop.shopEmail || shopMeta.email || (shopMeta.id + '@boulangeriechezjules.fr');
 const storeEmail2 = (shop.shopEmail2 || '').trim();
-const desiredDate = shop.rawMatDeliveryDate || addDaysISO(todayISO(), 2);
-const sup1 = state.rawMaterialSuppliers[0] || DEFAULT_RAW_MAT_SUPPLIERS[0];
-const sup2 = state.rawMaterialSuppliers[1] || DEFAULT_RAW_MAT_SUPPLIERS[1];
+const shopAddr = (shop.address || shop.deliveryNote || shopMeta.deliveryNote || '').trim();
+
+const allSupItems = (state.rawMaterials || []).filter(function(rm) { return rm.supplierId === activeSup.id; });
+const qSearch = String(session.rawMatSearch || '').toLowerCase().trim();
+const filteredItems = allSupItems.filter(function(rm) {
+  if (!qSearch) return true;
+  return String(rm.name || '').toLowerCase().indexOf(qSearch) !== -1 || String(rm.refCode || '').toLowerCase().indexOf(qSearch) !== -1 || String(rm.section || '').toLowerCase().indexOf(qSearch) !== -1;
+});
+const filledCount = getRawMatSupplierLines(activeSup.id).length;
 
 let html = '';
-html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">';
-html += '<div class="flex items-center gap-3">' + getChezJulesLogoSvgHtml(true) + '<div><h2 class="font-extrabold text-base text-stone-900">📦 Commandes Matières Premières (2 Fournisseurs, Livraison & PDF Logo)</h2>';
-html += '<p class="text-xs text-slate-500">Besoins estimés (Pétries, Viennoiseries & <strong>Fiches Techniques Traiteur</strong>) du <strong>' + esc(formatShortFR(rng.startDate)) + '</strong> au <strong>' + esc(formatShortFR(rng.endDate)) + '</strong> • Livraison souhaitée : <strong>' + esc(formatShortFR(desiredDate)) + '</strong>.</p></div></div>';
+html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 space-y-3">';
+html += '<div class="flex flex-wrap items-center justify-between gap-3">';
+html += '<div class="flex items-center gap-3">' + buildRawMatLogoHtml(42) + '<div><h2 class="font-extrabold text-base text-stone-900">📦 Commandes Matières Premières par Fournisseur</h2>';
+html += '<p class="text-xs text-slate-500">Boutique : <strong>' + esc(shopMeta.name) + '</strong> • Date de commande : <strong>' + esc(formatFullFR(todayISO())) + '</strong> • Livraison souhaitée : <strong>' + esc(formatFullFR(desiredDate)) + '</strong></p></div></div>';
 html += '<div class="flex flex-wrap items-center gap-2">';
-html += '<div class="flex flex-wrap items-center gap-1.5 bg-emerald-50 border border-emerald-300 rounded-xl px-2.5 py-1.5 text-xs">';
-html += '<label class="font-bold text-emerald-950">📅 Livraison souhaitée :</label><input id="rm-delivery-date-inp" type="date" value="' + esc(desiredDate) + '" class="rounded-lg border border-emerald-400 bg-white px-2 py-1 text-xs font-extrabold text-emerald-950">';
-html += '</div>';
-html += '<div class="flex flex-wrap items-center gap-1.5 bg-amber-50 border border-amber-300 rounded-xl px-2.5 py-1.5 text-xs">';
-html += '<label class="font-bold text-amber-950">Du :</label><input id="rm-start-inp" type="date" value="' + rng.startDate + '" class="rounded-lg border border-amber-300 bg-white px-2 py-1 text-xs font-bold">';
-html += '<label class="font-bold text-amber-950">Au :</label><input id="rm-end-inp" type="date" value="' + rng.endDate + '" class="rounded-lg border border-amber-300 bg-white px-2 py-1 text-xs font-bold">';
-html += '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 font-extrabold text-[11px]">' + rng.daysCount + ' j</span>';
-html += '</div>';
-html += '<button type="button" id="rm-autofill-btn" class="rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold px-3 py-2">⚡ Calculer (' + rng.daysCount + 'j)</button>';
-html += '<button type="button" id="rm-print-btn" class="rounded-xl bg-stone-800 hover:bg-stone-700 text-white text-xs font-bold px-3 py-2">📄 Bon PDF Logo</button>';
-html += '<button type="button" id="rm-csv-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-2">📊 CSV</button>';
-if (isAdmin) {
-html += '<button type="button" id="rm-add-item-btn" class="rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-3 py-2">+ Référence</button>';
-}
+html += '<div class="flex items-center gap-1.5 bg-emerald-50 border border-emerald-300 rounded-xl px-2.5 py-1.5 text-xs"><label class="font-bold text-emerald-950">📅 Livraison souhaitée :</label><input id="rm-delivery-date-inp" type="date" value="' + esc(desiredDate) + '" class="rounded-lg border border-emerald-400 bg-white px-2 py-1 text-xs font-extrabold text-emerald-950"></div>';
+html += '<button type="button" id="rm-pdf-active-btn" class="rounded-xl bg-stone-800 hover:bg-stone-700 text-white text-xs font-bold px-3.5 py-2">📄 BDC PDF (' + filledCount + ' ligne(s))</button>';
+html += '<button type="button" id="rm-validate-send-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold px-4 py-2">✅ Valider & Envoyer par Mail (' + filledCount + ')</button>';
 html += '</div></div>';
 
-html += '<div class="bg-amber-50/70 rounded-2xl border border-amber-200 p-3.5 grid grid-cols-1 lg:grid-cols-3 gap-3 text-xs">';
-html += '<div class="bg-white rounded-xl border border-stone-200 p-2.5 space-y-1.5">';
-html += '<div class="flex items-center justify-between gap-1"><span class="font-extrabold text-amber-950">🏭 ' + esc(sup1.name) + '</span><div class="flex gap-1"><button type="button" data-rm-pdf-sup="rm_sup_1" class="rounded bg-stone-800 text-white font-bold px-2 py-0.5 text-[10px]">PDF</button><button type="button" data-rm-mail-sup="rm_sup_1" class="rounded bg-amber-700 text-white font-bold px-2 py-0.5 text-[10px]">✉️ Mail</button></div></div>';
-html += '<div class="flex items-center gap-1.5"><label class="font-semibold text-slate-600 shrink-0">Mail commande :</label><input id="rm-sup1-email" type="email" value="' + esc(sup1.email || '') + '" class="flex-1 rounded-lg border border-stone-300 px-2 py-1 text-xs font-semibold"></div>';
-html += '</div>';
-html += '<div class="bg-white rounded-xl border border-stone-200 p-2.5 space-y-1.5">';
-html += '<div class="flex items-center justify-between gap-1"><span class="font-extrabold text-amber-950">🏭 ' + esc(sup2.name) + '</span><div class="flex gap-1"><button type="button" data-rm-pdf-sup="rm_sup_2" class="rounded bg-stone-800 text-white font-bold px-2 py-0.5 text-[10px]">PDF</button><button type="button" data-rm-mail-sup="rm_sup_2" class="rounded bg-amber-700 text-white font-bold px-2 py-0.5 text-[10px]">✉️ Mail</button></div></div>';
-html += '<div class="flex items-center gap-1.5"><label class="font-semibold text-slate-600 shrink-0">Mail commande :</label><input id="rm-sup2-email" type="email" value="' + esc(sup2.email || '') + '" class="flex-1 rounded-lg border border-stone-300 px-2 py-1 text-xs font-semibold"></div>';
-html += '</div>';
-html += '<div class="bg-white rounded-xl border border-stone-200 p-2.5 space-y-1.5">';
-html += '<div class="font-extrabold text-stone-900">📧 E-mails Boutique (' + esc(shopMeta.name) + ')</div>';
-html += '<div class="flex items-center gap-1.5"><input id="rm-shop-mail1" type="email" value="' + esc(storeEmail1) + '" placeholder="Mail magasin principal" class="flex-1 rounded-lg border border-stone-300 px-2 py-1 text-xs font-semibold"><input id="rm-shop-mail2" type="email" value="' + esc(storeEmail2) + '" placeholder="Mail copie (optionnel)" class="flex-1 rounded-lg border border-stone-300 px-2 py-1 text-xs"></div>';
+// Sous-onglets Fournisseurs
+html += '<div class="flex flex-wrap items-center gap-2 pt-2 border-t border-stone-200">';
+suppliers.forEach(function(sup) {
+  const act = sup.id === activeSup.id;
+  const cnt = getRawMatSupplierLines(sup.id).length;
+  html += '<button type="button" data-rm-suptab="' + esc(sup.id) + '" class="rounded-xl px-4 py-2 text-xs font-extrabold transition flex items-center gap-1.5 ' + (act ? 'bg-amber-700 text-white shadow-sm' : 'bg-stone-100 text-stone-800 hover:bg-stone-200') + '">';
+  html += '<span>🏭 ' + esc(sup.name) + '</span>';
+  if (cnt > 0) html += '<span class="px-1.5 py-0.2 rounded-full text-[10px] ' + (act ? 'bg-white text-amber-900' : 'bg-emerald-600 text-white') + '">' + cnt + '</span>';
+  html += '</button>';
+});
+html += '<div class="ml-auto flex items-center gap-2"><input id="rm-search-inp" type="text" value="' + esc(session.rawMatSearch) + '" placeholder="🔎 Filtrer code, produit, rayon..." class="rounded-xl border border-stone-300 px-3 py-1.5 text-xs w-56"></div>';
 html += '</div></div>';
+
+// Bloc E-mails fournisseur (ADMIN ONLY) + Adresse & Mail boutique
+html += '<div class="bg-amber-50/70 rounded-2xl border border-amber-200 p-3.5 grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">';
+html += '<div class="bg-white rounded-xl border border-stone-200 p-3 space-y-2">';
+html += '<div class="flex items-center justify-between"><span class="font-extrabold text-amber-950">📧 E-mails Fournisseur — ' + esc(activeSup.name) + (activeSup.clientCode ? ' (Code ' + esc(activeSup.clientCode) + ')' : '') + '</span><span class="text-[10px] font-bold px-2 py-0.5 rounded-full ' + (isAdmin ? 'bg-emerald-100 text-emerald-900' : 'bg-stone-200 text-stone-600') + '">' + (isAdmin ? '🔓 Modifiable (Admin)' : '🔒 Admin uniquement') + '</span></div>';
+html += '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">';
+html += '<div><label class="block font-semibold text-slate-600 mb-0.5">E-mail fournisseur 1</label><input id="rm-sup-email1" type="email" value="' + esc(activeSup.email1 || '') + '" placeholder="mail1@fournisseur.fr"' + (isAdmin ? '' : ' disabled') + ' class="w-full rounded-lg border border-stone-300 px-2 py-1.5 text-xs font-semibold ' + (isAdmin ? 'bg-white' : 'bg-stone-100 text-slate-500 cursor-not-allowed') + '"></div>';
+html += '<div><label class="block font-semibold text-slate-600 mb-0.5">E-mail fournisseur 2</label><input id="rm-sup-email2" type="email" value="' + esc(activeSup.email2 || '') + '" placeholder="mail2@fournisseur.fr"' + (isAdmin ? '' : ' disabled') + ' class="w-full rounded-lg border border-stone-300 px-2 py-1.5 text-xs font-semibold ' + (isAdmin ? 'bg-white' : 'bg-stone-100 text-slate-500 cursor-not-allowed') + '"></div>';
+html += '</div></div>';
+
+html += '<div class="bg-white rounded-xl border border-stone-200 p-3 space-y-2">';
+html += '<div class="font-extrabold text-stone-900">🏪 Coordonnées Boulangerie (Double par mail & BDC PDF)</div>';
+html += '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">';
+html += '<div class="sm:col-span-2"><label class="block font-semibold text-slate-600 mb-0.5">Adresse complète de la boulangerie</label><input id="rm-shop-addr" type="text" value="' + esc(shopAddr) + '" placeholder="Adresse de livraison..." class="w-full rounded-lg border border-stone-300 px-2 py-1.5 text-xs font-semibold"></div>';
+html += '<div><label class="block font-semibold text-slate-600 mb-0.5">Mail boutique (copie 1)</label><input id="rm-shop-mail1" type="email" value="' + esc(storeEmail1) + '" class="w-full rounded-lg border border-stone-300 px-2 py-1.5 text-xs font-semibold"></div>';
+html += '<div><label class="block font-semibold text-slate-600 mb-0.5">Mail boutique (copie 2, opt.)</label><input id="rm-shop-mail2" type="email" value="' + esc(storeEmail2) + '" class="w-full rounded-lg border border-stone-300 px-2 py-1.5 text-xs"></div>';
+html += '</div></div></div>';
+
+// Tableau des références groupées par section
+const sectionsOrder = ['FRAIS', 'SEC', 'SURGELÉS', 'EMBALLAGE', 'PETIT MATÉRIEL'];
+const extraSections = [];
+filteredItems.forEach(function(it) {
+  const s = it.section || 'AUTRES';
+  if (sectionsOrder.indexOf(s) === -1 && extraSections.indexOf(s) === -1) extraSections.push(s);
+});
+const allSections = sectionsOrder.concat(extraSections);
 
 html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">';
 html += '<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="bg-stone-100 text-slate-700 border-b border-stone-200"><tr>';
-html += '<th class="p-2.5 text-left">Fournisseur MP</th>';
-html += '<th class="p-2.5 text-left">Réf.</th>';
-html += '<th class="p-2.5 text-left">Matière Première / Consommable</th>';
-html += '<th class="p-2.5 text-center">Conditionnement</th>';
-html += '<th class="p-2.5 text-center">Besoin Est. (' + rng.daysCount + 'j)</th>';
-html += '<th class="p-2.5 text-center">Stock Actuel</th>';
-html += '<th class="p-2.5 text-center">Colis à Commander</th>';
-html += '<th class="p-2.5 text-right">Volume Total</th>';
-html += '<th class="p-2.5 text-center w-12">Suppr.</th>';
+html += '<th class="p-2.5 text-left w-28">CODE</th><th class="p-2.5 text-left">DÉSIGNATION</th><th class="p-2.5 text-center w-36">COLISAGE</th><th class="p-2.5 text-center w-28">COMMANDE</th>';
 html += '</tr></thead><tbody class="divide-y divide-stone-100">';
 
-(state.rawMaterials || []).forEach(function(rm) {
-const ord = shop.rawMatOrder[rm.id] || { stock: 0, packs: 0 };
-const rawNeed = (rm.autoMode && needsMap[rm.autoMode] !== undefined) ? needsMap[rm.autoMode] : 0;
-const totalVol = Math.round((Number(ord.packs) || 0) * (Number(rm.packSize) || 1) * 10) / 10;
-const supBadge = (rm.supplierId === 'rm_sup_2') ? 'Fournisseur MP 2' : 'Fournisseur MP 1';
-html += '<tr class="hover:bg-amber-50/30">';
-html += '<td class="p-2.5 font-semibold text-slate-600">' + esc(supBadge) + '</td>';
-html += '<td class="p-2.5 font-mono font-bold text-amber-900">' + esc(rm.refCode || '—') + '</td>';
-html += '<td class="p-2.5 font-bold text-stone-900">' + esc(rm.name) + '</td>';
-html += '<td class="p-2.5 text-center text-slate-600">' + (Number(rm.packSize) || 1) + ' ' + esc(rm.unit || 'u') + '</td>';
-html += '<td class="p-2.5 text-center font-semibold text-slate-700">' + (rm.autoMode === 'MANUAL' ? 'Manuel' : (rawNeed.toFixed(1) + ' ' + esc(rm.unit || 'kg'))) + '</td>';
-html += '<td class="p-2.5 text-center"><input type="number" step="0.5" min="0" data-rm-stock="' + esc(rm.id) + '" value="' + (Number(ord.stock) || 0) + '" class="w-16 rounded-lg border border-stone-300 px-1.5 py-1 text-center"></td>';
-html += '<td class="p-2.5 text-center"><input type="number" min="0" data-rm-packs="' + esc(rm.id) + '" value="' + (Number(ord.packs) || 0) + '" class="w-16 rounded-lg border border-amber-400 bg-amber-50 px-1.5 py-1 text-center font-extrabold text-stone-900"></td>';
-html += '<td class="p-2.5 text-right font-extrabold ' + (totalVol > 0 ? 'text-emerald-700' : 'text-slate-400') + '">' + totalVol + ' ' + esc(rm.unit || 'u') + '</td>';
-html += '<td class="p-2.5 text-center"><button type="button" data-rm-del="' + esc(rm.id) + '" class="rounded bg-rose-50 hover:bg-rose-200 text-rose-700 px-2 py-0.5 font-bold" title="Supprimer cette référence">✕</button></td>';
-html += '</tr>';
+let shownCount = 0;
+allSections.forEach(function(secName) {
+  const secItems = filteredItems.filter(function(x) { return (x.section || 'AUTRES') === secName; });
+  if (!secItems.length) return;
+  html += '<tr class="bg-stone-800 text-amber-300 font-extrabold"><td colspan="4" class="px-3 py-1.5 text-[11px] tracking-wider uppercase">' + esc(secName) + ' (' + secItems.length + ')</td></tr>';
+  secItems.forEach(function(rm) {
+    shownCount++;
+    const ord = shop.rawMatOrder[rm.id] || { stock: 0, packs: 0 };
+    const packsVal = Number(ord.packs) || 0;
+    html += '<tr class="' + (packsVal > 0 ? 'bg-emerald-50/70' : 'hover:bg-amber-50/30') + '">';
+    html += '<td class="p-2 font-mono font-bold text-amber-900">' + esc(rm.refCode || '—') + '</td>';
+    html += '<td class="p-2 font-bold text-stone-900">' + esc(rm.name) + '</td>';
+    html += '<td class="p-2 text-center text-slate-700 font-semibold">' + esc(rm.unit || '—') + '</td>';
+    html += '<td class="p-2 text-center"><input type="number" min="0" data-rm-packs="' + esc(rm.id) + '" value="' + (packsVal > 0 ? packsVal : '') + '" placeholder="0" class="w-20 rounded-lg border ' + (packsVal > 0 ? 'border-emerald-500 bg-white text-emerald-900' : 'border-amber-400 bg-amber-50 text-stone-900') + ' px-2 py-1 text-center font-extrabold"></td>';
+    html += '</tr>';
+  });
 });
+if (!shownCount) {
+  html += '<tr><td colspan="4" class="p-6 text-center text-slate-400">Aucune référence trouvée pour ce filtre.</td></tr>';
+}
 html += '</tbody></table></div></div>';
 
 const container = document.getElementById('tab-raw_materials');
 container.innerHTML = html;
 
+container.querySelectorAll('[data-rm-suptab]').forEach(function(btn) {
+  btn.onclick = function() {
+    session.rawMatSubTab = btn.getAttribute('data-rm-suptab');
+    renderTabRawMaterials();
+  };
+});
+const sInp = document.getElementById('rm-search-inp');
+if (sInp) sInp.oninput = function(e) {
+  session.rawMatSearch = e.target.value;
+  renderTabRawMaterials();
+  const ns = document.getElementById('rm-search-inp');
+  if (ns) { ns.focus(); ns.setSelectionRange(ns.value.length, ns.value.length); }
+};
 document.getElementById('rm-delivery-date-inp').onchange = function(e) {
-shop.rawMatDeliveryDate = e.target.value || addDaysISO(todayISO(), 2);
-shop.updatedAt = Date.now();
-pushCloudDelta('flour_order');
-renderTabRawMaterials();
-showToast('📅 Date de livraison souhaitée MP enregistrée');
+  shop.rawMatDeliveryDate = e.target.value || addDaysISO(todayISO(), 2);
+  shop.updatedAt = Date.now();
+  pushCloudDelta('flour_order');
+  renderTabRawMaterials();
 };
-document.getElementById('rm-sup1-email').onchange = function(e) {
-state.rawMaterialSuppliers[0].email = e.target.value.trim();
-pushCloudDelta('catalog');
-showToast('✉️ Mail Fournisseur MP 1 enregistré');
-};
-document.getElementById('rm-sup2-email').onchange = function(e) {
-state.rawMaterialSuppliers[1].email = e.target.value.trim();
-pushCloudDelta('catalog');
-showToast('✉️ Mail Fournisseur MP 2 enregistré');
+if (isAdmin) {
+  document.getElementById('rm-sup-email1').onchange = function(e) {
+    activeSup.email1 = e.target.value.trim();
+    pushCloudDelta('catalog');
+    showToast('📧 E-mail fournisseur 1 enregistré');
+  };
+  document.getElementById('rm-sup-email2').onchange = function(e) {
+    activeSup.email2 = e.target.value.trim();
+    pushCloudDelta('catalog');
+    showToast('📧 E-mail fournisseur 2 enregistré');
+  };
+}
+document.getElementById('rm-shop-addr').onchange = function(e) {
+  shop.address = e.target.value.trim();
+  shop.updatedAt = Date.now();
+  pushCloudDelta('flour_order');
 };
 document.getElementById('rm-shop-mail1').onchange = function(e) {
-shop.shopEmail = e.target.value.trim();
-shop.updatedAt = Date.now();
-pushCloudDelta('flour_order');
+  shop.shopEmail = e.target.value.trim();
+  shop.updatedAt = Date.now();
+  pushCloudDelta('flour_order');
 };
 document.getElementById('rm-shop-mail2').onchange = function(e) {
-shop.shopEmail2 = e.target.value.trim();
-shop.updatedAt = Date.now();
-pushCloudDelta('flour_order');
+  shop.shopEmail2 = e.target.value.trim();
+  shop.updatedAt = Date.now();
+  pushCloudDelta('flour_order');
 };
-container.querySelectorAll('[data-rm-pdf-sup]').forEach(function(btn) {
-btn.onclick = function() { printRawMaterialsPdf(btn.getAttribute('data-rm-pdf-sup'), true); };
-});
-container.querySelectorAll('[data-rm-mail-sup]').forEach(function(btn) {
-btn.onclick = function() { sendRawMaterialsEmail(btn.getAttribute('data-rm-mail-sup')); };
-});
-document.getElementById('rm-start-inp').onchange = function(e) {
-if (!e.target.value) return;
-session.rawMatStartDate = e.target.value;
-if (!session.rawMatEndDate || session.rawMatEndDate < session.rawMatStartDate) session.rawMatEndDate = session.rawMatStartDate;
-renderTabRawMaterials();
-};
-document.getElementById('rm-end-inp').onchange = function(e) {
-if (!e.target.value) return;
-session.rawMatEndDate = e.target.value;
-if (!session.rawMatStartDate || session.rawMatEndDate < session.rawMatStartDate) session.rawMatStartDate = session.rawMatEndDate;
-renderTabRawMaterials();
-};
-document.getElementById('rm-autofill-btn').onclick = function() {
-let totPacks = 0;
-(state.rawMaterials || []).forEach(function(rm) {
-const cur = shop.rawMatOrder[rm.id] || { stock: 0, packs: 0 };
-if (rm.autoMode && needsMap[rm.autoMode] !== undefined) {
-const net = Math.max(0, needsMap[rm.autoMode] - (Number(cur.stock) || 0));
-cur.packs = net > 0 ? Math.ceil(net / (Number(rm.packSize) || 1)) : 0;
-}
-shop.rawMatOrder[rm.id] = cur;
-totPacks += (Number(cur.packs) || 0);
-});
-shop.updatedAt = Date.now();
-pushCloudDelta('flour_order');
-renderTabRawMaterials();
-showToast('📦 ' + totPacks + ' colis calculés sur ' + rng.daysCount + ' jour(s)');
-};
-container.querySelectorAll('[data-rm-stock]').forEach(function(inp) {
-inp.onchange = function() {
-const id = inp.getAttribute('data-rm-stock');
-const cur = shop.rawMatOrder[id] || { stock: 0, packs: 0 };
-cur.stock = Math.max(0, Number(inp.value) || 0);
-shop.rawMatOrder[id] = cur;
-shop.updatedAt = Date.now();
-pushCloudDelta('flour_order');
-};
-});
 container.querySelectorAll('[data-rm-packs]').forEach(function(inp) {
-inp.onchange = function() {
-const id = inp.getAttribute('data-rm-packs');
-const cur = shop.rawMatOrder[id] || { stock: 0, packs: 0 };
-cur.packs = Math.max(0, Number(inp.value) || 0);
-shop.rawMatOrder[id] = cur;
-shop.updatedAt = Date.now();
-pushCloudDelta('flour_order');
-renderTabRawMaterials();
-};
+  inp.onchange = function() {
+    const id = inp.getAttribute('data-rm-packs');
+    const cur = shop.rawMatOrder[id] || { stock: 0, packs: 0 };
+    cur.packs = Math.max(0, Number(inp.value) || 0);
+    shop.rawMatOrder[id] = cur;
+    shop.updatedAt = Date.now();
+    pushCloudDelta('flour_order');
+    renderTabRawMaterials();
+  };
 });
-container.querySelectorAll('[data-rm-del]').forEach(function(btn) {
-btn.onclick = function() {
-const id = btn.getAttribute('data-rm-del');
-if (!Array.isArray(state.deletedRawMaterialIds)) state.deletedRawMaterialIds = [];
-if (state.deletedRawMaterialIds.indexOf(id) === -1) state.deletedRawMaterialIds.push(id);
-state.rawMaterials = (state.rawMaterials || []).filter(function(x) { return x.id !== id; });
-saveLocal(false);
-pushCloudDelta('catalog');
-renderTabRawMaterials();
-showToast('🗑️ Référence supprimée définitivement');
-};
-});
-document.getElementById('rm-csv-btn').onclick = function() {
-let csv = '\uFEFFFournisseur;Réf;Matière Première;Colisage;Unité;Stock;Colis Commandés;Volume Total;Livraison Souhaitée\n';
-(state.rawMaterials || []).forEach(function(rm) {
-const ord = shop.rawMatOrder[rm.id] || { stock: 0, packs: 0 };
-const packs = Number(ord.packs) || 0;
-if (packs <= 0) return;
-csv += [rm.supplierName, rm.refCode, rm.name, rm.packSize, rm.unit, ord.stock || 0, packs, packs * (rm.packSize || 1), desiredDate].map(safeCsvCell).join(';') + '\n';
-});
-downloadCSV('Chez_Jules_Matieres_Premieres_' + shopMeta.id + '_' + todayISO() + '.csv', csv);
-};
-document.getElementById('rm-print-btn').onclick = function() { printRawMaterialsPdf(null, false); };
-const addRmBtn = document.getElementById('rm-add-item-btn');
-if (addRmBtn) {
-addRmBtn.onclick = function() {
-let m = '<div class="space-y-3 text-xs">';
-m += '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">';
-m += '<div><label class="block font-bold mb-1">Fournisseur MP</label><select id="nrm-sup-id" class="w-full rounded-lg border p-2 font-bold"><option value="rm_sup_1">' + esc(sup1.name) + '</option><option value="rm_sup_2">' + esc(sup2.name) + '</option></select></div>';
-m += '<div><label class="block font-bold mb-1">Code Réf.</label><input id="nrm-ref" type="text" placeholder="MP-XXX-01" class="w-full rounded-lg border p-2 font-mono"></div>';
-m += '<div class="sm:col-span-2"><label class="block font-bold mb-1">Nom de la matière première</label><input id="nrm-name" type="text" placeholder="Ex: Pépites chocolat noir 5 kg" class="w-full rounded-lg border p-2 font-bold"></div>';
-m += '<div><label class="block font-bold mb-1">Taille du colis</label><input id="nrm-pack" type="number" step="0.1" min="0.1" value="5" class="w-full rounded-lg border p-2"></div>';
-m += '<div><label class="block font-bold mb-1">Unité (kg, L, colis...)</label><input id="nrm-unit" type="text" value="kg" class="w-full rounded-lg border p-2"></div>';
-m += '</div><button type="button" id="nrm-save-btn" class="rounded-xl bg-amber-700 text-white font-bold px-4 py-2">Ajouter au catalogue</button></div>';
-openModal('Nouvelle Matière Première', m, false);
-document.getElementById('nrm-save-btn').onclick = function() {
-const nm = (document.getElementById('nrm-name').value || '').trim();
-if (!nm) { showToast('Indiquez le nom de la matière première', 'warn'); return; }
-const chosenSupId = document.getElementById('nrm-sup-id').value || 'rm_sup_1';
-const chosenSup = (state.rawMaterialSuppliers || []).find(function(x){return x.id===chosenSupId;}) || sup1;
-state.rawMaterials.push({
-id: 'rm_' + Date.now(),
-refCode: (document.getElementById('nrm-ref').value || '').trim() || 'MP-' + Math.floor(100 + Math.random() * 900),
-name: nm,
-unit: (document.getElementById('nrm-unit').value || 'kg').trim(),
-packSize: Math.max(0.1, Number(document.getElementById('nrm-pack').value) || 1),
-supplierId: chosenSupId,
-supplierName: chosenSup.name,
-autoMode: 'MANUAL',
-orderable: true
-});
-pushCloudDelta('catalog');
-closeModal();
-renderTabRawMaterials();
-showToast('✅ Matière première ajoutée');
-};
-};
-}
+document.getElementById('rm-pdf-active-btn').onclick = function() { printRawMaterialsPdf(activeSup.id, false); };
+document.getElementById('rm-validate-send-btn').onclick = function() { sendRawMaterialsEmail(activeSup.id); };
 }
 
 function renderTabCommerce() {
