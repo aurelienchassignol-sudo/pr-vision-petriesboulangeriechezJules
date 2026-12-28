@@ -5975,17 +5975,29 @@ const DEFAULT_RAW_MAT_SUPPLIERS = [{"id": "metro", "name": "Métro", "clientCode
 
 function ensureRawMaterialsState() {
 if (!Array.isArray(state.deletedRawMaterialIds)) state.deletedRawMaterialIds = [];
+const ALLOWED_RM_SUP_IDS = ['metro', 'disprodal', 'francefrais'];
 if (!Array.isArray(state.rawMaterialSuppliers) || !state.rawMaterialSuppliers.length) {
   state.rawMaterialSuppliers = JSON.parse(JSON.stringify(DEFAULT_RAW_MAT_SUPPLIERS));
 } else {
+  state.rawMaterialSuppliers = state.rawMaterialSuppliers.filter(function(x) {
+    return x && ALLOWED_RM_SUP_IDS.indexOf(x.id) !== -1;
+  });
   DEFAULT_RAW_MAT_SUPPLIERS.forEach(function(ds) {
     if (!state.rawMaterialSuppliers.some(function(x) { return x && x.id === ds.id; })) {
       state.rawMaterialSuppliers.push(JSON.parse(JSON.stringify(ds)));
     }
   });
+  state.rawMaterialSuppliers.sort(function(a, b) {
+    return ALLOWED_RM_SUP_IDS.indexOf(a.id) - ALLOWED_RM_SUP_IDS.indexOf(b.id);
+  });
   state.rawMaterialSuppliers.forEach(function(x) {
     if (x.email1 === undefined) x.email1 = x.email || '';
     if (x.email2 === undefined) x.email2 = '';
+  });
+}
+if (Array.isArray(state.rawMaterials)) {
+  state.rawMaterials = state.rawMaterials.filter(function(rm) {
+    return rm && ALLOWED_RM_SUP_IDS.indexOf(rm.supplierId) !== -1;
   });
 }
 if (!Array.isArray(state.rawMaterials)) {
