@@ -1386,22 +1386,37 @@ const errTxt = await res.text().catch(function() { return ''; });
 throw new Error('Zelty API (' + s.name + ' • HTTP ' + res.status + ') [' + url + '] : ' + errTxt.slice(0, 160));
 }
 const data = await res.json();
-const orders = Array.isArray(data) ? data : (Array.isArray(data.orders) ? data.orders : (Array.isArray(data.data) ? data.data : []));
+const orders = Array.isArray(data)
+  ? data
+  : (Array.isArray(data.orders) ? data.orders : (Array.isArray(data.data) ? data.data : (Array.isArray(data.items) ? data.items : (Array.isArray(data.sales) ? data.sales : []))));
 const byDay = {};
+function toDateISO(v) {
+  if (typeof v === 'number' && Number.isFinite(v)) {
+    const ms = v > 1e12 ? v : v * 1000;
+    const dt = new Date(ms);
+    if (!isNaN(dt.getTime())) return formatISODate(dt);
+  }
+  const s = String(v || '').trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  const parsed = Date.parse(s);
+  if (!isNaN(parsed)) return formatISODate(new Date(parsed));
+  return '';
+}
 orders.forEach(function(ord) {
 if (!ord) return;
-const rawDt = String(ord.created_at || ord.date || ord.closed_at || '').slice(0, 10);
+const rawDt = toDateISO(ord.created_at || ord.date || ord.closed_at || ord.day || ord.timestamp);
 if (!/^\d{4}-\d{2}-\d{2}$/.test(rawDt)) return;
 if (!byDay[rawDt]) byDay[rawDt] = { totalCA: 0, byFamily: { 'Pain': 0, 'Brioche': 0, 'Viennoiserie': 0, 'Traiteur': 0, 'Pâtisserie': 0 }, qtyByProduct: {} };
-const ordTotal = (Number(ord.total_amount || ord.total || ord.amount_ttc || 0) || 0) / (ord.total_cents ? 100 : 1);
+let ordTotal = Number(ord.total_amount || ord.total || ord.amount_ttc || ord.ca || ord.revenue || 0) || 0;
+if (ord.total_cents || ord.amount_cents) ordTotal = (Number(ord.total_cents || ord.amount_cents) || 0) / 100;
 byDay[rawDt].totalCA += ordTotal;
-const items = Array.isArray(ord.items) ? ord.items : (Array.isArray(ord.lines) ? ord.lines : []);
+const items = Array.isArray(ord.items) ? ord.items : (Array.isArray(ord.lines) ? ord.lines : (Array.isArray(ord.products) ? ord.products : []));
 items.forEach(function(it) {
-const q = Math.max(0, Number(it.quantity || it.qty || 1) || 0);
+const q = Math.max(0, Number(it.quantity || it.qty || it.count || 1) || 0);
 const fam = inferFamilyFromZeltyItem(it);
-const lineAmt = Number(it.total_amount || it.price || 0) || 0;
+const lineAmt = Number(it.total_amount || it.amount || it.price || 0) || 0;
 byDay[rawDt].byFamily[fam] = (byDay[rawDt].byFamily[fam] || 0) + lineAmt;
-const pid = matchProductIdFromZeltyName(it.name || it.title || it.label || '');
+const pid = matchProductIdFromZeltyName(it.name || it.title || it.label || it.product_name || '');
 if (pid) {
 byDay[rawDt].qtyByProduct[pid] = (byDay[rawDt].qtyByProduct[pid] || 0) + q;
 }
@@ -3402,6 +3417,26 @@ updateBackupFooterLabel();
 persistActiveSession();
 pushCloudDelta('lock');
 switchTab(targetSub);
+(function autoSyncZeltyOnLogin() {
+  ensureZeltyState();
+  const zCfg = state.zeltySettings;
+  if (!zCfg || !zCfg.enabled || !String(zCfg.apiKey || '').trim()) return;
+  const targetScope = (profile === 'direction') ? 'ALL' : session.activeShopId;
+  const dEnd = todayISO();
+  const dStart = addDaysISO(dEnd, -14);
+  Promise.all([
+    syncZeltySalesForRange(dStart, dEnd, targetScope),
+    syncZeltySalesForRange(addDaysISO(dStart, -364), addDaysISO(dEnd, -364), targetScope)
+  ]).then(function(resArr) {
+    const totalDays = (resArr[0].syncedDays || 0) + (resArr[1].syncedDays || 0);
+    if (totalDays > 0) {
+      showToast('🔄 Auto-synchro Zelty : ' + totalDays + ' jour(s) S-1 & N-1 chargés');
+      if (session.loggedIn) renderActiveTab();
+    }
+  }).catch(function(err) {
+    setSyncIndicator(false, 'Auto-synchro Zelty : ' + (err && err.message ? err.message.slice(0, 60) : 'indisponible'));
+  });
+})();
 }
 function getActiveSessionLockKey() {
 if (!session.loggedIn || !session.role) return null;
