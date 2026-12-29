@@ -2635,6 +2635,7 @@ changed = true;
 }
 if (Array.isArray(msg.customAccesses)) {
 state.customAccesses = msg.customAccesses;
+if (Array.isArray(msg.hiddenShops)) state.hiddenShops = msg.hiddenShops;
 renderLoginProfileOptions();
 changed = true;
 }
@@ -2715,7 +2716,8 @@ tag: 'catalog_meta',
 levainFormula: state.levainFormula,
 vacations: state.vacations,
 exceptionalEvents: state.exceptionalEvents,
-customAccesses: state.customAccesses
+customAccesses: state.customAccesses,
+hiddenShops: state.hiddenShops || []
 });
 state.doughBases.forEach(function(db) {
 if (db.isDerivedFromTradition) return;
@@ -3210,11 +3212,15 @@ function renderLoginProfileOptions() {
 const sel = document.getElementById('login-profile');
 if (!sel) return;
 const prevVal = sel.value || 'zola';
+const hiddenShops = (state && Array.isArray(state.hiddenShops)) ? state.hiddenShops : [];
 let opts = '';
 SHOPS.forEach(function(s) {
+if (hiddenShops.indexOf(s.id) !== -1) return;
 opts += '<option value="' + esc(s.id) + '">Boutique — ' + esc(s.name) + '</option>';
 });
+if (hiddenShops.indexOf('direction') === -1) {
 opts += '<option value="direction">Direction & Supervision Réseau</option>';
+}
 const custList = (state && Array.isArray(state.customAccesses)) ? state.customAccesses.filter(function(a) { return a && a.active !== false; }) : [];
 if (custList.length) {
 opts += '<optgroup label="🔑 Profils Sur Mesure">';
@@ -3226,6 +3232,8 @@ opts += '</optgroup>';
 sel.innerHTML = opts;
 if (Array.prototype.some.call(sel.options, function(o) { return o.value === prevVal; })) {
 sel.value = prevVal;
+} else if (sel.options.length > 0) {
+sel.selectedIndex = 0;
 }
 }
 
@@ -4680,7 +4688,7 @@ function getForecastSignatureForDocs(shopData, dateISO, docTypes, includeViennoi
 const map = ensureDayForecastExists(shopData, dateISO);
 const relevant = state.products.filter(function(p) {
 if (docTypes.indexOf('petries') !== -1) {
-if (p.dough || (p.bridge && p.bridge.prodId)) return true;
+if (p.dough || (p.bridge && p.bridge.prodId) || p.family === 'Viennoiserie') return true;
 }
 if (docTypes.indexOf('traiteur') !== -1 && (p.family === 'Traiteur' || p.family === 'Supports Traiteur')) return true;
 if (docTypes.indexOf('patisserie') !== -1) {
@@ -4711,6 +4719,47 @@ bySig[sig].dates.push(dIso);
 });
 return groups;
 }
+function buildViennoiserieTrayBlockHTML(shopData, datesArr, compactMode) {
+const items = state.products.filter(function(p) {
+if (p.family !== 'Viennoiserie') return false;
+return datesArr.some(function(d) { return (Number(ensureDayForecastExists(shopData, d)[p.id]) || 0) > 0; });
+});
+if (!items.length) return '';
+let out = '<div class="p-box" style="border:1.5px solid #000;background:#FFFBEB;margin-top:5px;">';
+out += '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #000;padding-bottom:2px;margin-bottom:3px;font-size:9px;">';
+out += '<strong>🥐 VIENNOISERIE À PLAQUER (PRÉVISIONS FOURNIL / TOURAGE)</strong>';
+out += '<span>' + datesArr.map(function(d) { return formatShortFR(d); }).join(' • ') + '</span></div>';
+out += '<table class="p-table"><thead><tr><th>Produit Viennoiserie</th>';
+if (compactMode) {
+out += '<th style="text-align:center;width:110px;">Qté à plaquer (Prév.)</th>';
+} else {
+datesArr.forEach(function(d) {
+out += '<th style="text-align:center;">' + DAY_NAMES_FR[parseISODate(d).getDay()].slice(0, 3) + ' ' + formatShortFR(d) + '</th>';
+});
+out += '<th style="text-align:center;background:#E2E8F0;width:90px;">Total à plaquer</th>';
+}
+out += '</tr></thead><tbody>';
+items.forEach(function(p) {
+let sumQ = 0;
+let cells = '';
+datesArr.forEach(function(d) {
+const q = Number(ensureDayForecastExists(shopData, d)[p.id]) || 0;
+sumQ += q;
+if (!compactMode) cells += '<td style="text-align:center;font-weight:700;">' + q + '</td>';
+});
+const repQ = Number(ensureDayForecastExists(shopData, datesArr[0])[p.id]) || 0;
+out += '<tr><td><strong>' + esc(p.name) + '</strong></td>';
+if (compactMode) {
+out += '<td style="text-align:center;font-weight:800;">' + repQ + ' pces</td>';
+} else {
+out += cells + '<td style="text-align:center;font-weight:800;background:#F8FAFC;">' + sumQ + ' pces</td>';
+}
+out += '</tr>';
+});
+out += '</tbody></table></div>';
+return out;
+}
+
 function buildMultiDaySheetsHTML(shopId, dateGroups, docTypes, includeViennoiserieInPat) {
 const shopMeta = SHOPS.find(function(s) { return s.id === shopId; }) || SHOPS[0];
 const shop = state.shops[shopId];
@@ -4784,6 +4833,7 @@ h += '</tbody></table>';
 h += '<div style="font-size:7.5px;color:#334155;">T° ' + esc(pet.temp) + ' • ' + esc(pet.knead) + '</div></div>';
 });
 h += '</div>';
+h += buildViennoiserieTrayBlockHTML(shop, allDates, true);
 } else {
 // Plusieurs jours différents regroupés sur 1 seule page A4 paysage
 const colsCount = Math.min(4, Math.max(2, petGroups.length));
@@ -4812,6 +4862,7 @@ h += '</div>';
 h += '</div>';
 });
 h += '</div>';
+h += buildViennoiserieTrayBlockHTML(shop, allDates, false);
 }
 h += '</div>';
 pages.push(h);
@@ -7050,6 +7101,15 @@ html += '<div class="flex flex-wrap items-center gap-4"><label class="flex items
 html += '<button type="button" id="ca-acc-create-btn" class="rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-bold px-4 py-2">➕ Créer ce profil & Attribuer ses vues</button>';
 html += '</div></div>';
 
+if (!Array.isArray(state.hiddenShops)) state.hiddenShops = [];
+html += '<div class="rounded-xl bg-amber-50/70 border border-amber-200 p-3 space-y-2 text-xs">';
+html += '<div class="font-extrabold text-amber-950">👁️ Profils préenregistrés visibles dans la fenêtre de connexion</div>';
+html += '<div class="flex flex-wrap gap-2">';
+SHOPS.forEach(function(s) {
+const vis = state.hiddenShops.indexOf(s.id) === -1;
+html += '<label class="inline-flex items-center gap-1.5 bg-white border border-stone-300 rounded-lg px-2.5 py-1 cursor-pointer font-semibold"><input type="checkbox" data-toggle-login-shop="' + s.id + '"' + (vis ? ' checked' : '') + ' class="accent-emerald-700"><span>' + esc(s.name) + '</span></label>';
+});
+html += '</div></div>';
 const accList = Array.isArray(state.customAccesses) ? state.customAccesses : [];
 if (accList.length) {
 html += '<div class="space-y-2"><div class="font-extrabold text-xs text-stone-900">3. Profils Sur Mesure existants (modification directe des vues) :</div>';
@@ -7224,6 +7284,8 @@ html += '</div>';
 html += '<div id="gh-diag-panel" class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700 space-y-1">';
 html += '<div class="font-bold text-slate-900">💬 État de la liaison GitHub & explication des messages :</div>';
 html += '<div id="gh-diag-msg">Cliquez sur <strong>🧪 Tester Connexion GitHub</strong> pour vérifier si votre navigateur peut joindre GitHub et envoyer un fichier.</div>';
+html += '</div></div>';
+container.innerHTML = html;
 document.getElementById('sec-save-key-btn').onclick = function() {
 if (!state.securitySettings) state.securitySettings = { cloudEnabled: true, networkKey: '' };
 state.securitySettings.networkKey = document.getElementById('sec-net-key').value.trim();
@@ -7692,6 +7754,18 @@ if (cb.checked && pos === -1) acc.subTabs.push(subId);
 else if (!cb.checked && pos !== -1) acc.subTabs.splice(pos, 1);
 pushCloudDelta('catalog');
 showToast('🔑 Sous-onglet mis à jour pour ' + acc.name);
+};
+});
+container.querySelectorAll('[data-toggle-login-shop]').forEach(function(cb) {
+cb.onchange = function() {
+const sid = cb.getAttribute('data-toggle-login-shop');
+if (!Array.isArray(state.hiddenShops)) state.hiddenShops = [];
+const pos = state.hiddenShops.indexOf(sid);
+if (cb.checked && pos !== -1) state.hiddenShops.splice(pos, 1);
+else if (!cb.checked && pos === -1) state.hiddenShops.push(sid);
+renderLoginProfileOptions();
+pushCloudDelta('catalog');
+showToast('👁️ Liste de connexion mise à jour');
 };
 });
 document.getElementById('ca-acc-create-btn').onclick = function() {
