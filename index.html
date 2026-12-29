@@ -1880,6 +1880,16 @@ return 'production';
 }
 
 function getProfilePermissionsForSession() {
+if (session.role === 'direction' && session.shopViewSim) {
+const sd = state.shops && state.shops[session.activeShopId];
+const mTabs = (sd && Array.isArray(sd.allowedMainTabs) && sd.allowedMainTabs.length)
+? sd.allowedMainTabs.filter(function(t) { return t !== 'network'; })
+: DEFAULT_SHOP_ALLOWED_MAIN.slice();
+const sTabs = (sd && Array.isArray(sd.allowedSubTabs) && sd.allowedSubTabs.length)
+? sd.allowedSubTabs.filter(function(st) { return st !== 'network' && st !== 'rh_validation' && st !== 'admin_catalog' && st !== 'admin_rights' && st !== 'admin_deploy'; })
+: DEFAULT_SHOP_ALLOWED_SUB.slice();
+return { isAdmin: false, mainTabs: mTabs, subTabs: sTabs };
+}
 if (session.role === 'direction') {
 return {
 isAdmin: true,
@@ -10239,12 +10249,38 @@ else if (session.tab === 'commitments') renderTabCommitments();
 else if (session.tab === 'vph_calc') renderTabVPHCalc();
 else if (session.tab === 'mad_list') renderTabMadList();
 else if (session.tab === 'sos_list') renderTabSosList();
-else if (session.tab === 'rh_validation') renderTabRhValidation();
+else if (session.shopViewSim && (session.tab === 'rh_validation' || session.tab === 'network' || session.tab === 'admin_catalog' || session.tab === 'admin_rights' || session.tab === 'admin_deploy')) {
+session.tab = getFirstAllowedSubTab('production');
+session.mainTab = getMainTabForSubTab(session.tab);
+document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.add('hidden'); });
+const tgt = document.getElementById('tab-' + session.tab);
+if (tgt) tgt.classList.remove('hidden');
+renderThorSidebar();
+}
+if (session.tab === 'rh_validation') renderTabRhValidation();
 else if (session.tab === 'network') renderTabNetwork();
 else if (session.tab === 'admin_catalog') renderAdminCatalogTab();
 else if (session.tab === 'admin_rights') renderAdminRightsTab();
 else if (session.tab === 'admin_deploy') renderAdminDeployTab();
 else if (session.tab === 'section_summary') renderSectionSummary(session.mainTab);
+if (session.shopViewSim) {
+const panel = document.getElementById('tab-' + session.tab);
+const sObj = SHOPS.find(function(x) { return x.id === session.activeShopId; });
+if (panel && !panel.querySelector('[data-shop-sim-banner]')) {
+const b = document.createElement('div');
+b.setAttribute('data-shop-sim-banner', '1');
+b.className = 'mb-3 rounded-2xl border-2 border-emerald-400 bg-emerald-50 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-950 shadow-sm';
+b.innerHTML = '<div><strong>🏪 Aperçu Vue Magasin : ' + esc(sObj ? sObj.name : session.activeShopId) + '</strong> — Vous voyez exactement les onglets et droits d'un magasin (Admin masqué).</div><button type="button" id="exit-shop-sim-banner-btn" class="rounded-lg bg-stone-900 text-amber-300 font-extrabold px-3 py-1">🌐 Revenir Vue Réseau</button>';
+panel.insertBefore(b, panel.firstChild);
+const exitBtn = document.getElementById('exit-shop-sim-banner-btn');
+if (exitBtn) exitBtn.onclick = function() {
+session.shopViewSim = false;
+updateShopSimButtonUI();
+renderThorSidebar();
+switchTab('network');
+};
+}
+}
 }
 function initApp() {
 renderLoginProfileOptions();
@@ -10338,14 +10374,19 @@ if (selEl) selEl.value = session.activeShopId;
 }
 session.shopViewSim = true;
 fetchWeatherForShop(session.activeShopId);
+updateShopSimButtonUI();
+renderThorSidebar();
+persistActiveSession();
+switchTab(getFirstAllowedSubTab('production'));
 showToast('🏪 Vue Magasin activée (comme un magasin)');
 } else {
 session.shopViewSim = false;
+updateShopSimButtonUI();
+renderThorSidebar();
+persistActiveSession();
+switchTab('network');
 showToast('🌐 Retour Vue Réseau Direction');
 }
-updateShopSimButtonUI();
-persistActiveSession();
-renderActiveTab();
 };
 }
 document.getElementById('admin-shop-select').onchange = function(e) {
@@ -10357,6 +10398,7 @@ SHOPS.forEach(function(s) { if (!weatherCache[s.id]) fetchWeatherForShop(s.id); 
 fetchWeatherForShop(session.activeShopId);
 }
 updateShopSimButtonUI();
+renderThorSidebar();
 persistActiveSession();
 renderActiveTab();
 showToast('Pilotage actif : ' + e.target.options[e.target.selectedIndex].text);
