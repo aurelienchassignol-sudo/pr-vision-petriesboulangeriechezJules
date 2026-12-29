@@ -10270,7 +10270,7 @@ if (panel && !panel.querySelector('[data-shop-sim-banner]')) {
 const b = document.createElement('div');
 b.setAttribute('data-shop-sim-banner', '1');
 b.className = 'mb-3 rounded-2xl border-2 border-emerald-400 bg-emerald-50 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-950 shadow-sm';
-b.innerHTML = '<div><strong>🏪 Aperçu Vue Magasin : ' + esc(sObj ? sObj.name : session.activeShopId) + '</strong> — Vous voyez exactement les onglets et droits d'un magasin (Admin masqué).</div><button type="button" id="exit-shop-sim-banner-btn" class="rounded-lg bg-stone-900 text-amber-300 font-extrabold px-3 py-1">🌐 Revenir Vue Réseau</button>';
+b.innerHTML = '<div><strong>🏪 Aperçu Vue Magasin : ' + esc(sObj ? sObj.name : session.activeShopId) + '</strong> — Vous voyez exactement les onglets et droits d\'un magasin (Admin masqué).</div><button type="button" id="exit-shop-sim-banner-btn" class="rounded-lg bg-stone-900 text-amber-300 font-extrabold px-3 py-1">🌐 Revenir Vue Réseau</button>';
 panel.insertBefore(b, panel.firstChild);
 const exitBtn = document.getElementById('exit-shop-sim-banner-btn');
 if (exitBtn) exitBtn.onclick = function() {
