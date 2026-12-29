@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://ntfy.sh https://api.github.com https://api.zelty.fr https://previsionspetriesboulangeriechezjul.vercel.app; object-src 'none'; base-uri 'none'; form-action 'none';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://ntfy.sh https://api.github.com https://previsionspetriesboulangeriechezjul.vercel.app; object-src 'none'; base-uri 'none'; form-action 'none';">
 <meta name="referrer" content="no-referrer">
 <title>Chez Jules — Portail Unifié Réseau & Production (9 Boutiques • v8)</title>
 <style>
@@ -130,6 +130,181 @@ table{border-collapse:collapse}ul{list-style:none;padding:0;margin:0}h1,h2,h3,p{
 
 .nav-main-idle{background-color:#292524!important;color:#FFFFFF!important;border:1.5px solid #57534E!important}
 .nav-main-idle:hover{background-color:#44403C!important;color:#FDE68A!important;border-color:#A8A29E!important}
+
+/* ===== SIDEBAR THOR STYLE (CHEZ JULES) ===== */
+#app-shell-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  gap: 14px;
+  padding: 14px 16px;
+  max-width: 1520px;
+  width: 100%;
+  margin: 0 auto;
+}
+#thor-sidebar {
+  width: 248px;
+  flex-shrink: 0;
+  background: #101726;
+  color: #cbd5e1;
+  border-radius: 22px;
+  padding: 14px 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.28);
+  position: sticky;
+  top: 76px;
+  height: calc(100vh - 96px);
+  transition: width 0.22s ease, padding 0.22s ease;
+  z-index: 25;
+}
+#thor-sidebar.collapsed {
+  width: 72px;
+  padding: 14px 8px;
+}
+.thor-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px 14px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  margin-bottom: 10px;
+}
+.thor-brand-title {
+  font-weight: 800;
+  font-size: 14px;
+  color: #f8fafc;
+  white-space: nowrap;
+}
+#thor-sidebar.collapsed .thor-brand-title,
+#thor-sidebar.collapsed .thor-label,
+#thor-sidebar.collapsed .thor-section-title,
+#thor-sidebar.collapsed .thor-badge {
+  display: none;
+}
+.thor-nav-scroll {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: visible;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-right: 2px;
+}
+.thor-section-title {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #64748b;
+  padding: 10px 12px 4px;
+}
+.thor-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #94a3b8;
+  text-align: left;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+.thor-item:hover {
+  background: rgba(56, 189, 248, 0.14);
+  color: #f1f5f9;
+}
+.thor-item.active-mint {
+  background: #4ade80;
+  color: #052e16;
+  font-weight: 800;
+  box-shadow: 0 6px 18px rgba(74, 222, 128, 0.28);
+}
+.thor-item.active-cyan {
+  background: #38bdf8;
+  color: #082f49;
+  font-weight: 800;
+  box-shadow: 0 6px 18px rgba(56, 189, 248, 0.3);
+}
+.thor-item.active-rose {
+  background: #fb7185;
+  color: #4c0519;
+  font-weight: 800;
+  box-shadow: 0 6px 18px rgba(251, 113, 133, 0.28);
+}
+.thor-icon {
+  width: 22px;
+  text-align: center;
+  font-size: 15px;
+  flex-shrink: 0;
+}
+.thor-label {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.thor-badge {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #e11d48;
+  color: #fff;
+}
+#thor-sidebar.collapsed .thor-item::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  left: 62px;
+  top: 50%;
+  transform: translateY(-50%) translateX(-4px);
+  background: #1e293b;
+  color: #f8fafc;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 6px 11px;
+  border-radius: 10px;
+  white-space: nowrap;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.14s ease, transform 0.14s ease;
+  z-index: 60;
+}
+#thor-sidebar.collapsed .thor-item:hover::after {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+#thor-sidebar.collapsed .thor-item {
+  justify-content: center;
+  padding: 10px 0;
+}
+.thor-footer {
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+  padding-top: 10px;
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+@media (max-width: 900px) {
+  #app-shell-body { flex-direction: column; padding: 10px; }
+  #thor-sidebar, #thor-sidebar.collapsed {
+    position: relative;
+    top: 0;
+    width: 100%;
+    height: auto;
+  }
+}
+@media print {
+  #thor-sidebar { display: none !important; }
+  #app-shell-body { padding: 0; display: block; }
+}
 </style>
 </head>
 <body>
@@ -272,24 +447,25 @@ table{border-collapse:collapse}ul{list-style:none;padding:0;margin:0}h1,h2,h3,p{
 <button type="button" id="logout-btn" class="rounded-lg bg-rose-700 hover:bg-rose-600 text-white text-xs font-semibold px-2.5 py-1.5">Déconnexion</button>
 </div>
 </div>
-<nav id="top-nav-shell" class="bg-stone-800 border-t border-stone-700/80 relative">
-<div id="main-tabs-bar" class="max-w-[1440px] mx-auto px-3 sm:px-6 flex overflow-x-auto gap-2 py-2 text-xs font-extrabold items-center">
-<button type="button" data-maintab="production" class="main-tab-btn rounded-xl px-4 py-2 bg-amber-600 text-white whitespace-nowrap flex items-center gap-1.5 shadow-sm"><span>🥖 Production</span><span class="text-[11px] opacity-90">▾</span></button>
-<button type="button" data-maintab="commerce_engagements" class="main-tab-btn rounded-xl px-4 py-2 text-stone-200 hover:bg-stone-700 whitespace-nowrap flex items-center gap-1.5"><span>📊 Commerce & Engagements</span><span class="text-[11px] opacity-90">▾</span></button>
-<button type="button" data-maintab="vph_rh" class="main-tab-btn rounded-xl px-4 py-2 text-stone-200 hover:bg-stone-700 whitespace-nowrap flex items-center gap-1.5"><span>⏱️ VPH, MAD & Renforts</span><span class="text-[11px] opacity-90">▾</span></button>
-<button type="button" data-maintab="network" id="nav-tab-network" class="main-tab-btn hidden rounded-xl px-4 py-2 text-stone-200 hover:bg-stone-700 whitespace-nowrap flex items-center gap-1.5">
-<span>🔐 Admin & Supervision</span>
-<span id="admin-alert-pill" class="hidden px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">0</span>
-<span class="text-[11px] opacity-90">▾</span>
-</button>
-<span id="active-subtab-crumb" style="background-color:#0C0A09;color:#FEF3C7;border:1.5px solid #F59E0B;" class="ml-auto text-xs font-extrabold px-3.5 py-1 rounded-full whitespace-nowrap shadow-sm">1. Prévisions (Lun → Dim)</span>
-</div>
-<div id="sub-tabs-bar" class="bg-stone-900 border-t-2 border-amber-500 shadow-xl">
-<div id="sub-tabs-inner" class="max-w-[1440px] mx-auto px-3 sm:px-6 flex flex-wrap items-center gap-2 py-2.5 text-xs font-bold"></div>
-</div>
-</nav>
+
 </header>
-<main class="max-w-[1440px] w-full mx-auto px-3 sm:px-6 py-5 flex-1 space-y-5">
+<div id="app-shell-body">
+<aside id="thor-sidebar" class="no-print">
+  <div>
+    <div class="thor-brand">
+      <span class="thor-icon">🥖</span>
+      <span class="thor-brand-title">Chez Jules</span>
+    </div>
+    <div id="thor-nav-list" class="thor-nav-scroll"></div>
+  </div>
+  <div class="thor-footer">
+    <button type="button" id="thor-collapse-btn" class="thor-item" data-tooltip="Déplier le menu">
+      <span class="thor-icon" id="thor-collapse-icon">◧</span>
+      <span class="thor-label">Réduire le menu</span>
+    </button>
+  </div>
+</aside>
+<main class="w-full flex-1 min-w-0 space-y-5">
 <section id="tab-overview" class="tab-panel space-y-4"></section>
 <section id="tab-forecast" class="tab-panel hidden space-y-4"></section>
 <section id="tab-petries" class="tab-panel hidden space-y-4"></section>
@@ -309,6 +485,7 @@ table{border-collapse:collapse}ul{list-style:none;padding:0;margin:0}h1,h2,h3,p{
 <section id="tab-admin_deploy" class="tab-panel hidden space-y-5"></section>
 
 </main>
+</div>
 <footer class="bg-white border-t border-stone-200 py-2.5 px-4 text-xs text-slate-600">
 <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-2">
 <div class="flex items-center gap-2">
@@ -1282,278 +1459,6 @@ parsed.schema = '2027.3';
 return parsed;
 }
 
-function ensureZeltyState() {
-if (!state.zeltySettings || typeof state.zeltySettings !== 'object') {
-state.zeltySettings = {
-enabled: false,
-apiKey: '',
-baseUrl: 'https://api.zelty.fr',
-shopMappings: {},
-lastSyncAt: null,
-lastSyncStatus: ''
-};
-}
-if (!state.zeltySettings.shopMappings || typeof state.zeltySettings.shopMappings !== 'object') {
-state.zeltySettings.shopMappings = {};
-}
-if (!state.realSalesHistory || typeof state.realSalesHistory !== 'object') {
-state.realSalesHistory = {}; // { shopId: { 'YYYY-MM-DD': { totalCA, byFamily: {}, qtyByProduct: {}, source, syncedAt } } }
-}
-SHOPS.forEach(function(s) {
-if (!state.realSalesHistory[s.id]) state.realSalesHistory[s.id] = {};
-});
-}
-
-function getRealSaleRecord(shopId, dateISO) {
-ensureZeltyState();
-const sm = state.realSalesHistory[shopId];
-if (sm && sm[dateISO] && typeof sm[dateISO] === 'object') return sm[dateISO];
-return null;
-}
-
-function getRealSaleCA(shopId, dateISO) {
-const rec = getRealSaleRecord(shopId, dateISO);
-if (rec && Number.isFinite(Number(rec.totalCA)) && Number(rec.totalCA) > 0) {
-return Math.round(Number(rec.totalCA));
-}
-const sd = state.shops[shopId];
-if (sd && sd.validatedDates && sd.validatedDates[dateISO] && sd.dailyForecasts && sd.dailyForecasts[dateISO]) {
-const c = computeDateProduction(sd, dateISO);
-return Math.round(c.estimatedCA || 0);
-}
-return 0;
-}
-
-function getRealSaleQty(shopId, dateISO, prodId) {
-const rec = getRealSaleRecord(shopId, dateISO);
-if (rec && rec.source === 'Zelty API' && rec.qtyByProduct && rec.qtyByProduct[prodId] !== undefined && rec.qtyByProduct[prodId] !== null) {
-return Number(rec.qtyByProduct[prodId]);
-}
-return '';
-}
-
-function inferFamilyFromZeltyItem(item) {
-const raw = String((item && (item.category || item.family || item.tags || item.name)) || '').toLowerCase();
-if (raw.indexOf('pâtiss') !== -1 || raw.indexOf('patiss') !== -1 || raw.indexOf('tarte') !== -1 || raw.indexOf('éclair') !== -1 || raw.indexOf('flan') !== -1 || raw.indexOf('bûche') !== -1) return 'Pâtisserie';
-if (raw.indexOf('traiteur') !== -1 || raw.indexOf('sand') !== -1 || raw.indexOf('salade') !== -1 || raw.indexOf('burger') !== -1 || raw.indexOf('panini') !== -1 || raw.indexOf('quiche') !== -1) return 'Traiteur';
-if (raw.indexOf('viennois') !== -1 || raw.indexOf('croissant') !== -1 || raw.indexOf('choc') !== -1 || raw.indexOf('cookie') !== -1) return 'Viennoiserie';
-if (raw.indexOf('brioch') !== -1 || raw.indexOf('nanterre') !== -1 || raw.indexOf('mie') !== -1) return 'Brioche';
-return 'Pain';
-}
-
-function matchProductIdFromZeltyName(rawName) {
-const norm = String(rawName || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
-if (!norm) return null;
-for (let i = 0; i < state.products.length; i++) {
-const p = state.products[i];
-const pn = String(p.name || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-if (pn === norm || (norm.length >= 5 && pn.indexOf(norm) !== -1) || (pn.length >= 5 && norm.indexOf(pn) !== -1)) {
-return p.id;
-}
-}
-return null;
-}
-
-async function syncZeltySalesForRange(startISO, endISO, targetShopIdOrAll) {
-ensureZeltyState();
-const cfg = state.zeltySettings;
-const apiKey = String(cfg.apiKey || '').trim();
-const baseUrl = String(cfg.baseUrl || 'https://api.zelty.fr').replace(/\/+$/, '');
-const isProxyUrl = /\/api\/zelty\/?$/i.test(baseUrl);
-if (!apiKey && !isProxyUrl) {
-throw new Error('Clé API Zelty manquante : renseignez-la dans Admin & Supervision.');
-}
-const shopsToSync = (targetShopIdOrAll && targetShopIdOrAll !== 'ALL')
-? SHOPS.filter(function(s) { return s.id === targetShopIdOrAll; })
-: SHOPS.filter(function(s) {
-const m = cfg.shopMappings[s.id];
-return !!(m && m.enabled && String(m.zeltyStoreId || '').trim());
-});
-if (!shopsToSync.length) {
-throw new Error('Aucune boutique Zelty activée avec un ID magasin.');
-}
-const headers = { 'Accept': 'application/json' };
-if (apiKey) {
-headers['Authorization'] = 'Bearer ' + apiKey;
-headers['x-zelty-api-key'] = apiKey;
-}
-
-function toDateISO(v) {
-  if (typeof v === 'number' && Number.isFinite(v)) {
-    const ms = v > 1e12 ? v : v * 1000;
-    const dt = new Date(ms);
-    if (!isNaN(dt.getTime())) return formatISODate(dt);
-  }
-  const s = String(v || '').trim();
-  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
-  const parsed = Date.parse(s);
-  if (!isNaN(parsed)) return formatISODate(new Date(parsed));
-  return '';
-}
-
-function extractOrderTotalEur(ord) {
-  if (!ord || typeof ord !== 'object') return 0;
-  // Zelty v2.10 nested price object (often in cents)
-  if (ord.price && typeof ord.price === 'object') {
-    if (ord.price.final_amount_inc_tax !== undefined) return (Number(ord.price.final_amount_inc_tax) || 0) / 100;
-    if (ord.price.amount_inc_tax !== undefined) return (Number(ord.price.amount_inc_tax) || 0) / 100;
-    if (ord.price.total_amount !== undefined) {
-      const v = Number(ord.price.total_amount) || 0;
-      return v > 1000 ? v / 100 : v;
-    }
-    if (ord.price.final_amount !== undefined) return (Number(ord.price.final_amount) || 0) / 100;
-  }
-  if (ord.total_cents !== undefined || ord.amount_cents !== undefined) {
-    return (Number(ord.total_cents || ord.amount_cents) || 0) / 100;
-  }
-  const raw = Number(
-    ord.final_amount_inc_tax ?? ord.amount_inc_tax ?? ord.total_inc_tax ??
-    ord.total_ttc ?? ord.amount_ttc ?? ord.total_amount ?? ord.total ??
-    ord.ca ?? ord.revenue ?? ord.amount ?? 0
-  ) || 0;
-  return raw;
-}
-
-function extractItemPriceEur(it) {
-  if (!it || typeof it !== 'object') return 0;
-  if (it.price && typeof it.price === 'object') {
-    if (it.price.final_amount_inc_tax !== undefined) return (Number(it.price.final_amount_inc_tax) || 0) / 100;
-    if (it.price.amount_inc_tax !== undefined) return (Number(it.price.amount_inc_tax) || 0) / 100;
-  }
-  return Number(it.total_amount || it.amount || it.price || 0) || 0;
-}
-
-// Build list of individual dates from startISO to endISO
-const datesList = [];
-let cur = startISO;
-let guard = 0;
-while (cur <= endISO && guard < 31) {
-  datesList.push(cur);
-  cur = addDaysISO(cur, 1);
-  guard++;
-}
-
-let syncedDays = 0;
-let syncedShops = 0;
-let lastRawPreview = '';
-
-for (let i = 0; i < shopsToSync.length; i++) {
-  const s = shopsToSync[i];
-  const mapCfg = cfg.shopMappings[s.id] || {};
-  const zStoreId = encodeURIComponent(String(mapCfg.zeltyStoreId || '').trim());
-  const byDay = {};
-
-  for (let dIdx = 0; dIdx < datesList.length; dIdx++) {
-    const dayISO = datesList[dIdx];
-    const url = isProxyUrl
-      ? (baseUrl + '?store_id=' + zStoreId + '&from=' + encodeURIComponent(dayISO) + '&to=' + encodeURIComponent(dayISO) + '&limit=500')
-      : (baseUrl + '/2.10/orders?store_id=' + zStoreId + '&from=' + encodeURIComponent(dayISO) + '&to=' + encodeURIComponent(dayISO) + '&limit=500');
-    const res = await fetch(url, { method: 'GET', headers: headers, cache: 'no-store' });
-    if (!res.ok) {
-      const errTxt = await res.text().catch(function() { return ''; });
-      throw new Error('Zelty API (' + s.name + ' • ' + dayISO + ' • HTTP ' + res.status + ') : ' + errTxt.slice(0, 140));
-    }
-    const data = await res.json();
-    if (!lastRawPreview && data) {
-      try { lastRawPreview = JSON.stringify(data).slice(0, 1200); } catch (e) {}
-    }
-    const orders = Array.isArray(data)
-      ? data
-      : (Array.isArray(data.orders) ? data.orders : (Array.isArray(data.data) ? data.data : (Array.isArray(data.items) ? data.items : (Array.isArray(data.sales) ? data.sales : []))));
-
-    orders.forEach(function(ord) {
-      if (!ord) return;
-      const rawDt = toDateISO(ord.created_at || ord.date || ord.closed_at || ord.day || ord.timestamp) || dayISO;
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(rawDt)) return;
-      if (!byDay[rawDt]) byDay[rawDt] = { totalCA: 0, byFamily: { 'Pain': 0, 'Brioche': 0, 'Viennoiserie': 0, 'Traiteur': 0, 'Pâtisserie': 0 }, qtyByProduct: {} };
-      byDay[rawDt].totalCA += extractOrderTotalEur(ord);
-      const items = Array.isArray(ord.items) ? ord.items : (Array.isArray(ord.lines) ? ord.lines : (Array.isArray(ord.products) ? ord.products : []));
-      items.forEach(function(it) {
-        const q = Math.max(0, Number(it.quantity || it.qty || it.count || 1) || 0);
-        const fam = inferFamilyFromZeltyItem(it);
-        const lineAmt = extractItemPriceEur(it);
-        byDay[rawDt].byFamily[fam] = (byDay[rawDt].byFamily[fam] || 0) + lineAmt;
-        const pid = matchProductIdFromZeltyName(it.name || it.title || it.label || it.product_name || '');
-        if (pid) {
-          byDay[rawDt].qtyByProduct[pid] = (byDay[rawDt].qtyByProduct[pid] || 0) + q;
-        }
-      });
-    });
-  }
-
-  Object.keys(byDay).forEach(function(dIso) {
-    const dayRec = byDay[dIso];
-    dayRec.totalCA = Math.round(dayRec.totalCA * 100) / 100;
-    dayRec.source = 'Zelty API';
-    dayRec.syncedAt = Date.now();
-    state.realSalesHistory[s.id][dIso] = dayRec;
-    const sd = state.shops[s.id];
-    if (sd && !(sd.validatedDates && sd.validatedDates[dIso])) {
-      if (!sd.dailyForecasts[dIso]) sd.dailyForecasts[dIso] = {};
-      Object.keys(dayRec.qtyByProduct).forEach(function(pid) {
-        sd.dailyForecasts[dIso][pid] = dayRec.qtyByProduct[pid];
-      });
-    }
-    syncedDays++;
-  });
-  syncedShops++;
-}
-
-cfg.lastSyncAt = Date.now();
-cfg.lastSyncStatus = 'OK (' + syncedShops + ' boutique(s), ' + syncedDays + ' jour(s))';
-if (lastRawPreview) cfg.lastRawSample = lastRawPreview;
-saveLocal(false);
-return { syncedShops: syncedShops, syncedDays: syncedDays, lastRawSample: lastRawPreview };
-}
-
-function openSalesS1Modal(shopId, weekDates) {
-ensureZeltyState();
-const sMeta = SHOPS.find(function(s) { return s.id === shopId; }) || SHOPS[0];
-const sd = state.shops[shopId];
-let totalCAS1 = 0;
-let rowsHtml = '';
-weekDates.forEach(function(dIso, idx) {
-const s1Iso = addDaysISO(dIso, -7);
-const rec = getRealSaleRecord(shopId, s1Iso);
-const caS1 = getRealSaleCA(shopId, s1Iso);
-totalCAS1 += caS1;
-const calcForecast = computeDateProduction(sd, dIso);
-const diffVsForecast = caS1 - calcForecast.estimatedCA;
-rowsHtml += '<tr class="hover:bg-amber-50/40">';
-rowsHtml += '<td class="p-2 font-bold text-stone-900">' + WEEK_LABELS[idx] + ' ' + formatShortFR(dIso) + ' <span class="text-[10px] text-slate-500">(S-1 : ' + formatShortFR(s1Iso) + ')</span></td>';
-rowsHtml += '<td class="p-2 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ' + (rec && rec.source === 'Zelty API' ? 'bg-emerald-100 text-emerald-900' : 'bg-stone-100 text-slate-700') + '">' + esc(rec && rec.source ? rec.source : 'Historique / Est.') + '</span></td>';
-rowsHtml += '<td class="p-2 text-right font-extrabold text-stone-900">' + caS1.toLocaleString('fr-FR') + ' €</td>';
-rowsHtml += '<td class="p-2 text-right text-slate-600">' + calcForecast.estimatedCA.toLocaleString('fr-FR') + ' €</td>';
-rowsHtml += '<td class="p-2 text-center font-bold ' + (diffVsForecast >= 0 ? 'text-emerald-700' : 'text-rose-700') + '">' + (diffVsForecast >= 0 ? '+' : '') + diffVsForecast.toLocaleString('fr-FR') + ' €</td>';
-rowsHtml += '</tr>';
-});
-const html = '<div class="space-y-3 text-xs">' +
-'<div class="flex flex-wrap items-center justify-between gap-2 bg-stone-50 border border-stone-200 rounded-xl p-3">' +
-'<div><div class="font-extrabold text-sm text-stone-900">📊 Détail Ventes S-1 — ' + esc(sMeta.name) + '</div><div class="text-slate-500">Semaine S-1 du ' + formatShortFR(addDaysISO(weekDates[0], -7)) + ' au ' + formatShortFR(addDaysISO(weekDates[6], -7)) + '</div></div>' +
-'<div class="text-right"><div class="text-[10px] uppercase font-bold text-slate-500">Total CA S-1</div><div class="text-lg font-extrabold text-emerald-800">' + totalCAS1.toLocaleString('fr-FR') + ' €</div></div>' +
-'</div>' +
-'<div class="overflow-x-auto border border-stone-200 rounded-xl"><table class="w-full text-xs"><thead class="bg-stone-100 text-slate-700"><tr>' +
-'<th class="p-2 text-left">Jour</th><th class="p-2 text-center">Source</th><th class="p-2 text-right">CA S-1 Réel</th><th class="p-2 text-right">Prév. Semaine</th><th class="p-2 text-center">Écart</th>' +
-'</tr></thead><tbody class="divide-y divide-stone-100">' + rowsHtml + '</tbody></table></div>' +
-'<div class="flex flex-wrap justify-end gap-2 pt-1">' +
-'<button type="button" id="modal-zelty-sync-s1-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-4 py-2">🔄 Actualiser S-1 depuis Zelty API</button>' +
-'</div></div>';
-openModal('Ventes S-1 — ' + sMeta.name, html, false);
-const zBtn = document.getElementById('modal-zelty-sync-s1-btn');
-if (zBtn) {
-zBtn.onclick = async function() {
-try {
-zBtn.disabled = true;
-zBtn.textContent = '⏳ Synchro Zelty...';
-const res = await syncZeltySalesForRange(addDaysISO(weekDates[0], -7), addDaysISO(weekDates[6], -1), shopId);
-showToast('✅ Zelty : ' + res.syncedDays + ' jour(s) S-1 synchronisés');
-closeModal();
-if (session.tab === 'forecast') renderTabForecast();
-} catch (err) {
-showToast('❌ ' + err.message, 'error');
-zBtn.disabled = false;
-zBtn.textContent = '🔄 Actualiser S-1 depuis Zelty API';
-}
 };
 }
 }
@@ -1883,7 +1788,7 @@ subTabs: [
 { id: 'network', label: 'Supervision & Alertes', adminOnly: true },
 { id: 'admin_catalog', label: 'Catalogues Farines & MP (+/-)', adminOnly: true },
 { id: 'admin_rights', label: 'Droits Profils & Accès', adminOnly: true },
-{ id: 'admin_deploy', label: 'Sauvegardes, Zelty & MAJ Site', adminOnly: true }
+{ id: 'admin_deploy', label: 'Sauvegardes & MAJ Site', adminOnly: true }
 ]
 }
 ];
@@ -3488,29 +3393,6 @@ updateBackupFooterLabel();
 persistActiveSession();
 pushCloudDelta('lock');
 switchTab(targetSub);
-(function autoSyncZeltyOnLogin() {
-  ensureZeltyState();
-  const zCfg = state.zeltySettings;
-  if (!zCfg || !zCfg.enabled) return;
-  const zBase = String(zCfg.baseUrl || 'https://api.zelty.fr').replace(/\/+$/, '');
-  const zIsProxy = /\/api\/zelty\/?$/i.test(zBase);
-  if (!String(zCfg.apiKey || '').trim() && !zIsProxy) return;
-  const targetScope = (profile === 'direction') ? 'ALL' : session.activeShopId;
-  const dEnd = todayISO();
-  const dStart = addDaysISO(dEnd, -14);
-  Promise.all([
-    syncZeltySalesForRange(dStart, dEnd, targetScope),
-    syncZeltySalesForRange(addDaysISO(dStart, -364), addDaysISO(dEnd, -364), targetScope)
-  ]).then(function(resArr) {
-    const totalDays = (resArr[0].syncedDays || 0) + (resArr[1].syncedDays || 0);
-    if (totalDays > 0) {
-      showToast('🔄 Auto-synchro Zelty : ' + totalDays + ' jour(s) S-1 & N-1 chargés');
-      if (session.loggedIn) renderActiveTab();
-    }
-  }).catch(function(err) {
-    setSyncIndicator(false, 'Auto-synchro Zelty : ' + (err && err.message ? err.message.slice(0, 60) : 'indisponible'));
-  });
-})();
 }
 function getActiveSessionLockKey() {
 if (!session.loggedIn || !session.role) return null;
@@ -3625,7 +3507,6 @@ html += '<button type="button" id="wk-today-btn" class="rounded-xl bg-stone-800 
 html += '<input type="date" id="wk-jump-date" value="' + session.weekMondayISO + '" class="rounded-xl border border-stone-300 px-2.5 py-1.5 text-xs font-semibold">';
 html += '</div>';
 html += '<div class="flex flex-wrap items-center gap-2">';
-ensureZeltyState();
 let caS1Week = 0, caN1Week = 0;
 weekDates.forEach(function(dIso) {
   caS1Week += getRealSaleCA(shopId, addDaysISO(dIso, -7));
@@ -3634,7 +3515,6 @@ weekDates.forEach(function(dIso) {
 const manualCaN1Val = (shop.manualCaN1ByWeek && shop.manualCaN1ByWeek[weekDates[0]] !== undefined) ? Number(shop.manualCaN1ByWeek[weekDates[0]]) : caN1Week;
 html += '<div class="flex flex-wrap items-center gap-1.5 bg-stone-50 border border-stone-300 rounded-xl px-2.5 py-1 text-xs">';
 html += '<span class="font-bold text-emerald-900">CA S-1 : <strong>' + caS1Week.toLocaleString('fr-FR') + ' €</strong></span>';
-html += '<button type="button" id="view-sales-s1-btn" class="rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-950 font-extrabold px-2 py-0.5 text-[11px]">👁️ Ventes S-1</button>';
 html += '<span class="text-stone-300">|</span>';
 html += '<label for="fcast-ca-n1-inp" class="font-bold text-amber-950">CA N-1 :</label>';
 html += '<input id="fcast-ca-n1-inp" type="number" min="0" value="' + Math.round(manualCaN1Val) + '" class="w-24 rounded-lg border border-amber-400 bg-white px-2 py-0.5 text-right font-extrabold text-stone-900 text-xs">';
@@ -3773,7 +3653,7 @@ const calc = dayCalcs[idx];
 const isValidated = !!(shop.validatedDates && shop.validatedDates[dIso]);
 const opSt = getShopOpeningStatus(shopId, dIso);
 const headBg = !opSt.isOpen ? 'bg-slate-200' : (calc.caStatus === 'UNDER' ? 'bg-amber-50' : (calc.caStatus === 'OVER' ? 'bg-rose-50' : 'bg-stone-100'));
-html += '<th colspan="5" class="p-2 border-r border-stone-300 min-w-[270px] align-top ' + headBg + '">';
+html += '<th colspan="3" class="p-2 border-r border-stone-300 min-w-[190px] align-top ' + headBg + '">';
 html += '<div class="flex items-center justify-between gap-1">';
 html += '<span class="font-extrabold text-stone-900 text-xs">' + WEEK_LABELS[idx] + ' ' + formatShortFR(dIso) + '</span>';
 if (isValidated) html += '<span class="text-[9px] bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded font-bold" title="Journée validée dans l\'historique">✓ Validé</span>';
@@ -3811,9 +3691,7 @@ html += '<tr class="bg-stone-200/80 text-[10px] text-slate-600">';
 html += '<th class="sticky-col px-3 py-1 text-left border-r border-stone-300 bg-stone-200">Désignation • Prix TTC</th>';
 visibleIndexes.forEach(function() {
 html += '<th class="px-1 py-1 text-center w-14 border-r border-stone-200 font-semibold" title="Prévision semaine dernière (J-7)">Prév S-1</th>';
-html += '<th class="px-1 py-1 text-center w-14 border-r border-stone-200 font-bold text-emerald-900 bg-emerald-50/80" title="Vente réelle semaine dernière (J-7)">Vente S-1</th>';
 html += '<th class="px-1 py-1 text-center w-14 border-r border-stone-200 font-semibold" title="Prévision année dernière (-52 sem.)">Prév N-1</th>';
-html += '<th class="px-1 py-1 text-center w-14 border-r border-stone-200 font-bold text-amber-900 bg-amber-50/80" title="Vente réelle année dernière (-52 sem.)">Vente N-1</th>';
 html += '<th class="px-1.5 py-1 text-center w-16 border-r border-stone-300 font-extrabold text-amber-950 bg-amber-100/60">Prév.</th>';
 });
 html += '</tr></thead>';
@@ -3834,13 +3712,9 @@ const mapDay = ensureDayForecastExists(shop, dIso);
 const curVal = Number(mapDay[p.id]) || 0;
 const autoT = Math.ceil(dayCalcs[idx].traiteurNeeds[p.id] || 0);
 const prevS1Val = getHistoricalRealQty(shop, addDaysISO(dIso, -7), p.id);
-const venteS1Val = getRealSaleQty(shopId, addDaysISO(dIso, -7), p.id);
 const prevN1Val = getHistoricalRealQty(shop, addDaysISO(dIso, -364), p.id);
-const venteN1Val = getRealSaleQty(shopId, addDaysISO(dIso, -364), p.id);
 html += '<td class="px-1 py-1.5 text-center text-[11px] text-slate-500 bg-stone-50/70 border-r border-stone-100 font-medium">' + (prevS1Val !== '' ? prevS1Val : '') + '</td>';
-html += '<td class="px-1 py-1.5 text-center text-[11px] text-emerald-950 bg-emerald-50/60 border-r border-stone-200 font-bold">' + (venteS1Val !== '' ? venteS1Val : '') + '</td>';
 html += '<td class="px-1 py-1.5 text-center text-[11px] text-slate-500 bg-stone-50/70 border-r border-stone-100 font-medium">' + (prevN1Val !== '' ? prevN1Val : '') + '</td>';
-html += '<td class="px-1 py-1.5 text-center text-[11px] text-amber-950 bg-amber-50/60 border-r border-stone-200 font-bold">' + (venteN1Val !== '' ? venteN1Val : '') + '</td>';
 html += '<td class="px-1.5 py-1 text-center border-r border-stone-300">';
 html += '<input type="number" min="0" data-fcast-date="' + dIso + '" data-fcast-pid="' + p.id + '" value="' + curVal + '" class="fcast-inp w-14 rounded-lg border border-stone-300 focus:border-amber-600 focus:ring-1 focus:ring-amber-500 px-1.5 py-1 text-center font-extrabold text-stone-900 text-xs">';
 if (autoT > 0) {
@@ -3855,7 +3729,7 @@ html += '<tr class="bg-stone-50 font-semibold text-[11px] border-t border-stone-
 html += '<td class="sticky-col px-3 py-1.5 border-r border-stone-300 bg-stone-100 font-bold text-stone-700">Sous-total CA ' + esc(fam) + '</td>';
 visibleIndexes.forEach(function(idx) {
 const v = Math.round(dayCalcs[idx].caByFamily[fam] || 0);
-html += '<td colspan="5" class="px-2 py-1.5 text-right border-r border-stone-300 font-bold text-stone-800">' + v + ' €</td>';
+html += '<td colspan="3" class="px-2 py-1.5 text-right border-r border-stone-300 font-bold text-stone-800">' + v + ' €</td>';
 });
 html += '</tr>';
 });
@@ -3863,7 +3737,7 @@ html += '<tr class="bg-stone-900 text-white font-extrabold text-xs">';
 html += '<td class="sticky-col px-3 py-2 border-r border-stone-700 bg-stone-900 text-amber-300">TOTAL CA PRÉVISIONNEL TTC</td>';
 visibleIndexes.forEach(function(idx) {
 const c = dayCalcs[idx];
-html += '<td colspan="5" class="px-2 py-2 text-right border-r border-stone-700">' + c.estimatedCA + ' € <span class="text-[10px] font-normal text-stone-300">/ ' + c.targetCA + '€</span></td>';
+html += '<td colspan="3" class="px-2 py-2 text-right border-r border-stone-700">' + c.estimatedCA + ' € <span class="text-[10px] font-normal text-stone-300">/ ' + c.targetCA + '€</span></td>';
 });
 html += '</tr>';
 html += '</tbody></table></div></div>';
@@ -3997,8 +3871,6 @@ registerCAAlert(shopId, weekDates, outDays.join(' | '), weekDiffPct, 'Validation
 renderTabForecast();
 showToast('✅ Semaine validée : elle alimentera S-1, N-1 et Julius IA !');
 };
-const viewS1Btn = document.getElementById('view-sales-s1-btn');
-if (viewS1Btn) viewS1Btn.onclick = function() { openSalesS1Modal(shopId, weekDates); };
 const caN1Inp = document.getElementById('fcast-ca-n1-inp');
 if (caN1Inp) caN1Inp.onchange = function(e) {
   if (!shop.manualCaN1ByWeek) shop.manualCaN1ByWeek = {};
@@ -7293,70 +7165,6 @@ html += '</div>';
 html += '<div id="gh-diag-panel" class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700 space-y-1">';
 html += '<div class="font-bold text-slate-900">💬 État de la liaison GitHub & explication des messages :</div>';
 html += '<div id="gh-diag-msg">Cliquez sur <strong>🧪 Tester Connexion GitHub</strong> pour vérifier si votre navigateur peut joindre GitHub et envoyer un fichier.</div>';
-html += '</div></div></div>';
-ensureZeltyState();
-const zCfg = state.zeltySettings;
-let zHtml = '<div class="bg-white rounded-2xl border-2 border-emerald-300 shadow-sm p-4 space-y-3">';
-zHtml += '<div class="flex flex-wrap items-center justify-between gap-3">';
-zHtml += '<div><h3 class="font-extrabold text-base text-stone-900">🔌 Intégration API Zelty — Ventes & CA en Direct</h3>';
-zHtml += '<p class="text-xs text-slate-500">Ajoutez votre clé API Zelty, associez les boutiques concernées et synchronisez les ventes/CA (S-1 & N-1) en direct.</p></div>';
-zHtml += '<div class="flex flex-wrap items-center gap-2 text-xs">';
-zHtml += '<span class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold">' + esc(zCfg.lastSyncStatus || 'Jamais synchronisé') + '</span>';
-zHtml += '<button type="button" id="zelty-save-btn" class="rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-bold px-3.5 py-2">💾 Enregistrer Clé API</button>';
-zHtml += '<button type="button" id="zelty-sync-all-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-4 py-2">🔄 Synchroniser Ventes Zelty</button>';
-zHtml += '</div></div>';
-zHtml += '<div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">';
-zHtml += '<label class="flex items-center gap-2 bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 font-bold cursor-pointer"><input type="checkbox" id="zelty-enabled-cb"' + (zCfg.enabled ? ' checked' : '') + ' class="w-4 h-4 accent-emerald-700"> <span>Activer la liaison Zelty</span></label>';
-zHtml += '<div><label class="block font-bold mb-1">Clé API Zelty (Bearer Token)</label><input id="zelty-api-key-inp" type="password" value="' + esc(zCfg.apiKey || '') + '" placeholder="zk_live_..." class="w-full rounded-lg border border-stone-300 px-2.5 py-1.5 font-mono"></div>';
-zHtml += '<div><label class="block font-bold mb-1">URL API Zelty</label><input id="zelty-base-url-inp" type="text" value="' + esc(zCfg.baseUrl || 'https://api.zelty.fr') + '" class="w-full rounded-lg border border-stone-300 px-2.5 py-1.5 font-mono"></div>';
-zHtml += '</div>';
-zHtml += '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs">';
-SHOPS.forEach(function(s) {
-  const m = zCfg.shopMappings[s.id] || { enabled: false, zeltyStoreId: '' };
-  zHtml += '<div class="rounded-xl border border-stone-200 bg-stone-50 p-2.5 flex items-center justify-between gap-2">';
-  zHtml += '<label class="flex items-center gap-1.5 font-bold text-stone-900 cursor-pointer truncate"><input type="checkbox" data-zelty-shop-en="' + s.id + '"' + (m.enabled ? ' checked' : '') + ' class="accent-emerald-700"> <span class="truncate">' + esc(s.name) + '</span></label>';
-  zHtml += '<input type="text" data-zelty-shop-id="' + s.id + '" value="' + esc(m.zeltyStoreId || '') + '" placeholder="ID Zelty" class="w-24 rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs font-mono text-center">';
-  zHtml += '</div>';
-});
-zHtml += '</div></div>';
-
-html += zHtml;
-container.innerHTML = html;
-function saveZeltyFromDOM() {
-  ensureZeltyState();
-  const zCfg = state.zeltySettings;
-  zCfg.enabled = !!document.getElementById('zelty-enabled-cb').checked;
-  zCfg.apiKey = (document.getElementById('zelty-api-key-inp').value || '').trim();
-  zCfg.baseUrl = (document.getElementById('zelty-base-url-inp').value || 'https://api.zelty.fr').trim();
-  SHOPS.forEach(function(s) {
-    const enEl = container.querySelector('[data-zelty-shop-en="' + s.id + '"]');
-    const idEl = container.querySelector('[data-zelty-shop-id="' + s.id + '"]');
-    zCfg.shopMappings[s.id] = { enabled: !!(enEl && enEl.checked), zeltyStoreId: (idEl && idEl.value || '').trim() };
-  });
-  saveLocal(false);
-}
-const zSaveBtn = document.getElementById('zelty-save-btn');
-if (zSaveBtn) zSaveBtn.onclick = function() { saveZeltyFromDOM(); showToast('🔌 Configuration API Zelty enregistrée'); };
-const zSyncBtn = document.getElementById('zelty-sync-all-btn');
-if (zSyncBtn) zSyncBtn.onclick = async function() {
-  saveZeltyFromDOM();
-  try {
-    zSyncBtn.disabled = true;
-    zSyncBtn.textContent = '⏳ Synchro Zelty...';
-    const dEnd = todayISO();
-    const dStart = addDaysISO(dEnd, -14);
-    const resS1 = await syncZeltySalesForRange(dStart, dEnd, 'ALL');
-    const n1End = addDaysISO(dEnd, -364);
-    const n1Start = addDaysISO(dStart, -364);
-    const resN1 = await syncZeltySalesForRange(n1Start, n1End, 'ALL');
-    showToast('✅ Zelty S-1 & N-1 : ' + resS1.syncedShops + ' boutique(s), ' + (resS1.syncedDays + resN1.syncedDays) + ' jour(s) synchronisés');
-    renderTabNetwork();
-  } catch (err) {
-    showToast('❌ ' + err.message, 'error');
-    zSyncBtn.disabled = false;
-    zSyncBtn.textContent = '🔄 Synchroniser Ventes Zelty';
-  }
-};
 document.getElementById('sec-save-key-btn').onclick = function() {
 if (!state.securitySettings) state.securitySettings = { cloudEnabled: true, networkKey: '' };
 state.securitySettings.networkKey = document.getElementById('sec-net-key').value.trim();
@@ -9327,6 +9135,42 @@ switchTab(chosenSub);
 updateMainTabButtonsVisual();
 }
 
+
+function renderThorSidebar() {
+  const list = document.getElementById('thor-nav-list');
+  if (!list) return;
+  let h = '';
+  NAV_STRUCTURE.forEach(function(mt) {
+    if (!canAccessMainTab(mt.id)) return;
+    const isAdminSec = mt.id === 'network';
+    const isComSec = mt.id === 'commerce_engagements';
+    const activeCls = isAdminSec ? 'active-rose' : (isComSec ? 'active-cyan' : 'active-mint');
+    h += '<div class="thor-section-title">' + esc(mt.label) + '</div>';
+    (mt.subTabs || []).forEach(function(st) {
+      if (!canAccessTab(st.id)) return;
+      const isActive = (session.tab === st.id);
+      const rawLabel = st.label.replace(/^[^\wÀ-ÿ]+/, '').trim();
+      const iconMatch = st.label.match(/^(\S+)/);
+      const icon = iconMatch && /[^\wÀ-ÿ]/.test(iconMatch[1]) ? iconMatch[1] : (isAdminSec ? '🔐' : '•');
+      const alertCount = (st.id === 'network')
+        ? (state.caAlertsLog || []).filter(function(a) { return a.status !== 'ACK'; }).length
+        : 0;
+      h += '<button type="button" data-thor-sub="' + esc(st.id) + '" data-tooltip="' + esc(rawLabel) + '" class="thor-item' + (isActive ? (' ' + activeCls) : '') + '">';
+      h += '<span class="thor-icon">' + esc(icon) + '</span>';
+      h += '<span class="thor-label">' + esc(rawLabel) + '</span>';
+      if (alertCount > 0) h += '<span class="thor-badge">' + alertCount + '</span>';
+      h += '</button>';
+    });
+  });
+  list.innerHTML = h;
+  list.querySelectorAll('[data-thor-sub]').forEach(function(btn) {
+    btn.onclick = function() {
+      switchTab(btn.getAttribute('data-thor-sub'));
+      renderThorSidebar();
+    };
+  });
+}
+
 function updateActiveSubTabCrumb() {
 const crumb = document.getElementById('active-subtab-crumb');
 if (!crumb) return;
@@ -9350,6 +9194,7 @@ if (target) target.classList.remove('hidden');
 updateMainTabButtonsVisual();
 updateActiveSubTabCrumb();
 renderSubTabsBar();
+renderThorSidebar();
 persistActiveSession();
 renderActiveTab();
 }
@@ -10069,7 +9914,7 @@ function renderAdminDeployTab() {
 if (session.role !== 'direction') return;
 const container = document.getElementById('tab-admin_deploy');
 if (!container) return;
-container.innerHTML = '<div class="bg-white rounded-2xl border border-stone-200 p-4 text-xs text-slate-600">Sauvegardes 00h00, API Zelty et déploiement GitHub/Vercel sont accessibles dans <strong>Supervision & Alertes</strong>. <button type="button" id="go-full-net-deploy" class="ml-2 rounded-xl bg-emerald-700 text-white font-bold px-3 py-1.5">Ouvrir Sauvegardes & MAJ Site →</button></div>';
+container.innerHTML = '<div class="bg-white rounded-2xl border border-stone-200 p-4 text-xs text-slate-600">Sauvegardes 00h00 et déploiement GitHub/Vercel sont accessibles dans <strong>Supervision & Alertes</strong>. <button type="button" id="go-full-net-deploy" class="ml-2 rounded-xl bg-emerald-700 text-white font-bold px-3 py-1.5">Ouvrir Sauvegardes & MAJ Site →</button></div>';
 document.getElementById('go-full-net-deploy').onclick = function() { switchTab('network'); };
 }
 
@@ -10246,6 +10091,21 @@ if (session.loggedIn) renderActiveTab();
 }
 });
 } catch (stErr) {}
+
+const thorToggleBtn = document.getElementById('thor-collapse-btn');
+const thorSidebar = document.getElementById('thor-sidebar');
+if (thorToggleBtn && thorSidebar) {
+  if (safeStorage.getItem('cj_sidebar_collapsed') === '1') {
+    thorSidebar.classList.add('collapsed');
+  }
+  thorToggleBtn.onclick = function() {
+    const collapsed = thorSidebar.classList.toggle('collapsed');
+    safeStorage.setItem('cj_sidebar_collapsed', collapsed ? '1' : '0');
+    const lbl = thorToggleBtn.querySelector('.thor-label');
+    if (lbl) lbl.textContent = collapsed ? 'Déplier le menu' : 'Réduire le menu';
+  };
+}
+
 updateBackupFooterLabel();
 restorePersistedSessionIfAny();
 setTimeout(function() { checkMidnightScheduler(); }, 1500);
