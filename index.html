@@ -2286,6 +2286,13 @@ function rtdbWriteDomain(domain, shopId, payloadObj, actorLabel, summaryTxt) {
       body: JSON.stringify(state.sosList || [])
     }).catch(function() {});
   }
+  if (state && state.locks) {
+    fetch(baseUrl + '/portal_snapshot/locks.json', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(state.locks)
+    }).catch(function() {});
+  }
   if (domain === 'commitments') {
     fetch(baseUrl + '/portal_snapshot/engagements.json', {
       method: 'PUT',
@@ -2416,6 +2423,17 @@ function pullRtdbSnapshotOnStart() {
       }
       if (Array.isArray(snap.sosList) && snap.sosList.length) { state.sosList = snap.sosList; changed = true; }
       if (Array.isArray(snap.engagements) && snap.engagements.length) { state.engagements = snap.engagements; changed = true; }
+      if (snap.locks && typeof snap.locks === 'object') {
+        Object.keys(snap.locks).forEach(function(k) {
+          const inc = snap.locks[k];
+          const cur = state.locks[k];
+          if (!inc || typeof inc !== 'object') return;
+          if (!cur || (Number(inc.ts) || 0) > (Number(cur.ts) || 0) || (Number(inc.revokedAt) || 0) > (Number(cur.revokedAt) || 0)) {
+            state.locks[k] = inc;
+          }
+        });
+        checkAndEnforceSessionRevocation();
+      }
       if (changed) {
         try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
         try { safeStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
@@ -2434,6 +2452,21 @@ function pollRtdbEventsFallback() {
       Object.keys(data).forEach(function(k) {
         if (data[k]) applyRtdbIncomingEvent(data[k]);
       });
+    }).catch(function() {});
+}
+
+
+function pollRtdbEventsFallback() {
+  const baseUrl = getRtdbUrl();
+  if (!baseUrl) return;
+  fetch(baseUrl + '/portal_events.json?orderBy=%22ts%22&limitToLast=25', { cache: 'no-store' })
+    .then(function(r) { return r.ok ? r.json() : null; })
+    .then(function(data) {
+      if (!data || typeof data !== 'object') return;
+      const keys = Object.keys(data);
+      const items = keys.map(function(k) { return data[k]; }).filter(Boolean);
+      items.sort(function(a, b) { return (Number(a.ts) || 0) - (Number(b.ts) || 0); });
+      items.forEach(function(ev) { applyRtdbIncomingEvent(ev); });
     }).catch(function() {});
 }
 
