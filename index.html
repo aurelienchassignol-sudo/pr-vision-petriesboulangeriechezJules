@@ -2821,13 +2821,17 @@ if (lbl) lbl.textContent = text;
 }
 function updateAdminAlertBadge() {
 const pill = document.getElementById('admin-alert-pill');
-if (!pill) return;
 const openCount = (state.caAlertsLog || []).filter(function(a) { return a.status !== 'ACK'; }).length;
-if (openCount > 0) {
-pill.textContent = String(openCount);
-pill.classList.remove('hidden');
-} else {
-pill.classList.add('hidden');
+if (pill) {
+  if (openCount > 0) {
+    pill.textContent = String(openCount);
+    pill.classList.remove('hidden');
+  } else {
+    pill.classList.add('hidden');
+  }
+}
+if (session && session.loggedIn && typeof renderThorSidebar === 'function') {
+  renderThorSidebar();
 }
 }
 function registerCAAlert(shopId, datesArr, detailsText, diffPct, reason, kind) {
@@ -3351,7 +3355,7 @@ adminSelect.classList.remove('hidden');
 adminSelect.innerHTML = '<option value="ALL_NETWORK"' + (session.activeShopId === 'ALL_NETWORK' ? ' selected' : '') + '>🌐 Pilotage Général (9 Boutiques)</option>' + SHOPS.map(function(s) {
 return '<option value="' + s.id + '"' + (s.id === session.activeShopId ? ' selected' : '') + '>Pilotage : ' + esc(s.name) + '</option>';
 }).join('');
-netTab.classList.remove('hidden');
+if (netTab) netTab.classList.remove('hidden');
 } else if (profile === 'custom') {
 const acc = customAcc || (state.customAccesses || []).find(function(a) { return a.id === session.customAccessId; });
 session.customAccessId = acc ? acc.id : null;
@@ -3370,7 +3374,7 @@ return '<option value="' + s.id + '"' + (s.id === session.activeShopId ? ' selec
 } else {
 adminSelect.classList.add('hidden');
 }
-netTab.classList.add('hidden');
+if (netTab) netTab.classList.add('hidden');
 } else {
 session.customAccessId = null;
 session.allowedTabs = null;
@@ -3379,7 +3383,7 @@ session.activeShopId = profile;
 const shopObj = SHOPS.find(function(s) { return s.id === profile; });
 badge.textContent = 'Boutique ' + (shopObj ? shopObj.name : profile);
 adminSelect.classList.add('hidden');
-netTab.classList.add('hidden');
+if (netTab) netTab.classList.add('hidden');
 }
 session.overviewMode = 'DAY';
 session.overviewDayISO = todayISO();
@@ -3475,6 +3479,14 @@ bar.classList.remove('hidden');
 window.addEventListener('scroll', syncStickyForecastHeaderTop, { passive: true });
 window.addEventListener('resize', syncStickyForecastHeaderTop, { passive: true });
 
+function getRealSaleCA(shopId, dateISO) {
+  const sd = state.shops && state.shops[shopId];
+  const dayMap = sd && sd.dailyForecasts && sd.dailyForecasts[dateISO];
+  if (!dayMap) return 0;
+  return state.products.reduce(function(sum, p) {
+    return sum + (Number(dayMap[p.id]) || 0) * (Number(p.price) || 0);
+  }, 0);
+}
 function renderTabForecast() {
 const shopId = (session.activeShopId === 'ALL_NETWORK' ? SHOPS[0].id : session.activeShopId);
 const shop = state.shops[shopId];
