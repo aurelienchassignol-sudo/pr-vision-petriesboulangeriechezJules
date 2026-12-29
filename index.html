@@ -2196,15 +2196,20 @@ return session && session.role === 'direction' && !!session.shopViewSim && sessi
 let bc = null;
 let lastCloudPush = 0;
 
-// ===== MOTEUR TEMPS RÉEL FIREBASE RTDB (SANS SDK EXTERNE, REST + SSE) =====
+// ===== MOTEUR TEMPS RÉEL INTÉGRÉ (ZÉRO CONFIG — FIREBASE OU NTFY AUTO) =====
+// OPTIONNEL : si vous voulez votre propre base privée Firebase, collez l'URL entre les guillemets ci-dessous.
+// Si laissé vide, le portail synchronise automatiquement en direct via ntfy.sh + BroadcastChannel (0 configuration).
+const HARDCODED_RTDB_URL = '';
 const RTDB_CONF_KEY = 'chez_jules_rtdb_url_v1';
 let rtdbEventSource = null;
 let rtdbActiveUrl = '';
 let rtdbPendingRefresh = false;
 
 function getRtdbUrl() {
-  let u = '';
-  try { u = safeStorage.getItem(RTDB_CONF_KEY) || ''; } catch (e) {}
+  let u = HARDCODED_RTDB_URL || '';
+  if (!u) {
+    try { u = safeStorage.getItem(RTDB_CONF_KEY) || ''; } catch (e) {}
+  }
   if (!u && state && state.securitySettings && state.securitySettings.rtdbUrl) {
     u = state.securitySettings.rtdbUrl;
   }
@@ -2246,10 +2251,20 @@ document.addEventListener('blur', function() {
   }
 }, true);
 
+let rtdbLastDiag = '';
+function setRtdbDiag(msg) {
+  rtdbLastDiag = msg;
+  const el = document.getElementById('adm-rtdb-diag');
+  if (el) el.textContent = msg;
+}
 function rtdbWriteDomain(domain, shopId, payloadObj, actorLabel, summaryTxt) {
   const baseUrl = getRtdbUrl();
   if (!baseUrl) return;
   const now = Date.now();
+  const p = Object.assign({}, payloadObj || {});
+  if (domain === 'commitments' && shopId && shopId !== 'ALL_NETWORK' && state.shops && state.shops[shopId]) {
+    p.engagementDrafts = state.shops[shopId].engagementDrafts || {};
+  }
   const evt = {
     id: 'ev_' + now + '_' + Math.random().toString(36).slice(2, 6),
     ts: now,
@@ -2259,9 +2274,8 @@ function rtdbWriteDomain(domain, shopId, payloadObj, actorLabel, summaryTxt) {
     shopId: shopId || 'ALL_NETWORK',
     domain: domain || 'sync',
     summary: summaryTxt || describeAuditTag(domain, null),
-    payload: payloadObj || {}
+    payload: p
   };
-  // 1) Écrit le patch ciblé dans /events (déclenche SSE sur tous les postes en < 500ms)
   fetch(baseUrl + '/portal_events.json', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -2269,9 +2283,13 @@ function rtdbWriteDomain(domain, shopId, payloadObj, actorLabel, summaryTxt) {
   }).then(function(res) {
     if (res && res.ok) {
       setSyncIndicator(true, '⚡ Live RTDB (' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ')');
+      setRtdbDiag('✅ Envoi RTDB OK (' + domain + ') à ' + new Date().toLocaleTimeString('fr-FR'));
+    } else {
+      setRtdbDiag('❌ Écriture RTDB refusée (HTTP ' + (res ? res.status : '?') + ') — vérifiez rules .write');
     }
-  }).catch(function() {});
-  // 2) Sauvegarde continue ciblée dans /snapshot
+  }).catch(function(err) {
+    setRtdbDiag('❌ Erreur réseau RTDB : ' + (err && err.message ? err.message : 'échec'));
+  });
   if (shopId && shopId !== 'ALL_NETWORK' && state.shops && state.shops[shopId]) {
     fetch(baseUrl + '/portal_snapshot/shops/' + encodeURIComponent(shopId) + '.json', {
       method: 'PUT',
@@ -2280,25 +2298,23 @@ function rtdbWriteDomain(domain, shopId, payloadObj, actorLabel, summaryTxt) {
     }).catch(function() {});
   }
   if (domain === 'sos') {
-    fetch(baseUrl + '/portal_snapshot/sosList.json', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(state.sosList || [])
-    }).catch(function() {});
+    fetch(baseUrl + '/portal_snapshot/sosList.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(state.sosList || []) }).catch(function() {});
+    fetch(baseUrl + '/portal_snapshot/madStaffList.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(state.madStaffList || []) }).catch(function() {});
   }
   if (state && state.locks) {
-    fetch(baseUrl + '/portal_snapshot/locks.json', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(state.locks)
-    }).catch(function() {});
+    fetch(baseUrl + '/portal_snapshot/locks.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(state.locks) }).catch(function() {});
   }
   if (domain === 'commitments') {
-    fetch(baseUrl + '/portal_snapshot/engagements.json', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(state.engagements || [])
-    }).catch(function() {});
+    fetch(baseUrl + '/portal_snapshot/engagements.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(state.engagements || []) }).catch(function() {});
+  }
+  if (domain === 'catalog' || domain === 'flour_catalog') {
+    fetch(baseUrl + '/portal_snapshot/products.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(state.products || []) }).catch(function() {});
+    fetch(baseUrl + '/portal_snapshot/doughBases.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(state.doughBases || []) }).catch(function() {});
+    fetch(baseUrl + '/portal_snapshot/flours.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(state.flours || []) }).catch(function() {});
+    fetch(baseUrl + '/portal_snapshot/exceptionalEvents.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(state.exceptionalEvents || []) }).catch(function() {});
+  }
+  if (domain === 'ca_alert') {
+    fetch(baseUrl + '/portal_snapshot/caAlertsLog.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(state.caAlertsLog || []) }).catch(function() {});
   }
 }
 
@@ -2318,11 +2334,19 @@ function applyRtdbIncomingEvent(ev) {
     if (d.caTarget !== undefined) t.caTarget = d.caTarget;
     if (Array.isArray(d.caTargetsByDow)) t.caTargetsByDow = d.caTargetsByDow;
     if (Array.isArray(d.openDaysByDow)) t.openDaysByDow = d.openDaysByDow;
+    if (d.vphProdTarget !== undefined) t.vphProdTarget = d.vphProdTarget;
+    if (d.vphSaleTarget !== undefined) t.vphSaleTarget = d.vphSaleTarget;
+    if (d.vphTarget !== undefined) t.vphTarget = d.vphTarget;
+    if (d.shopEmail !== undefined) t.shopEmail = d.shopEmail;
+    if (d.shopEmail2 !== undefined) t.shopEmail2 = d.shopEmail2;
+    if (d.deliveryNote !== undefined) t.deliveryNote = d.deliveryNote;
     if (d.hoursProd !== undefined) t.hoursProd = d.hoursProd;
     if (d.hoursSale !== undefined) t.hoursSale = d.hoursSale;
     if (d.marginPct !== undefined) t.marginPct = d.marginPct;
     if (d.flourOrder) t.flourOrder = d.flourOrder;
     if (d.rawMatOrder) t.rawMatOrder = d.rawMatOrder;
+    if (Array.isArray(d.allowedMainTabs)) t.allowedMainTabs = d.allowedMainTabs;
+    if (Array.isArray(d.allowedSubTabs)) t.allowedSubTabs = d.allowedSubTabs;
     if (d.days && typeof d.days === 'object') {
       if (!t.dailyForecasts) t.dailyForecasts = {};
       Object.keys(d.days).forEach(function(k) {
@@ -2333,17 +2357,25 @@ function applyRtdbIncomingEvent(ev) {
       if (!t.validatedDates) t.validatedDates = {};
       Object.keys(d.validated).forEach(function(k) { t.validatedDates[k] = d.validated[k]; });
     }
+    if (d.weather && typeof d.weather === 'object') {
+      if (!t.manualWeather) t.manualWeather = {};
+      Object.keys(d.weather).forEach(function(k) { t.manualWeather[k] = d.weather[k]; });
+    }
     t.updatedAt = Math.max(Number(t.updatedAt) || 0, Number(ev.ts) || Date.now());
     touched = true;
   }
-  if (dom === 'sos' && Array.isArray(p.sosList)) {
-    state.sosList = p.sosList;
+  if (ev.shopId && ev.shopId !== 'ALL_NETWORK' && state.shops && state.shops[ev.shopId] && p.engagementDrafts && typeof p.engagementDrafts === 'object') {
+    state.shops[ev.shopId].engagementDrafts = Object.assign({}, state.shops[ev.shopId].engagementDrafts || {}, p.engagementDrafts);
     touched = true;
   }
-  if (dom === 'commitments' && Array.isArray(p.engagements)) {
-    state.engagements = p.engagements;
-    touched = true;
-  }
+  if (Array.isArray(p.sosList)) { state.sosList = p.sosList; touched = true; }
+  if (Array.isArray(p.madStaffList)) { state.madStaffList = p.madStaffList; touched = true; }
+  if (Array.isArray(p.engagements)) { state.engagements = p.engagements; touched = true; }
+  if (Array.isArray(p.products)) { state.products = p.products; touched = true; }
+  if (Array.isArray(p.doughBases)) { state.doughBases = p.doughBases; touched = true; }
+  if (Array.isArray(p.flours)) { state.flours = p.flours; touched = true; }
+  if (Array.isArray(p.exceptionalEvents)) { state.exceptionalEvents = p.exceptionalEvents; touched = true; }
+  if (Array.isArray(p.caAlertsLog)) { state.caAlertsLog = p.caAlertsLog; touched = true; }
 
   if (touched) {
     recordAuditEvent({
@@ -2447,8 +2479,13 @@ function pullRtdbSnapshotOnStart() {
 function pollRtdbEventsFallback() {
   const baseUrl = getRtdbUrl();
   if (!baseUrl) return;
-  fetch(baseUrl + '/portal_events.json?orderBy=%22ts%22&limitToLast=25', { cache: 'no-store' })
-    .then(function(r) { return r.ok ? r.json() : null; })
+  fetch(baseUrl + '/portal_events.json?orderBy=%22ts%22&limitToLast=30', { cache: 'no-store' })
+    .then(function(r) {
+      if (r.status === 400) {
+        return fetch(baseUrl + '/portal_events.json?limitToLast=30', { cache: 'no-store' }).then(function(r2) { return r2.ok ? r2.json() : null; });
+      }
+      return r.ok ? r.json() : null;
+    })
     .then(function(data) {
       if (!data || typeof data !== 'object') return;
       const keys = Object.keys(data);
@@ -3667,7 +3704,7 @@ try { safeStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
 broadcastStateToOtherTabs();
 updateAdminAlertBadge();
 if (session.loggedIn) {
-renderActiveTab();
+safeRefreshLiveUI();
 if (newAlertReceived && session.role === 'direction' && state.caAlertsLog.length > prevAlertCount) {
 showToast('🚨 Nouvelle Alerte CA Objectif reçue d\'une boutique !', 'error');
 }
@@ -3704,7 +3741,13 @@ scheduleFullLiveBroadcast(tag || 'sync', 350);
 rtdbWriteDomain(tag || 'sync', session.activeShopId || 'ALL_NETWORK', {
   shopDelta: (session.activeShopId && session.activeShopId !== 'ALL_NETWORK') ? buildCompactShopDelta(session.activeShopId) : null,
   sosList: tag === 'sos' ? state.sosList : undefined,
-  engagements: tag === 'commitments' ? state.engagements : undefined
+  madStaffList: tag === 'sos' ? state.madStaffList : undefined,
+  engagements: tag === 'commitments' ? state.engagements : undefined,
+  products: tag === 'catalog' ? state.products : undefined,
+  doughBases: tag === 'catalog' ? state.doughBases : undefined,
+  flours: tag === 'flour_catalog' ? state.flours : undefined,
+  exceptionalEvents: tag === 'catalog' ? state.exceptionalEvents : undefined,
+  caAlertsLog: tag === 'ca_alert' ? state.caAlertsLog : undefined
 }, localActor, localActor + ' — ' + describeAuditTag(tag, null));
 recordAuditEvent({
 id: 'aud_loc_' + now + '_' + (session.activeShopId || 'net') + '_' + (tag || 'sync'),
@@ -3814,7 +3857,7 @@ cloudEventSource = null;
 }
 cloudEventSourceTopic = topic;
 try {
-const es = new EventSource('https://ntfy.sh/' + topic + '/sse?since=10m');
+const es = new EventSource('https://ntfy.sh/' + topic + '/sse?since=30m');
 es.onopen = function() {
 setSyncIndicator(true, 'Flux Direct Temps Réel Connecté');
 };
@@ -3839,7 +3882,7 @@ setSyncIndicator(false, 'Synchro Cloud coupée (Local sécurisé)');
 return;
 }
 ensureCloudLiveStream();
-fetch('https://ntfy.sh/' + getActiveCloudTopic() + '/json?poll=1&since=30m', { cache: 'no-store' })
+fetch('https://ntfy.sh/' + getActiveCloudTopic() + '/json?poll=1&since=2h', { cache: 'no-store' })
 .then(function(res) { return res.text(); })
 .then(function(text) {
 let anyApplied = false;
@@ -4478,6 +4521,7 @@ fetchWeatherForShop(session.activeShopId);
 updateAdminAlertBadge();
 updateBackupFooterLabel();
 persistActiveSession();
+renderLiveAuditTicker();
 pushCloudDelta('lock');
 switchTab(targetSub);
 }
