@@ -4,7 +4,7 @@
     "cloudEnabled": true,
     "networkKey": ""
   },
-  "updatedAt": 1798548526391,
+  "updatedAt": 1798548540476,
   "caAlertSettings": {
     "minPct": -3,
     "maxPct": 5
@@ -3799,7 +3799,7 @@
       },
       "manualWeather": {},
       "flourOrder": {},
-      "updatedAt": 1798548075376,
+      "updatedAt": 1798548540498,
       "engagementDrafts": {},
       "plainPwd": "zola",
       "rawMatOrder": {
@@ -20355,8 +20355,7 @@
   "locks": {
     "direction": {
       "deviceId": "pc_qp0rod29_mxioe5tc",
-      "ts": 1798548528954,
-      "revokedAt": 0
+      "ts": 0
     }
   },
   "levainFormula": {
@@ -22428,6 +22427,15 @@
     }
   ],
   "auditLog": [
+    {
+      "id": "aud_loc_1798548540498_zola_unlock",
+      "ts": 1798548540498,
+      "actor": "Admin / Direction",
+      "shopId": "zola",
+      "tag": "unlock",
+      "summary": "Admin / Direction — Déconnexion / Libération",
+      "origin": "local"
+    },
     {
       "id": "aud_loc_1798548526420_ALL_NETWORK_lock",
       "ts": 1798548526420,
