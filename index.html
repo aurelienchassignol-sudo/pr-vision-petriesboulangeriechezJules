@@ -495,6 +495,7 @@ table{border-collapse:collapse}ul{list-style:none;padding:0;margin:0}h1,h2,h3,p{
 </div>
 <div class="flex flex-wrap items-center gap-1.5">
 <select id="admin-shop-select" class="hidden rounded-lg bg-stone-800 border border-stone-600 text-amber-300 text-xs px-2.5 py-1.5 font-semibold"></select>
+<button type="button" id="toggle-shop-sim-btn" class="hidden rounded-lg bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-extrabold px-2.5 py-1.5" title="Basculer entre Vue Réseau et Vue Magasin (comme un magasin)">🏪 Vue Magasin</button>
 <button type="button" id="open-multiday-print-btn" class="rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold px-3 py-1.5">🖨️ Impression Multi-Jours</button>
 <button type="button" id="logout-btn" class="rounded-lg bg-rose-700 hover:bg-rose-600 text-white text-xs font-semibold px-2.5 py-1.5">Déconnexion</button>
 </div>
@@ -1704,8 +1705,12 @@ rawMatStartDate: getMondayISO(todayISO()),
 rawMatEndDate: addDaysISO(getMondayISO(todayISO()), 6),
 customAccessId: null,
 allowedTabs: null,
-allowedSubTabs: null
+allowedSubTabs: null,
+shopViewSim: false
 };
+function isDirectionShopView() {
+return session && session.role === 'direction' && !!session.shopViewSim && session.activeShopId !== 'ALL_NETWORK';
+}
 let bc = null;
 let lastCloudPush = 0;
 function ensureDayForecastExists(shopData, dateISO) {
@@ -3436,6 +3441,9 @@ adminSelect.innerHTML = '<option value="ALL_NETWORK"' + (session.activeShopId ==
 return '<option value="' + s.id + '"' + (s.id === session.activeShopId ? ' selected' : '') + '>Pilotage : ' + esc(s.name) + '</option>';
 }).join('');
 if (netTab) netTab.classList.remove('hidden');
+const simBtn = document.getElementById('toggle-shop-sim-btn');
+if (simBtn) simBtn.classList.remove('hidden');
+updateShopSimButtonUI();
 } else if (profile === 'custom') {
 const acc = customAcc || (state.customAccesses || []).find(function(a) { return a.id === session.customAccessId; });
 session.customAccessId = acc ? acc.id : null;
@@ -3561,7 +3569,7 @@ window.addEventListener('resize', syncStickyForecastHeaderTop, { passive: true }
 
 function isForecastDateLocked(dateISO) {
 if (!dateISO) return false;
-if (session && session.role === 'direction') return false;
+if (session && session.role === 'direction' && !session.shopViewSim) return false;
 return dateISO < todayISO();
 }
 function autoSavePastForecasts(shopData, shopId) {
@@ -10214,7 +10222,7 @@ focusNetworkSection('admin_deploy', 'Sauvegardes Automatiques de Minuit (00h00)'
 
 function renderActiveTab() {
 if (!session.loggedIn) return;
-const isGeneralNetwork = (session.role === 'direction' && session.activeShopId === 'ALL_NETWORK');
+const isGeneralNetwork = (session.role === 'direction' && session.activeShopId === 'ALL_NETWORK' && !session.shopViewSim);
 const shopTabs = ['overview', 'forecast', 'petries', 'flour', 'raw_materials', 'commerce', 'vph_calc', 'mad_list', 'sos_list'];
 if (isGeneralNetwork && shopTabs.indexOf(session.tab) !== -1) {
 renderGeneralNetworkPilotage(session.tab);
@@ -10298,13 +10306,57 @@ topNavShell.addEventListener('mouseenter', function() {
 if (navHoverCloseTimer) { clearTimeout(navHoverCloseTimer); navHoverCloseTimer = null; }
 });
 }
+function updateShopSimButtonUI() {
+const btn = document.getElementById('toggle-shop-sim-btn');
+const badge = document.getElementById('active-role-badge');
+if (!btn) return;
+if (session.role !== 'direction') {
+btn.classList.add('hidden');
+return;
+}
+btn.classList.remove('hidden');
+if (session.shopViewSim && session.activeShopId !== 'ALL_NETWORK') {
+const sObj = SHOPS.find(function(x) { return x.id === session.activeShopId; });
+btn.className = 'rounded-lg bg-emerald-500 hover:bg-emerald-400 text-stone-950 text-xs font-extrabold px-2.5 py-1.5 shadow';
+btn.textContent = '🏪 Vue Magasin : ' + (sObj ? sObj.name.replace(/^Jules\s+/i, '') : session.activeShopId);
+if (badge) badge.textContent = 'Vue Magasin — ' + (sObj ? sObj.name : session.activeShopId);
+} else {
+btn.className = 'rounded-lg bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold px-2.5 py-1.5';
+btn.textContent = '🌐 Vue Réseau (Admin)';
+if (badge) badge.textContent = 'Direction Réseau (Accès Total)';
+}
+}
+const simBtnEl = document.getElementById('toggle-shop-sim-btn');
+if (simBtnEl) {
+simBtnEl.onclick = function() {
+if (session.role !== 'direction') return;
+if (!session.shopViewSim) {
+if (session.activeShopId === 'ALL_NETWORK') {
+session.activeShopId = SHOPS[0].id;
+const selEl = document.getElementById('admin-shop-select');
+if (selEl) selEl.value = session.activeShopId;
+}
+session.shopViewSim = true;
+fetchWeatherForShop(session.activeShopId);
+showToast('🏪 Vue Magasin activée (comme un magasin)');
+} else {
+session.shopViewSim = false;
+showToast('🌐 Retour Vue Réseau Direction');
+}
+updateShopSimButtonUI();
+persistActiveSession();
+renderActiveTab();
+};
+}
 document.getElementById('admin-shop-select').onchange = function(e) {
 session.activeShopId = e.target.value;
 if (session.activeShopId === 'ALL_NETWORK') {
+session.shopViewSim = false;
 SHOPS.forEach(function(s) { if (!weatherCache[s.id]) fetchWeatherForShop(s.id); });
 } else {
 fetchWeatherForShop(session.activeShopId);
 }
+updateShopSimButtonUI();
 persistActiveSession();
 renderActiveTab();
 showToast('Pilotage actif : ' + e.target.options[e.target.selectedIndex].text);
