@@ -2442,18 +2442,6 @@ function pullRtdbSnapshotOnStart() {
     }).catch(function() {});
 }
 
-function pollRtdbEventsFallback() {
-  const baseUrl = getRtdbUrl();
-  if (!baseUrl) return;
-  fetch(baseUrl + '/portal_events.json?orderBy=%22ts%22&limitToLast=20', { cache: 'no-store' })
-    .then(function(r) { return r.ok ? r.json() : null; })
-    .then(function(data) {
-      if (!data || typeof data !== 'object') return;
-      Object.keys(data).forEach(function(k) {
-        if (data[k]) applyRtdbIncomingEvent(data[k]);
-      });
-    }).catch(function() {});
-}
 
 
 function pollRtdbEventsFallback() {
