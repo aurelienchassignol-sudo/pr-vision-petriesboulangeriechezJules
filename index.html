@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://ntfy.sh https://api.github.com https://previsionspetriesboulangeriechezjul.vercel.app; object-src 'none'; base-uri 'none'; form-action 'none';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://ntfy.sh https://api.github.com https://previsionspetriesboulangeriechezjul.vercel.app https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; object-src 'none'; base-uri 'none'; form-action 'none';">
 <meta name="referrer" content="no-referrer">
 <title>Chez Jules — Portail Unifié Réseau & Production (9 Boutiques • v8)</title>
 <style>
@@ -2196,6 +2196,236 @@ return session && session.role === 'direction' && !!session.shopViewSim && sessi
 let bc = null;
 let lastCloudPush = 0;
 
+// ===== MOTEUR TEMPS RÉEL FIREBASE RTDB (SANS SDK EXTERNE, REST + SSE) =====
+const RTDB_CONF_KEY = 'chez_jules_rtdb_url_v1';
+let rtdbEventSource = null;
+let rtdbActiveUrl = '';
+let rtdbPendingRefresh = false;
+
+function getRtdbUrl() {
+  let u = '';
+  try { u = safeStorage.getItem(RTDB_CONF_KEY) || ''; } catch (e) {}
+  if (!u && state && state.securitySettings && state.securitySettings.rtdbUrl) {
+    u = state.securitySettings.rtdbUrl;
+  }
+  return String(u || '').trim().replace(/\/+$/, '');
+}
+
+function saveRtdbUrl(rawUrl) {
+  const clean = String(rawUrl || '').trim().replace(/\/+$/, '');
+  try { safeStorage.setItem(RTDB_CONF_KEY, clean); } catch (e) {}
+  try { window.localStorage.setItem(RTDB_CONF_KEY, clean); } catch (e) {}
+  if (!state.securitySettings) state.securitySettings = { cloudEnabled: true, networkKey: '' };
+  state.securitySettings.rtdbUrl = clean;
+  saveLocal(false);
+  connectRtdbStream();
+  return clean;
+}
+
+function isUserTypingInInput() {
+  const el = document.activeElement;
+  if (!el) return false;
+  const tag = (el.tagName || '').toLowerCase();
+  return tag === 'input' || tag === 'textarea' || tag === 'select';
+}
+
+function safeRefreshLiveUI() {
+  if (!session.loggedIn) return;
+  if (isUserTypingInInput()) {
+    rtdbPendingRefresh = true;
+    setSyncIndicator(true, '🔄 Maj reçue (en attente fin saisie...)');
+    return;
+  }
+  rtdbPendingRefresh = false;
+  renderActiveTab();
+}
+
+document.addEventListener('blur', function() {
+  if (rtdbPendingRefresh) {
+    setTimeout(safeRefreshLiveUI, 80);
+  }
+}, true);
+
+function rtdbWriteDomain(domain, shopId, payloadObj, actorLabel, summaryTxt) {
+  const baseUrl = getRtdbUrl();
+  if (!baseUrl) return;
+  const now = Date.now();
+  const evt = {
+    id: 'ev_' + now + '_' + Math.random().toString(36).slice(2, 6),
+    ts: now,
+    sender: DEVICE_ID,
+    tabSender: TAB_INSTANCE_ID,
+    actor: actorLabel || 'Réseau',
+    shopId: shopId || 'ALL_NETWORK',
+    domain: domain || 'sync',
+    summary: summaryTxt || describeAuditTag(domain, null),
+    payload: payloadObj || {}
+  };
+  // 1) Écrit le patch ciblé dans /events (déclenche SSE sur tous les postes en < 500ms)
+  fetch(baseUrl + '/portal_events.json', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(evt)
+  }).then(function(res) {
+    if (res && res.ok) {
+      setSyncIndicator(true, '⚡ Live RTDB (' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ')');
+    }
+  }).catch(function() {});
+  // 2) Sauvegarde continue ciblée dans /snapshot
+  if (shopId && shopId !== 'ALL_NETWORK' && state.shops && state.shops[shopId]) {
+    fetch(baseUrl + '/portal_snapshot/shops/' + encodeURIComponent(shopId) + '.json', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(state.shops[shopId])
+    }).catch(function() {});
+  }
+  if (domain === 'sos') {
+    fetch(baseUrl + '/portal_snapshot/sosList.json', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(state.sosList || [])
+    }).catch(function() {});
+  }
+  if (domain === 'commitments') {
+    fetch(baseUrl + '/portal_snapshot/engagements.json', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(state.engagements || [])
+    }).catch(function() {});
+  }
+}
+
+function applyRtdbIncomingEvent(ev) {
+  if (!ev || typeof ev !== 'object') return;
+  if (ev.tabSender && ev.tabSender === TAB_INSTANCE_ID) return;
+  if (ev.id && processedCloudEventIds[ev.id]) return;
+  if (ev.id) processedCloudEventIds[ev.id] = true;
+
+  let touched = false;
+  const dom = ev.domain || 'sync';
+  const p = ev.payload || {};
+
+  if (ev.shopId && ev.shopId !== 'ALL_NETWORK' && state.shops && state.shops[ev.shopId] && p.shopDelta) {
+    const t = state.shops[ev.shopId];
+    const d = p.shopDelta;
+    if (d.caTarget !== undefined) t.caTarget = d.caTarget;
+    if (Array.isArray(d.caTargetsByDow)) t.caTargetsByDow = d.caTargetsByDow;
+    if (Array.isArray(d.openDaysByDow)) t.openDaysByDow = d.openDaysByDow;
+    if (d.hoursProd !== undefined) t.hoursProd = d.hoursProd;
+    if (d.hoursSale !== undefined) t.hoursSale = d.hoursSale;
+    if (d.marginPct !== undefined) t.marginPct = d.marginPct;
+    if (d.flourOrder) t.flourOrder = d.flourOrder;
+    if (d.rawMatOrder) t.rawMatOrder = d.rawMatOrder;
+    if (d.days && typeof d.days === 'object') {
+      if (!t.dailyForecasts) t.dailyForecasts = {};
+      Object.keys(d.days).forEach(function(k) {
+        t.dailyForecasts[k] = Object.assign({}, t.dailyForecasts[k] || {}, d.days[k]);
+      });
+    }
+    if (d.validated && typeof d.validated === 'object') {
+      if (!t.validatedDates) t.validatedDates = {};
+      Object.keys(d.validated).forEach(function(k) { t.validatedDates[k] = d.validated[k]; });
+    }
+    t.updatedAt = Math.max(Number(t.updatedAt) || 0, Number(ev.ts) || Date.now());
+    touched = true;
+  }
+  if (dom === 'sos' && Array.isArray(p.sosList)) {
+    state.sosList = p.sosList;
+    touched = true;
+  }
+  if (dom === 'commitments' && Array.isArray(p.engagements)) {
+    state.engagements = p.engagements;
+    touched = true;
+  }
+
+  if (touched) {
+    recordAuditEvent({
+      id: ev.id || ('rtdb_' + Date.now()),
+      ts: Number(ev.ts) || Date.now(),
+      actor: ev.actor || 'Réseau',
+      shopId: ev.shopId || '',
+      tag: dom,
+      summary: ev.summary || (ev.actor + ' — ' + describeAuditTag(dom, null)),
+      origin: 'rtdb'
+    });
+    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    try { safeStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    broadcastStateToOtherTabs();
+    updateAdminAlertBadge();
+    safeRefreshLiveUI();
+  }
+}
+
+function connectRtdbStream() {
+  const baseUrl = getRtdbUrl();
+  if (!baseUrl || !('EventSource' in window)) return;
+  if (rtdbEventSource && rtdbActiveUrl === baseUrl && rtdbEventSource.readyState !== 2) return;
+  if (rtdbEventSource) {
+    try { rtdbEventSource.close(); } catch (e) {}
+    rtdbEventSource = null;
+  }
+  rtdbActiveUrl = baseUrl;
+  try {
+    const es = new EventSource(baseUrl + '/portal_events.json');
+    es.addEventListener('put', function(e) {
+      if (!e || !e.data) return;
+      try {
+        const msg = JSON.parse(e.data);
+        if (msg && msg.path === '/' && msg.data && typeof msg.data === 'object') {
+          Object.keys(msg.data).forEach(function(k) { applyRtdbIncomingEvent(msg.data[k]); });
+        } else if (msg && msg.data && typeof msg.data === 'object') {
+          applyRtdbIncomingEvent(msg.data);
+        }
+      } catch (ignore) {}
+    });
+    es.addEventListener('patch', function(e) {
+      if (!e || !e.data) return;
+      try {
+        const msg = JSON.parse(e.data);
+        if (msg && msg.data && typeof msg.data === 'object') {
+          Object.keys(msg.data).forEach(function(k) { applyRtdbIncomingEvent(msg.data[k]); });
+        }
+      } catch (ignore) {}
+    });
+    es.onopen = function() {
+      setSyncIndicator(true, '⚡ Firebase Temps Réel Connecté');
+    };
+    rtdbEventSource = es;
+  } catch (e) {}
+}
+
+function pullRtdbSnapshotOnStart() {
+  const baseUrl = getRtdbUrl();
+  if (!baseUrl) return;
+  fetch(baseUrl + '/portal_snapshot.json', { cache: 'no-store' })
+    .then(function(r) { return r.json(); })
+    .then(function(snap) {
+      if (!snap || typeof snap !== 'object') return;
+      let changed = false;
+      if (snap.shops && typeof snap.shops === 'object') {
+        Object.keys(snap.shops).forEach(function(sid) {
+          if (state.shops && state.shops[sid]) {
+            const incTs = Number(snap.shops[sid].updatedAt) || 0;
+            const curTs = Number(state.shops[sid].updatedAt) || 0;
+            if (incTs > curTs) {
+              state.shops[sid] = snap.shops[sid];
+              changed = true;
+            }
+          }
+        });
+      }
+      if (Array.isArray(snap.sosList) && snap.sosList.length) { state.sosList = snap.sosList; changed = true; }
+      if (Array.isArray(snap.engagements) && snap.engagements.length) { state.engagements = snap.engagements; changed = true; }
+      if (changed) {
+        try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        try { safeStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        safeRefreshLiveUI();
+      }
+    }).catch(function() {});
+}
+// ===== FIN MOTEUR RTDB =====
+
+
 let fullLivePushTimer = null;
 let lastFullLivePushTs = 0;
 
@@ -3436,6 +3666,11 @@ const sig = signCloudPayload(now, DEVICE_ID, session.activeShopId);
 const localActor = (session && session.role === 'direction') ? 'Admin / Direction' : getAuditActorLabel(session.activeShopId, tag);
 scheduleGithubAutoSave(tag || 'sync');
 scheduleFullLiveBroadcast(tag || 'sync', 350);
+rtdbWriteDomain(tag || 'sync', session.activeShopId || 'ALL_NETWORK', {
+  shopDelta: (session.activeShopId && session.activeShopId !== 'ALL_NETWORK') ? buildCompactShopDelta(session.activeShopId) : null,
+  sosList: tag === 'sos' ? state.sosList : undefined,
+  engagements: tag === 'commitments' ? state.engagements : undefined
+}, localActor, localActor + ' — ' + describeAuditTag(tag, null));
 recordAuditEvent({
 id: 'aud_loc_' + now + '_' + (session.activeShopId || 'net') + '_' + (tag || 'sync'),
 ts: now,
@@ -11486,7 +11721,7 @@ updateBackupFooterLabel();
 restorePersistedSessionIfAny();
 setTimeout(function() { checkMidnightScheduler(); }, 1500);
 setInterval(checkMidnightScheduler, 25000);
-setTimeout(function() { pullGithubDbOnStart(); pullCloudDeltas(false); }, 400);
+setTimeout(function() { pullRtdbSnapshotOnStart(); connectRtdbStream(); pullGithubDbOnStart(); pullCloudDeltas(false); }, 400);
 setInterval(function() {
 if (session.loggedIn && session.role) {
 if (!checkAndEnforceSessionRevocation()) {
