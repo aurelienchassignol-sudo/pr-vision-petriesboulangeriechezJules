@@ -779,6 +779,14 @@ window.addEventListener('error', function(e) {
 </div>
 </div>
 
+<div id="live-change-ticker" class="hidden bg-amber-950/95 border-t border-amber-500/40 text-amber-100 px-3 sm:px-6 py-1.5 text-[11px] flex items-center justify-between gap-2">
+  <div class="flex items-center gap-2 min-w-0">
+    <span class="live-dot bg-emerald-400 shrink-0"></span>
+    <span class="font-extrabold text-amber-300 shrink-0">EN DIRECT :</span>
+    <span id="live-change-ticker-text" class="truncate font-medium">En attente de modifications...</span>
+  </div>
+  <button type="button" id="open-live-audit-btn" class="rounded-lg bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold px-2.5 py-0.5 text-[10.5px] shrink-0">Journal (<span id="live-change-count">0</span>)</button>
+</div>
 </header>
 <div id="app-shell-body">
 <aside id="thor-sidebar" class="no-print">
@@ -1953,6 +1961,200 @@ return createDefaultState();
 }
 }
 let state = loadState();
+
+const LIVE_AUDIT_MAX = 250;
+function ensureAuditState() {
+  if (!Array.isArray(state.auditLog)) state.auditLog = [];
+}
+function getAuditActorLabel(sourceShopId, tag) {
+  if (session && session.role === 'direction') return 'Admin / Direction';
+  if (sourceShopId && sourceShopId !== 'ALL_NETWORK') {
+    const s = SHOPS.find(function(x) { return x.id === sourceShopId; });
+    if (s) return s.name;
+  }
+  if (tag === 'catalog' || tag === 'catalog_meta' || tag === 'catalog_dough' || tag === 'catalog_ft' || tag === 'catalog_prod') return 'Admin / Catalogue';
+  return 'Boutique / Réseau';
+}
+function describeAuditTag(tag, msg) {
+  const map = {
+    forecast: 'Prévisions / Pétries',
+    vph: 'Heures & VPH',
+    flour_order: 'Commande Farines / MP',
+    flour_catalog: 'Catalogue Farines',
+    commitments: 'Engagements',
+    sos: 'MAD / Renforts SOS',
+    ca_alert: 'Alerte CA',
+    admin: 'Paramètres / Objectifs',
+    catalog: 'Catalogue & Recettes',
+    catalog_meta: 'Paramètres Réseau',
+    catalog_dough: 'Recette Pétrie',
+    catalog_ft: 'Fiche Technique',
+    catalog_prod: 'Produit',
+    lock: 'Connexion / Verrou',
+    unlock: 'Déconnexion / Libération'
+  };
+  if (msg && msg.summary) return String(msg.summary);
+  return map[tag] || (tag ? String(tag) : 'Mise à jour données');
+}
+function recordAuditEvent(entry) {
+  ensureAuditState();
+  const ev = {
+    id: entry.id || ('aud_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+    ts: Number(entry.ts) || Date.now(),
+    actor: String(entry.actor || 'Système'),
+    shopId: String(entry.shopId || ''),
+    tag: String(entry.tag || 'sync'),
+    summary: String(entry.summary || 'Modification enregistrée'),
+    origin: String(entry.origin || 'local')
+  };
+  if (state.auditLog.some(function(x) { return x.id === ev.id; })) return false;
+  state.auditLog.unshift(ev);
+  if (state.auditLog.length > LIVE_AUDIT_MAX) state.auditLog = state.auditLog.slice(0, LIVE_AUDIT_MAX);
+  renderLiveAuditTicker(ev);
+  return true;
+}
+function mergeAuditEntries(incomingList) {
+  if (!Array.isArray(incomingList) || !incomingList.length) return false;
+  ensureAuditState();
+  const known = {};
+  state.auditLog.forEach(function(x) { known[x.id] = true; });
+  let added = 0;
+  let newest = null;
+  incomingList.forEach(function(item) {
+    if (!item || !item.id || known[item.id]) return;
+    known[item.id] = true;
+    const clean = {
+      id: String(item.id),
+      ts: Number(item.ts) || Date.now(),
+      actor: String(item.actor || 'Réseau'),
+      shopId: String(item.shopId || ''),
+      tag: String(item.tag || 'sync'),
+      summary: String(item.summary || 'Modification'),
+      origin: 'cloud'
+    };
+    state.auditLog.push(clean);
+    added++;
+    if (!newest || clean.ts > newest.ts) newest = clean;
+  });
+  if (added > 0) {
+    state.auditLog.sort(function(a, b) { return (b.ts || 0) - (a.ts || 0); });
+    if (state.auditLog.length > LIVE_AUDIT_MAX) state.auditLog = state.auditLog.slice(0, LIVE_AUDIT_MAX);
+    if (newest) renderLiveAuditTicker(newest);
+    return true;
+  }
+  return false;
+}
+function summarizeSnapshotDiff(prevState, nextState) {
+  if (!prevState || !nextState) return null;
+  const changes = [];
+  if (prevState.shops && nextState.shops) {
+    SHOPS.forEach(function(s) {
+      const a = prevState.shops[s.id];
+      const b = nextState.shops[s.id];
+      if (!a || !b) return;
+      if (Number(b.updatedAt || 0) !== Number(a.updatedAt || 0)) {
+        const diffs = [];
+        if (Number(a.caTarget) !== Number(b.caTarget)) diffs.push('Obj. CA ' + b.caTarget + '€');
+        if (Number(a.hoursProd) !== Number(b.hoursProd) || Number(a.hoursSale) !== Number(b.hoursSale)) diffs.push('Heures ' + b.hoursProd + 'h/' + b.hoursSale + 'h');
+        if (JSON.stringify(a.flourOrder || {}) !== JSON.stringify(b.flourOrder || {})) diffs.push('Farines');
+        if (JSON.stringify(a.rawMatOrder || {}) !== JSON.stringify(b.rawMatOrder || {})) diffs.push('MP');
+        if (JSON.stringify(a.engagementDrafts || {}) !== JSON.stringify(b.engagementDrafts || {})) diffs.push('Engagements');
+        if (JSON.stringify(a.dailyForecasts || {}) !== JSON.stringify(b.dailyForecasts || {})) diffs.push('Prévisions');
+        changes.push({
+          actor: s.name,
+          shopId: s.id,
+          tag: diffs.length ? diffs.join(' + ') : 'Mise à jour boutique',
+          summary: s.name + ' : ' + (diffs.length ? diffs.join(', ') : 'données synchronisées')
+        });
+      }
+    });
+  }
+  if (JSON.stringify(prevState.engagements || []) !== JSON.stringify(nextState.engagements || [])) {
+    changes.push({ actor: 'Admin / Direction', shopId: 'ALL_NETWORK', tag: 'engagements', summary: 'Campagnes d'engagements modifiées' });
+  }
+  if (JSON.stringify(prevState.fts || []) !== JSON.stringify(nextState.fts || [])) {
+    changes.push({ actor: 'Admin / Direction', shopId: 'ALL_NETWORK', tag: 'ft', summary: 'Fiches techniques mises à jour' });
+  }
+  if (JSON.stringify(prevState.products || []) !== JSON.stringify(nextState.products || [])) {
+    changes.push({ actor: 'Admin / Direction', shopId: 'ALL_NETWORK', tag: 'catalog', summary: 'Catalogue produits modifié' });
+  }
+  if (JSON.stringify(prevState.sosList || []) !== JSON.stringify(nextState.sosList || [])) {
+    changes.push({ actor: 'Réseau', shopId: 'ALL_NETWORK', tag: 'sos', summary: 'MAD / Demandes de renfort SOS mises à jour' });
+  }
+  return changes.length ? changes[0] : null;
+}
+function renderLiveAuditTicker(latestEv) {
+  ensureAuditState();
+  const bar = document.getElementById('live-change-ticker');
+  const txt = document.getElementById('live-change-ticker-text');
+  const cnt = document.getElementById('live-change-count');
+  const ev = latestEv || state.auditLog[0];
+  if (cnt) cnt.textContent = String(state.auditLog.length);
+  if (bar && txt && ev) {
+    const tStr = new Date(ev.ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    txt.textContent = '[' + tStr + '] ' + ev.actor + ' — ' + ev.summary;
+    bar.classList.remove('hidden');
+  }
+}
+function openLiveAuditModal(filterActor) {
+  ensureAuditState();
+  let curFilter = filterActor || 'ALL';
+  function buildBody() {
+    const actors = ['ALL'];
+    state.auditLog.forEach(function(e) {
+      if (actors.indexOf(e.actor) === -1) actors.push(e.actor);
+    });
+    const list = state.auditLog.filter(function(e) {
+      return curFilter === 'ALL' || e.actor === curFilter;
+    });
+    let h = '<div class="space-y-3 text-xs">';
+    h += '<div class="flex flex-wrap items-center justify-between gap-2">';
+    h += '<div class="flex flex-wrap items-center gap-1.5">';
+    actors.slice(0, 13).forEach(function(act) {
+      const active = act === curFilter;
+      h += '<button type="button" data-aud-filter="' + esc(act) + '" class="rounded-full px-3 py-1 font-bold ' + (active ? 'bg-amber-700 text-white' : 'bg-stone-100 text-stone-700 hover:bg-stone-200') + '">' + (act === 'ALL' ? 'Tous (' + state.auditLog.length + ')' : esc(act)) + '</button>';
+    });
+    h += '</div>';
+    h += '<button type="button" id="aud-clear-btn" class="rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold px-3 py-1">Vider le journal</button>';
+    h += '</div>';
+    h += '<div class="max-h-[60vh] overflow-y-auto border border-stone-200 rounded-xl divide-y divide-stone-100">';
+    if (!list.length) {
+      h += '<div class="p-6 text-center text-slate-400">Aucun changement enregistré pour ce filtre.</div>';
+    } else {
+      list.forEach(function(ev) {
+        const dt = new Date(ev.ts).toLocaleString('fr-FR');
+        const isAdminEv = ev.actor.toLowerCase().indexOf('admin') !== -1 || ev.actor.toLowerCase().indexOf('direction') !== -1;
+        h += '<div class="p-2.5 flex flex-wrap items-center justify-between gap-2 hover:bg-amber-50/40">';
+        h += '<div class="space-y-0.5"><div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ' + (isAdminEv ? 'bg-rose-100 text-rose-900' : 'bg-emerald-100 text-emerald-900') + '">' + esc(ev.actor) + '</span><span class="font-bold text-stone-900">' + esc(ev.summary) + '</span></div>';
+        h += '<div class="text-[10.5px] text-slate-500">Type : ' + esc(ev.tag) + ' • Source : ' + esc(ev.origin) + '</div></div>';
+        h += '<div class="text-[11px] font-mono text-slate-500">' + esc(dt) + '</div>';
+        h += '</div>';
+      });
+    }
+    h += '</div></div>';
+    return h;
+  }
+  openModal('📡 Journal Direct des Changements (Boutiques & Admin)', buildBody(), false);
+  function bindAuditModal() {
+    document.querySelectorAll('[data-aud-filter]').forEach(function(b) {
+      b.onclick = function() {
+        curFilter = b.getAttribute('data-aud-filter');
+        document.getElementById('modal-body').innerHTML = buildBody();
+        bindAuditModal();
+      };
+    });
+    const clr = document.getElementById('aud-clear-btn');
+    if (clr) clr.onclick = function() {
+      state.auditLog = [];
+      saveLocal(false);
+      renderLiveAuditTicker();
+      document.getElementById('modal-body').innerHTML = buildBody();
+      bindAuditModal();
+    };
+  }
+  bindAuditModal();
+}
+
 let weatherCache = {}; // { shopId: { 'YYYY-MM-DD': { icon, label, tmin, tmax, rain, code } } }
 let session = {
 loggedIn: false,
@@ -2822,6 +3024,9 @@ if (expectedSig && msg.sig !== expectedSig) return false;
 
 let changed = false;
 let newAlertReceived = false;
+const auditMerged = mergeAuditEntries(msg.auditLog);
+if (auditMerged) changed = true;
+const prevSnap = JSON.parse(JSON.stringify(state));
 const prevAlertCount = state.caAlertsLog.length;
 
 if (msg.locks) {
@@ -3015,6 +3220,20 @@ changed = true;
 }
 
 if (changed) {
+const diffEv = summarizeSnapshotDiff(prevSnap, state);
+const actorLbl = (diffEv && diffEv.actor) ? diffEv.actor : getAuditActorLabel(msg.shopId, msg.tag);
+const summaryLbl = (diffEv && diffEv.summary) ? diffEv.summary : (actorLbl + ' — ' + describeAuditTag(msg.tag, msg));
+if (!auditMerged) {
+recordAuditEvent({
+id: 'aud_msg_' + (msg.ts || Date.now()) + '_' + (msg.shopId || 'net') + '_' + (msg.tag || 'sync'),
+ts: Number(msg.ts) || Date.now(),
+actor: actorLbl,
+shopId: msg.shopId || '',
+tag: msg.tag || 'sync',
+summary: summaryLbl,
+origin: 'cloud'
+});
+}
 try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
 try { safeStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
 broadcastStateToOtherTabs();
@@ -3051,6 +3270,16 @@ lastCloudPush = now;
 const activeShop = state.shops[session.activeShopId];
 if (activeShop) activeShop.updatedAt = now;
 const sig = signCloudPayload(now, DEVICE_ID, session.activeShopId);
+const localActor = (session && session.role === 'direction') ? 'Admin / Direction' : getAuditActorLabel(session.activeShopId, tag);
+recordAuditEvent({
+id: 'aud_loc_' + now + '_' + (session.activeShopId || 'net') + '_' + (tag || 'sync'),
+ts: now,
+actor: localActor,
+shopId: session.activeShopId || '',
+tag: tag || 'sync',
+summary: localActor + ' — ' + describeAuditTag(tag, null),
+origin: 'local'
+});
 
 if (tag === 'catalog') {
 sendNtfyJsonPacket({
@@ -3105,6 +3334,7 @@ if (state.shops[s.id] && state.shops[s.id].engagementDrafts) m[s.id] = state.sho
 return m;
 })() : undefined,
 shopId: session.activeShopId,
+auditLog: (state.auditLog || []).slice(0, 40),
 shopDelta: shopDelta
 };
 sendNtfyJsonPacket(payload).then(function(res) {
@@ -3458,6 +3688,9 @@ const curGh = getGithubConfig();
 if (!safeStorage.getItem(GH_CONF_KEY) && curGh.token) saveGithubConfig(curGh);
 } catch (ignore) {}
 updateBackupFooterLabel();
+renderLiveAuditTicker();
+const audBtn = document.getElementById('open-live-audit-btn');
+if (audBtn) audBtn.onclick = function() { openLiveAuditModal('ALL'); };
 try { await saveBackupToIDB(record); } catch (e) {}
 const ghCfg = getGithubConfig();
 if (ghCfg.repo && ghCfg.token && ghCfg.autoMidnightGh) {
@@ -11021,8 +11254,11 @@ if ('BroadcastChannel' in window) {
 bc = new BroadcastChannel('chez_jules_live_channel_2027');
 bc.onmessage = function(ev) {
 if (ev.data && ev.data.sender && ev.data.sender !== TAB_INSTANCE_ID && ev.data.state) {
+const prevBcState = JSON.parse(JSON.stringify(state));
 const prevShops = state.shops || {};
 state = normalizeLoadedState(ev.data.state);
+const bcDiff = summarizeSnapshotDiff(prevBcState, state);
+if (bcDiff) recordAuditEvent({ ts: Date.now(), actor: bcDiff.actor, shopId: bcDiff.shopId, tag: bcDiff.tag, summary: bcDiff.summary, origin: 'onglet' });
 if (session.role === 'direction' && state.shops) {
 SHOPS.forEach(function(s) {
 const oldT = prevShops[s.id] ? (Number(prevShops[s.id].updatedAt) || 0) : 0;
