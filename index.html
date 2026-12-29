@@ -1972,6 +1972,8 @@ flourCoverDays: 7,
 flourUseWeekSum: true,
 rawMatStartDate: getMondayISO(todayISO()),
 rawMatEndDate: addDaysISO(getMondayISO(todayISO()), 6),
+vphStartDate: getMondayISO(todayISO()),
+vphEndDate: addDaysISO(getMondayISO(todayISO()), 6),
 customAccessId: null,
 allowedTabs: null,
 allowedSubTabs: null,
@@ -6958,13 +6960,35 @@ document.getElementById('com-go-forecast').onclick = function() { switchTab('for
 document.getElementById('com-go-commitments').onclick = function() { switchTab('commitments'); };
 }
 
+function getVphPeriodRange() {
+let dStart = session.vphStartDate || session.weekMondayISO || getMondayISO(todayISO());
+let dEnd = session.vphEndDate || addDaysISO(dStart, 6);
+if (dEnd < dStart) dEnd = dStart;
+const dates = [];
+let cur = dStart, guard = 0;
+while (cur <= dEnd && guard < 93) {
+dates.push(cur);
+cur = addDaysISO(cur, 1);
+guard++;
+}
+return { startDate: dStart, endDate: dEnd, dates: dates, daysCount: dates.length || 1 };
+}
+
 function renderTabVPHCalc() {
 const shop = state.shops[session.activeShopId];
 const shopMeta = SHOPS.find(function(s) { return s.id === session.activeShopId; }) || SHOPS[0];
-const calc = computeDateProduction(shop, session.selectedPetrieDate || todayISO());
-const ca = calc.estimatedCA || shop.caTarget;
-const hProd = Math.max(0.5, Number(shop.hoursProd) || 22);
-const hSale = Math.max(0.5, Number(shop.hoursSale) || 24);
+const rng = getVphPeriodRange();
+const nDays = rng.daysCount;
+let periodCA = 0;
+rng.dates.forEach(function(dIso) {
+const cDay = computeDateProduction(shop, dIso);
+periodCA += (Number(cDay.estimatedCA) || 0);
+});
+const ca = periodCA > 0 ? periodCA : (Number(shop.caTarget) || 3500) * nDays;
+const hProdDay = Math.max(0.5, Number(shop.hoursProd) || 22);
+const hSaleDay = Math.max(0.5, Number(shop.hoursSale) || 24);
+const hProd = Math.round(hProdDay * nDays * 10) / 10;
+const hSale = Math.round(hSaleDay * nDays * 10) / 10;
 const hCommon = Math.round((hProd + hSale) * 10) / 10;
 const vphProdNum = ca / hProd;
 const vphSaleNum = ca / hSale;
@@ -6977,9 +7001,25 @@ const diffSale = Math.round((vphSaleNum - objSale) * 10) / 10;
 const diffCommon = Math.round((vphCommonNum - objCommon) * 10) / 10;
 const isAdmin = session.role === 'direction';
 
-let html = '<div class="grid grid-cols-1 md:grid-cols-4 gap-3">';
+let html = '';
+html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">';
+html += '<div><h2 class="font-extrabold text-base text-stone-900">⏱️ Calcul & Suivi VPH sur Période — ' + esc(shopMeta.name) + '</h2>';
+html += '<p class="text-xs text-slate-500">Choisissez la période souhaitée (Du → Au) pour calculer le CA cumulé, les heures et les VPH (Prod, Vente, Commune).</p></div>';
+html += '<div class="flex flex-wrap items-center gap-2 text-xs">';
+html += '<div class="flex flex-wrap items-center gap-1.5 bg-amber-50 border border-amber-300 rounded-xl px-2.5 py-1.5">';
+html += '<label for="vph-start-inp" class="font-bold text-amber-950">Du :</label>';
+html += '<input id="vph-start-inp" type="date" value="' + esc(rng.startDate) + '" class="rounded-lg border border-amber-300 bg-white px-2 py-1 text-xs font-bold text-stone-900">';
+html += '<label for="vph-end-inp" class="font-bold text-amber-950">Au :</label>';
+html += '<input id="vph-end-inp" type="date" value="' + esc(rng.endDate) + '" class="rounded-lg border border-amber-300 bg-white px-2 py-1 text-xs font-bold text-stone-900">';
+html += '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 font-extrabold text-[11px]">' + nDays + ' j</span>';
+html += '</div>';
+html += '<button type="button" id="vph-preset-1d" class="rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold px-2.5 py-1.5">1 jour</button>';
+html += '<button type="button" id="vph-preset-7d" class="rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold px-2.5 py-1.5">Semaine (7j)</button>';
+html += '</div></div>';
+
+html += '<div class="grid grid-cols-1 md:grid-cols-4 gap-3">';
 html += '<div class="bg-white rounded-2xl border border-stone-200 p-4 flex flex-col justify-between">';
-html += '<div><div class="text-xs text-slate-500 font-semibold">1. CA Prévisionnel Référence</div><div class="text-2xl font-extrabold text-stone-900 mt-1">' + ca.toLocaleString('fr-FR') + ' €</div></div>';
+html += '<div><div class="text-xs text-slate-500 font-semibold">1. CA Prévisionnel (' + formatShortFR(rng.startDate) + ' → ' + formatShortFR(rng.endDate) + ')</div><div class="text-2xl font-extrabold text-stone-900 mt-1">' + Math.round(ca).toLocaleString('fr-FR') + ' €</div></div>';
 html += '<div class="text-[11px] text-slate-500 mt-2">Heures cumulées : <strong>' + hCommon + ' h</strong> (' + hProd + 'h Prod + ' + hSale + 'h Vente)</div>';
 html += '</div>';
 html += '<div class="bg-white rounded-2xl border-2 ' + (vphProdNum >= objProd ? 'border-emerald-300' : 'border-amber-300') + ' p-4 flex flex-col justify-between">';
@@ -7001,8 +7041,8 @@ html += '</div>';
 
 html += '<div class="bg-white rounded-2xl border border-stone-200 p-4 flex flex-wrap items-center justify-between gap-3">';
 html += '<div class="flex flex-wrap items-center gap-3 text-xs">';
-html += '<div class="flex items-center gap-1.5 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5"><label class="font-bold text-amber-950">Heures Prod / j :</label><input id="inp-h-prod" type="number" step="0.5" min="0.5" value="' + hProd + '" class="w-16 rounded-lg border border-amber-300 bg-white px-2 py-1 text-center font-extrabold"></div>';
-html += '<div class="flex items-center gap-1.5 bg-sky-50 border border-sky-200 rounded-xl px-2.5 py-1.5"><label class="font-bold text-sky-950">Heures Vente / j :</label><input id="inp-h-sale" type="number" step="0.5" min="0.5" value="' + hSale + '" class="w-16 rounded-lg border border-sky-300 bg-white px-2 py-1 text-center font-extrabold"></div>';
+html += '<div class="flex items-center gap-1.5 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5"><label class="font-bold text-amber-950">Heures Prod / j :</label><input id="inp-h-prod" type="number" step="0.5" min="0.5" value="' + hProdDay + '" class="w-16 rounded-lg border border-amber-300 bg-white px-2 py-1 text-center font-extrabold"></div>';
+html += '<div class="flex items-center gap-1.5 bg-sky-50 border border-sky-200 rounded-xl px-2.5 py-1.5"><label class="font-bold text-sky-950">Heures Vente / j :</label><input id="inp-h-sale" type="number" step="0.5" min="0.5" value="' + hSaleDay + '" class="w-16 rounded-lg border border-sky-300 bg-white px-2 py-1 text-center font-extrabold"></div>';
 if (isAdmin) {
 html += '<div class="flex flex-wrap items-center gap-1.5 bg-stone-100 border border-stone-300 rounded-xl px-2.5 py-1.5">';
 html += '<span class="font-extrabold text-stone-800">🎯 Objectifs VPH :</span>';
@@ -7015,12 +7055,40 @@ html += '</div>';
 html += '<div class="flex flex-wrap gap-2">';
 if (canAccessTab('mad_list')) html += '<button type="button" id="vph-go-mad" class="rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold px-3 py-2">🤝 Mises à Disposition (MAD)</button>';
 if (canAccessTab('sos_list')) html += '<button type="button" id="vph-go-sos" class="rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold px-3 py-2">🆘 Demandes de Renfort</button>';
-html += '<button type="button" id="exp-vph-csv-btn" class="rounded-xl bg-stone-800 hover:bg-stone-700 text-white text-xs font-bold px-3 py-2">📈 Export Synthèse VPH 9 Boutiques (.CSV)</button>';
+html += '<button type="button" id="exp-vph-csv-btn" class="rounded-xl bg-stone-800 hover:bg-stone-700 text-white text-xs font-bold px-3 py-2">📈 Export Synthèse VPH 9 Boutiques (' + nDays + 'j .CSV)</button>';
 html += '</div></div>';
 
 const container = document.getElementById('tab-vph_calc');
 container.innerHTML = html;
 
+const vStartEl = document.getElementById('vph-start-inp');
+if (vStartEl) vStartEl.onchange = function(e) {
+if (!e.target.value) return;
+session.vphStartDate = e.target.value;
+if (!session.vphEndDate || session.vphEndDate < session.vphStartDate) session.vphEndDate = session.vphStartDate;
+renderTabVPHCalc();
+};
+const vEndEl = document.getElementById('vph-end-inp');
+if (vEndEl) vEndEl.onchange = function(e) {
+if (!e.target.value) return;
+session.vphEndDate = e.target.value;
+if (!session.vphStartDate || session.vphEndDate < session.vphStartDate) session.vphStartDate = session.vphEndDate;
+renderTabVPHCalc();
+};
+const p1dBtn = document.getElementById('vph-preset-1d');
+if (p1dBtn) p1dBtn.onclick = function() {
+const baseD = session.selectedPetrieDate || todayISO();
+session.vphStartDate = baseD;
+session.vphEndDate = baseD;
+renderTabVPHCalc();
+};
+const p7dBtn = document.getElementById('vph-preset-7d');
+if (p7dBtn) p7dBtn.onclick = function() {
+const mon = getMondayISO(session.vphStartDate || todayISO());
+session.vphStartDate = mon;
+session.vphEndDate = addDaysISO(mon, 6);
+renderTabVPHCalc();
+};
 document.getElementById('inp-h-prod').onchange = function(e) { shop.hoursProd = Math.max(0.5, Number(e.target.value) || 22); shop.updatedAt = Date.now(); pushCloudDelta('vph'); renderTabVPHCalc(); };
 document.getElementById('inp-h-sale').onchange = function(e) { shop.hoursSale = Math.max(0.5, Number(e.target.value) || 24); shop.updatedAt = Date.now(); pushCloudDelta('vph'); renderTabVPHCalc(); };
 const elObjP = document.getElementById('inp-obj-vph-prod');
@@ -7034,17 +7102,24 @@ if (goMad) goMad.onclick = function() { switchTab('mad_list'); };
 const goSos = document.getElementById('vph-go-sos');
 if (goSos) goSos.onclick = function() { switchTab('sos_list'); };
 document.getElementById('exp-vph-csv-btn').onclick = function() {
-let csv = '\uFEFFBoutique;Objectif CA (€);CA Prévisionnel (€);Heures Prod;VPH Prod (€/h);Obj. VPH Prod (€/h);Heures Vente;VPH Vente (€/h);Obj. VPH Vente (€/h);Heures Communes;VPH Commune (€/h);Obj. VPH Commune (€/h)\n';
+let csv = '\uFEFFBoutique;Période;Jours;Objectif CA Cumulé (€);CA Prévisionnel Cumulé (€);Heures Prod;VPH Prod (€/h);Obj. VPH Prod (€/h);Heures Vente;VPH Vente (€/h);Obj. VPH Vente (€/h);Heures Communes;VPH Commune (€/h);Obj. VPH Commune (€/h)\n';
+const perLbl = rng.startDate + ' -> ' + rng.endDate;
 SHOPS.forEach(function(s) {
 const sd = state.shops[s.id];
-const c = computeDateProduction(sd, todayISO()).estimatedCA;
-const hp = Number(sd.hoursProd) || 22, hs = Number(sd.hoursSale) || 24;
-const vp = (c / hp).toFixed(1).replace('.', ',');
-const vs = (c / hs).toFixed(1).replace('.', ',');
-const vc = (c / (hp + hs)).toFixed(1).replace('.', ',');
-csv += [s.name, sd.caTarget, c, hp, vp, sd.vphProdTarget || s.vphProdTarget || 175, hs, vs, sd.vphSaleTarget || s.vphSaleTarget || 165, hp + hs, vc, sd.vphTarget || s.vphTarget || 85].map(safeCsvCell).join(';') + '\n';
+let sumCA = 0, sumObj = 0;
+rng.dates.forEach(function(dIso) {
+const cDay = computeDateProduction(sd, dIso);
+sumCA += (Number(cDay.estimatedCA) || 0);
+sumObj += (Number(cDay.targetCA) || 0);
 });
-downloadCSV('Chez_Jules_Synthese_VPH_' + todayISO() + '.csv', csv);
+const hpS = Math.max(0.5, (Number(sd.hoursProd) || 22) * nDays);
+const hsS = Math.max(0.5, (Number(sd.hoursSale) || 24) * nDays);
+const vp = (sumCA / hpS).toFixed(1).replace('.', ',');
+const vs = (sumCA / hsS).toFixed(1).replace('.', ',');
+const vc = (sumCA / (hpS + hsS)).toFixed(1).replace('.', ',');
+csv += [s.name, perLbl, nDays, sumObj, sumCA, hpS, vp, sd.vphProdTarget || s.vphProdTarget || 175, hsS, vs, sd.vphSaleTarget || s.vphSaleTarget || 165, hpS + hsS, vc, sd.vphTarget || s.vphTarget || 85].map(safeCsvCell).join(';') + '\n';
+});
+downloadCSV('Chez_Jules_Synthese_VPH_' + rng.startDate + '_' + rng.endDate + '.csv', csv);
 };
 }
 
