@@ -495,7 +495,7 @@ table{border-collapse:collapse}ul{list-style:none;padding:0;margin:0}h1,h2,h3,p{
 </div>
 <div class="flex flex-wrap items-center gap-1.5">
 <select id="admin-shop-select" class="hidden rounded-lg bg-stone-800 border border-stone-600 text-amber-300 text-xs px-2.5 py-1.5 font-semibold"></select>
-<button type="button" id="toggle-shop-sim-btn" class="hidden rounded-lg bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-extrabold px-2.5 py-1.5" title="Basculer entre Vue Réseau et Vue Magasin (comme un magasin)">🏪 Vue Magasin</button>
+<button type="button" id="toggle-shop-sim-btn" class="hidden rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 border-2 border-white text-xs sm:text-sm font-extrabold px-3.5 py-2 shadow-lg" title="Basculer entre Vue Réseau et Vue Magasin (comme un magasin)">👁️ VUE MAGASIN</button>
 <button type="button" id="open-multiday-print-btn" class="rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold px-3 py-1.5">🖨️ Impression Multi-Jours</button>
 <button type="button" id="logout-btn" class="rounded-lg bg-rose-700 hover:bg-rose-600 text-white text-xs font-semibold px-2.5 py-1.5">Déconnexion</button>
 </div>
@@ -1978,6 +1978,34 @@ const acc = (state.customAccesses || []).find(function(a) { return a.id === sess
 return !!(acc && acc.canProductDoughMargin);
 }
 return false;
+}
+function canUseShopViewSim() {
+if (session.role === 'direction') return true;
+if (session.role === 'custom' && session.customAccessId) {
+const acc = (state.customAccesses || []).find(function(a) { return a.id === session.customAccessId && a.active !== false; });
+return !!(acc && acc.canShopViewSim);
+}
+return false;
+}
+function updateShopSimButtonUI() {
+const btn = document.getElementById('toggle-shop-sim-btn');
+const badge = document.getElementById('active-role-badge');
+if (!btn) return;
+if (!canUseShopViewSim()) {
+btn.classList.add('hidden');
+return;
+}
+btn.classList.remove('hidden');
+if (session.shopViewSim && session.activeShopId !== 'ALL_NETWORK') {
+const sObj = SHOPS.find(function(x) { return x.id === session.activeShopId; });
+btn.className = 'rounded-xl bg-emerald-400 hover:bg-emerald-300 text-stone-950 border-2 border-white text-xs sm:text-sm font-extrabold px-3.5 py-2 shadow-lg';
+btn.textContent = '↩️ Quitter Vue Magasin (' + (sObj ? sObj.name.replace(/^Jules\s+/i, '') : session.activeShopId) + ')';
+if (badge) badge.textContent = 'Vue Magasin — ' + (sObj ? sObj.name : session.activeShopId);
+} else {
+btn.className = 'rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 border-2 border-white text-xs sm:text-sm font-extrabold px-3.5 py-2 shadow-lg';
+btn.textContent = '👁️ VUE MAGASIN';
+if (badge) badge.textContent = (session.role === 'direction' ? 'Direction Réseau (Accès Total)' : badge.textContent);
+}
 }
 
 function wmoToWeatherInfo(code) {
@@ -3473,6 +3501,7 @@ return '<option value="' + s.id + '"' + (s.id === session.activeShopId ? ' selec
 adminSelect.classList.add('hidden');
 }
 if (netTab) netTab.classList.add('hidden');
+updateShopSimButtonUI();
 } else {
 session.customAccessId = null;
 session.allowedTabs = null;
@@ -6779,7 +6808,7 @@ renderTabSosList();
 }
 
 function renderTabRhValidation() {
-if (session.role !== 'direction') return;
+if (!canUseShopViewSim()) return;
 const shop = state.shops[session.activeShopId];
 const openMad = (state.sosList || []).filter(function(x) { return x.type === 'MAD' && x.status !== 'VALIDATED'; });
 const openSos = (state.sosList || []).filter(function(x) { return x.type === 'SOS' && x.status !== 'VALIDATED'; });
@@ -7210,7 +7239,7 @@ html += '</div></div>';
 });
 html += '</div></div>';
 html += '<div class="flex flex-wrap items-center justify-between gap-3 pt-1">';
-html += '<div class="flex flex-wrap items-center gap-4"><label class="flex items-center gap-1.5 font-bold text-stone-800 cursor-pointer"><input type="checkbox" id="ca-acc-readonly" class="w-4 h-4 accent-amber-700"> Mode lecture seule</label><label class="flex items-center gap-1.5 font-extrabold text-indigo-950 cursor-pointer"><input type="checkbox" id="ca-acc-dough-margin" class="w-4 h-4 accent-indigo-700"> Droit : Marge positive pâte par magasin & produit</label><label class="flex items-center gap-1.5 font-extrabold text-amber-950 cursor-pointer"><input type="checkbox" id="ca-acc-rm-catalog" class="w-4 h-4 accent-amber-700"> Droit : Ajouter / Enlever références MP</label></div>';
+html += '<div class="flex flex-wrap items-center gap-4"><label class="flex items-center gap-1.5 font-bold text-stone-800 cursor-pointer"><input type="checkbox" id="ca-acc-readonly" class="w-4 h-4 accent-amber-700"> Mode lecture seule</label><label class="flex items-center gap-1.5 font-extrabold text-indigo-950 cursor-pointer"><input type="checkbox" id="ca-acc-dough-margin" class="w-4 h-4 accent-indigo-700"> Droit : Marge positive pâte par magasin & produit</label><label class="flex items-center gap-1.5 font-extrabold text-amber-950 cursor-pointer"><input type="checkbox" id="ca-acc-rm-catalog" class="w-4 h-4 accent-amber-700"> Droit : Ajouter / Enlever références MP</label><label class="flex items-center gap-1.5 font-extrabold text-emerald-900 cursor-pointer"><input type="checkbox" id="ca-acc-shop-view" class="w-4 h-4 accent-emerald-700"> Droit : Bouton Vue Magasin</label></div>';
 html += '<button type="button" id="ca-acc-create-btn" class="rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-bold px-4 py-2">➕ Créer ce profil & Attribuer ses vues</button>';
 html += '</div></div>';
 
@@ -7239,7 +7268,7 @@ const accSub = Array.isArray(acc.subTabs) ? acc.subTabs : DEFAULT_SHOP_ALLOWED_S
 html += '<div class="bg-stone-50 border border-stone-200 rounded-xl p-3 text-xs space-y-2">';
 html += '<div class="flex flex-wrap items-center justify-between gap-2">';
 const curAccLbl = (acc.loginLabel && String(acc.loginLabel).trim()) ? String(acc.loginLabel).trim() : acc.name;
-html += '<div class="flex flex-wrap items-center gap-2"><span class="font-extrabold text-stone-900">' + esc(acc.name) + '</span> <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-950 border border-amber-300 text-[10px] font-bold">Connexion : ' + esc(curAccLbl) + '</span> <input type="text" data-acc-edit-loginlbl="' + esc(acc.id) + '" value="' + esc(curAccLbl) + '" placeholder="Texte connexion" class="rounded border border-stone-300 bg-white px-2 py-0.5 text-[11px] font-semibold w-40"> <span class="px-2 py-0.5 rounded-full text-[10px] ' + (isAct ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-slate-600') + '">' + (isAct ? 'Actif' : 'Désactivé') + '</span> <span class="text-slate-500">(' + esc(sTxt) + ')</span> <label class="inline-flex items-center gap-1 ml-2 font-bold text-indigo-900 cursor-pointer"><input type="checkbox" data-acc-edit-pmargin="' + esc(acc.id) + '"' + (acc.canProductDoughMargin ? ' checked' : '') + ' class="accent-indigo-700"><span>Marge pâte / pétrie</span></label><label class="inline-flex items-center gap-1 ml-2 font-bold text-amber-950 cursor-pointer"><input type="checkbox" data-acc-edit-rmcat="' + esc(acc.id) + '"' + (acc.canRawMaterialsCatalog ? ' checked' : '') + ' class="accent-amber-700"><span>Catalogue MP (+/-)</span></label></div>';
+html += '<div class="flex flex-wrap items-center gap-2"><span class="font-extrabold text-stone-900">' + esc(acc.name) + '</span> <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-950 border border-amber-300 text-[10px] font-bold">Connexion : ' + esc(curAccLbl) + '</span> <input type="text" data-acc-edit-loginlbl="' + esc(acc.id) + '" value="' + esc(curAccLbl) + '" placeholder="Texte connexion" class="rounded border border-stone-300 bg-white px-2 py-0.5 text-[11px] font-semibold w-40"> <span class="px-2 py-0.5 rounded-full text-[10px] ' + (isAct ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-slate-600') + '">' + (isAct ? 'Actif' : 'Désactivé') + '</span> <span class="text-slate-500">(' + esc(sTxt) + ')</span> <label class="inline-flex items-center gap-1 ml-2 font-bold text-indigo-900 cursor-pointer"><input type="checkbox" data-acc-edit-pmargin="' + esc(acc.id) + '"' + (acc.canProductDoughMargin ? ' checked' : '') + ' class="accent-indigo-700"><span>Marge pâte / pétrie</span></label><label class="inline-flex items-center gap-1 ml-2 font-bold text-amber-950 cursor-pointer"><input type="checkbox" data-acc-edit-rmcat="' + esc(acc.id) + '"' + (acc.canRawMaterialsCatalog ? ' checked' : '') + ' class="accent-amber-700"><span>Catalogue MP (+/-)</span></label><label class="inline-flex items-center gap-1 ml-2 font-bold text-emerald-900 cursor-pointer"><input type="checkbox" data-acc-edit-shopview="' + esc(acc.id) + '"' + (acc.canShopViewSim ? ' checked' : '') + ' class="accent-emerald-700"><span>Vue Magasin</span></label></div>';
 html += '<div class="flex items-center gap-1.5">';
 html += '<button type="button" data-toggle-acc="' + esc(acc.id) + '" class="rounded-lg bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold px-2.5 py-1">' + (isAct ? 'Désactiver' : 'Activer') + '</button>';
 html += '<button type="button" data-del-acc="' + esc(acc.id) + '" class="rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold px-2.5 py-1">Supprimer</button>';
@@ -7872,6 +7901,16 @@ pushCloudDelta('catalog');
 showToast('🔑 Droit catalogue MP (+/-) ' + (cb.checked ? 'activé' : 'retiré') + ' pour ' + acc.name);
 };
 });
+container.querySelectorAll('[data-acc-edit-shopview]').forEach(function(cb) {
+cb.onchange = function() {
+const aid = cb.getAttribute('data-acc-edit-shopview');
+const acc = (state.customAccesses || []).find(function(x) { return x.id === aid; });
+if (!acc) return;
+acc.canShopViewSim = cb.checked;
+pushCloudDelta('catalog');
+showToast('🔑 Droit Vue Magasin ' + (cb.checked ? 'activé' : 'retiré') + ' pour ' + acc.name);
+};
+});
 container.querySelectorAll('[data-acc-edit-sub]').forEach(function(cb) {
 cb.onchange = function() {
 const parts = cb.getAttribute('data-acc-edit-sub').split(':');
@@ -7936,6 +7975,7 @@ subTabs: subTabs,
 readOnly: !!document.getElementById('ca-acc-readonly').checked,
 canProductDoughMargin: !!(document.getElementById('ca-acc-dough-margin') && document.getElementById('ca-acc-dough-margin').checked),
 canRawMaterialsCatalog: !!(document.getElementById('ca-acc-rm-catalog') && document.getElementById('ca-acc-rm-catalog').checked),
+canShopViewSim: !!(document.getElementById('ca-acc-shop-view') && document.getElementById('ca-acc-shop-view').checked),
 active: true,
 createdAt: Date.now()
 };
@@ -10277,7 +10317,9 @@ if (exitBtn) exitBtn.onclick = function() {
 session.shopViewSim = false;
 updateShopSimButtonUI();
 renderThorSidebar();
-switchTab('network');
+persistActiveSession();
+switchTab(session.role === 'direction' ? 'network' : getFirstAllowedSubTab('production'));
+showToast('🌐 Retour Vue Réseau');
 };
 }
 }
@@ -10342,26 +10384,7 @@ topNavShell.addEventListener('mouseenter', function() {
 if (navHoverCloseTimer) { clearTimeout(navHoverCloseTimer); navHoverCloseTimer = null; }
 });
 }
-function updateShopSimButtonUI() {
-const btn = document.getElementById('toggle-shop-sim-btn');
-const badge = document.getElementById('active-role-badge');
-if (!btn) return;
-if (session.role !== 'direction') {
-btn.classList.add('hidden');
-return;
-}
-btn.classList.remove('hidden');
-if (session.shopViewSim && session.activeShopId !== 'ALL_NETWORK') {
-const sObj = SHOPS.find(function(x) { return x.id === session.activeShopId; });
-btn.className = 'rounded-lg bg-emerald-500 hover:bg-emerald-400 text-stone-950 text-xs font-extrabold px-2.5 py-1.5 shadow';
-btn.textContent = '🏪 Vue Magasin : ' + (sObj ? sObj.name.replace(/^Jules\s+/i, '') : session.activeShopId);
-if (badge) badge.textContent = 'Vue Magasin — ' + (sObj ? sObj.name : session.activeShopId);
-} else {
-btn.className = 'rounded-lg bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold px-2.5 py-1.5';
-btn.textContent = '🌐 Vue Réseau (Admin)';
-if (badge) badge.textContent = 'Direction Réseau (Accès Total)';
-}
-}
+
 const simBtnEl = document.getElementById('toggle-shop-sim-btn');
 if (simBtnEl) {
 simBtnEl.onclick = function() {
