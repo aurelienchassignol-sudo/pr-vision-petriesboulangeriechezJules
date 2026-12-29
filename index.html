@@ -2196,6 +2196,64 @@ return session && session.role === 'direction' && !!session.shopViewSim && sessi
 let bc = null;
 let lastCloudPush = 0;
 
+let fullLivePushTimer = null;
+let lastFullLivePushTs = 0;
+
+function buildLightFullStateForLiveSync() {
+  const clone = JSON.parse(JSON.stringify(state));
+  if (Array.isArray(clone.fts)) {
+    clone.fts.forEach(function(ft) {
+      if (ft && Array.isArray(ft.photos) && ft.photos.length) {
+        ft.photos = ft.photos.map(function(ph) {
+          if (ph && ph.dataUrl && ph.dataUrl.length > 25000) {
+            return { name: ph.name || 'photo', dataUrl: '' };
+          }
+          return ph;
+        });
+      }
+    });
+  }
+  return clone;
+}
+
+function scheduleFullLiveBroadcast(reasonTag, delayMs) {
+  if (state.securitySettings && state.securitySettings.cloudEnabled === false) return;
+  if (fullLivePushTimer) clearTimeout(fullLivePushTimer);
+  fullLivePushTimer = setTimeout(function() {
+    fullLivePushTimer = null;
+    pushFullLiveBroadcast(reasonTag || 'auto_live');
+  }, delayMs || 450);
+}
+
+function pushFullLiveBroadcast(reasonTag) {
+  if (state.securitySettings && state.securitySettings.cloudEnabled === false) return;
+  const now = Date.now();
+  if (now - lastFullLivePushTs < 400) return;
+  lastFullLivePushTs = now;
+  const sig = signCloudPayload(now, DEVICE_ID, session.activeShopId || 'ALL_NETWORK');
+  const fullState = buildLightFullStateForLiveSync();
+  const payload = {
+    sender: DEVICE_ID,
+    tabSender: TAB_INSTANCE_ID,
+    ts: now,
+    sig: sig,
+    tag: reasonTag || 'full_live',
+    type: 'CHEZ_JULES_FULL_LIVE',
+    actor: (session && session.role === 'direction') ? 'Admin / Direction' : getAuditActorLabel(session.activeShopId, reasonTag),
+    shopId: session.activeShopId || 'ALL_NETWORK',
+    auditLog: (state.auditLog || []).slice(0, 40),
+    fullState: fullState
+  };
+  sendNtfyJsonPacket(payload).then(function(res) {
+    if (res && res.ok) {
+      setSyncIndicator(true, '📡 Live diffusé partout (' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ')');
+    }
+  }).catch(function() {
+    setSyncIndicator(false, 'Cloud bloqué / hors ligne (Local actif)');
+  });
+}
+
+
 let ghAutoSaveTimer = null;
 let ghAutoSaveInFlight = false;
 let ghAutoSavePendingReason = '';
@@ -3095,6 +3153,43 @@ let newAlertReceived = false;
 const auditMerged = mergeAuditEntries(msg.auditLog);
 if (auditMerged) changed = true;
 const prevSnap = JSON.parse(JSON.stringify(state));
+if (msg.type === 'CHEZ_JULES_FULL_LIVE' && msg.fullState && typeof msg.fullState === 'object' && msg.fullState.shops) {
+  const incFullTs = Number(msg.fullState.updatedAt) || Number(msg.ts) || 0;
+  const curFullTs = Number(state.updatedAt) || 0;
+  if (incFullTs >= curFullTs) {
+    const incomingMerged = normalizeLoadedState(msg.fullState);
+    if (Array.isArray(state.fts)) {
+      incomingMerged.fts.forEach(function(ift) {
+        const localFt = state.fts.find(function(lft) { return lft.id === ift.id; });
+        if (localFt && Array.isArray(localFt.photos) && localFt.photos.length) {
+          if (!Array.isArray(ift.photos) || !ift.photos.length || ift.photos.every(function(ph) { return !ph || !ph.dataUrl; })) {
+            ift.photos = localFt.photos;
+          }
+        }
+      });
+    }
+    state = incomingMerged;
+    mergeAuditEntries(msg.auditLog);
+    const diffEvFull = summarizeSnapshotDiff(prevSnap, state);
+    const actorFull = msg.actor || (diffEvFull && diffEvFull.actor) || getAuditActorLabel(msg.shopId, msg.tag);
+    const sumFull = (diffEvFull && diffEvFull.summary) ? diffEvFull.summary : (actorFull + ' — ' + describeAuditTag(msg.tag, msg));
+    recordAuditEvent({
+      id: 'aud_full_' + (msg.ts || Date.now()) + '_' + (msg.shopId || 'net') + '_' + (msg.tag || 'sync'),
+      ts: Number(msg.ts) || Date.now(),
+      actor: actorFull,
+      shopId: msg.shopId || '',
+      tag: msg.tag || 'full_live',
+      summary: sumFull,
+      origin: 'cloud'
+    });
+    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    try { safeStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    broadcastStateToOtherTabs();
+    updateAdminAlertBadge();
+    if (session.loggedIn) renderActiveTab();
+    return true;
+  }
+}
 const prevAlertCount = state.caAlertsLog.length;
 
 if (msg.locks) {
@@ -3340,6 +3435,7 @@ if (activeShop) activeShop.updatedAt = now;
 const sig = signCloudPayload(now, DEVICE_ID, session.activeShopId);
 const localActor = (session && session.role === 'direction') ? 'Admin / Direction' : getAuditActorLabel(session.activeShopId, tag);
 scheduleGithubAutoSave(tag || 'sync');
+scheduleFullLiveBroadcast(tag || 'sync', 350);
 recordAuditEvent({
 id: 'aud_loc_' + now + '_' + (session.activeShopId || 'net') + '_' + (tag || 'sync'),
 ts: now,
