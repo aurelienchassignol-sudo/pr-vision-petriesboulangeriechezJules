@@ -6974,22 +6974,32 @@ guard++;
 return { startDate: dStart, endDate: dEnd, dates: dates, daysCount: dates.length || 1 };
 }
 
+function getVphPeriodKey(rng) {
+return (rng.startDate || '') + '_' + (rng.endDate || '');
+}
+
 function renderTabVPHCalc() {
 const shop = state.shops[session.activeShopId];
 const shopMeta = SHOPS.find(function(s) { return s.id === session.activeShopId; }) || SHOPS[0];
 const rng = getVphPeriodRange();
 const nDays = rng.daysCount;
+const periodKey = getVphPeriodKey(rng);
+if (!shop.vphPeriodHours || typeof shop.vphPeriodHours !== 'object') shop.vphPeriodHours = {};
+
 let periodCA = 0;
 rng.dates.forEach(function(dIso) {
 const cDay = computeDateProduction(shop, dIso);
 periodCA += (Number(cDay.estimatedCA) || 0);
 });
 const ca = periodCA > 0 ? periodCA : (Number(shop.caTarget) || 3500) * nDays;
-const hProdDay = Math.max(0.5, Number(shop.hoursProd) || 22);
-const hSaleDay = Math.max(0.5, Number(shop.hoursSale) || 24);
-const hProd = Math.round(hProdDay * nDays * 10) / 10;
-const hSale = Math.round(hSaleDay * nDays * 10) / 10;
+
+const defaultHProd = Math.round((Number(shop.hoursProd) || 22) * nDays * 10) / 10;
+const defaultHSale = Math.round((Number(shop.hoursSale) || 24) * nDays * 10) / 10;
+const savedPer = shop.vphPeriodHours[periodKey];
+const hProd = Math.max(0.5, Number(savedPer && savedPer.prod !== undefined ? savedPer.prod : defaultHProd) || defaultHProd);
+const hSale = Math.max(0.5, Number(savedPer && savedPer.sale !== undefined ? savedPer.sale : defaultHSale) || defaultHSale);
 const hCommon = Math.round((hProd + hSale) * 10) / 10;
+
 const vphProdNum = ca / hProd;
 const vphSaleNum = ca / hSale;
 const vphCommonNum = ca / hCommon;
@@ -7004,7 +7014,7 @@ const isAdmin = session.role === 'direction';
 let html = '';
 html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">';
 html += '<div><h2 class="font-extrabold text-base text-stone-900">⏱️ Calcul & Suivi VPH sur Période — ' + esc(shopMeta.name) + '</h2>';
-html += '<p class="text-xs text-slate-500">Choisissez la période souhaitée (Du → Au) pour calculer le CA cumulé, les heures et les VPH (Prod, Vente, Commune).</p></div>';
+html += '<p class="text-xs text-slate-500">Choisissez la période (Du → Au) et saisissez directement le <strong>nombre total d'heures</strong> Prod et Vente sur cette période.</p></div>';
 html += '<div class="flex flex-wrap items-center gap-2 text-xs">';
 html += '<div class="flex flex-wrap items-center gap-1.5 bg-amber-50 border border-amber-300 rounded-xl px-2.5 py-1.5">';
 html += '<label for="vph-start-inp" class="font-bold text-amber-950">Du :</label>';
@@ -7020,7 +7030,7 @@ html += '</div></div>';
 html += '<div class="grid grid-cols-1 md:grid-cols-4 gap-3">';
 html += '<div class="bg-white rounded-2xl border border-stone-200 p-4 flex flex-col justify-between">';
 html += '<div><div class="text-xs text-slate-500 font-semibold">1. CA Prévisionnel (' + formatShortFR(rng.startDate) + ' → ' + formatShortFR(rng.endDate) + ')</div><div class="text-2xl font-extrabold text-stone-900 mt-1">' + Math.round(ca).toLocaleString('fr-FR') + ' €</div></div>';
-html += '<div class="text-[11px] text-slate-500 mt-2">Heures cumulées : <strong>' + hCommon + ' h</strong> (' + hProd + 'h Prod + ' + hSale + 'h Vente)</div>';
+html += '<div class="text-[11px] text-slate-500 mt-2">Heures totales période : <strong>' + hCommon + ' h</strong> (' + hProd + 'h Prod + ' + hSale + 'h Vente)</div>';
 html += '</div>';
 html += '<div class="bg-white rounded-2xl border-2 ' + (vphProdNum >= objProd ? 'border-emerald-300' : 'border-amber-300') + ' p-4 flex flex-col justify-between">';
 html += '<div><div class="flex items-center justify-between gap-1"><span class="text-xs font-extrabold text-amber-950">2. VPH Production (' + hProd + 'h)</span><span class="text-[10.5px] font-bold px-2 py-0.5 rounded-full ' + (vphProdNum >= objProd ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800') + '">' + (diffProd >= 0 ? '+' : '') + diffProd.toFixed(1) + ' €/h</span></div>';
@@ -7041,8 +7051,8 @@ html += '</div>';
 
 html += '<div class="bg-white rounded-2xl border border-stone-200 p-4 flex flex-wrap items-center justify-between gap-3">';
 html += '<div class="flex flex-wrap items-center gap-3 text-xs">';
-html += '<div class="flex items-center gap-1.5 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5"><label class="font-bold text-amber-950">Heures Prod / j :</label><input id="inp-h-prod" type="number" step="0.5" min="0.5" value="' + hProdDay + '" class="w-16 rounded-lg border border-amber-300 bg-white px-2 py-1 text-center font-extrabold"></div>';
-html += '<div class="flex items-center gap-1.5 bg-sky-50 border border-sky-200 rounded-xl px-2.5 py-1.5"><label class="font-bold text-sky-950">Heures Vente / j :</label><input id="inp-h-sale" type="number" step="0.5" min="0.5" value="' + hSaleDay + '" class="w-16 rounded-lg border border-sky-300 bg-white px-2 py-1 text-center font-extrabold"></div>';
+html += '<div class="flex items-center gap-1.5 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5"><label for="inp-h-prod" class="font-bold text-amber-950">Total Heures Prod (période) :</label><input id="inp-h-prod" type="number" step="0.5" min="0.5" value="' + hProd + '" class="w-20 rounded-lg border border-amber-300 bg-white px-2 py-1 text-center font-extrabold"></div>';
+html += '<div class="flex items-center gap-1.5 bg-sky-50 border border-sky-200 rounded-xl px-2.5 py-1.5"><label for="inp-h-sale" class="font-bold text-sky-950">Total Heures Vente (période) :</label><input id="inp-h-sale" type="number" step="0.5" min="0.5" value="' + hSale + '" class="w-20 rounded-lg border border-sky-300 bg-white px-2 py-1 text-center font-extrabold"></div>';
 if (isAdmin) {
 html += '<div class="flex flex-wrap items-center gap-1.5 bg-stone-100 border border-stone-300 rounded-xl px-2.5 py-1.5">';
 html += '<span class="font-extrabold text-stone-800">🎯 Objectifs VPH :</span>';
@@ -7089,8 +7099,18 @@ session.vphStartDate = mon;
 session.vphEndDate = addDaysISO(mon, 6);
 renderTabVPHCalc();
 };
-document.getElementById('inp-h-prod').onchange = function(e) { shop.hoursProd = Math.max(0.5, Number(e.target.value) || 22); shop.updatedAt = Date.now(); pushCloudDelta('vph'); renderTabVPHCalc(); };
-document.getElementById('inp-h-sale').onchange = function(e) { shop.hoursSale = Math.max(0.5, Number(e.target.value) || 24); shop.updatedAt = Date.now(); pushCloudDelta('vph'); renderTabVPHCalc(); };
+function savePeriodHours(newProd, newSale) {
+const pVal = Math.max(0.5, Number(newProd) || defaultHProd);
+const sVal = Math.max(0.5, Number(newSale) || defaultHSale);
+shop.vphPeriodHours[periodKey] = { prod: pVal, sale: sVal };
+shop.hoursProd = Math.round((pVal / nDays) * 10) / 10;
+shop.hoursSale = Math.round((sVal / nDays) * 10) / 10;
+shop.updatedAt = Date.now();
+pushCloudDelta('vph');
+renderTabVPHCalc();
+}
+document.getElementById('inp-h-prod').onchange = function(e) { savePeriodHours(e.target.value, hSale); };
+document.getElementById('inp-h-sale').onchange = function(e) { savePeriodHours(hProd, e.target.value); };
 const elObjP = document.getElementById('inp-obj-vph-prod');
 if (elObjP) elObjP.onchange = function(e) { shop.vphProdTarget = Math.max(1, Number(e.target.value) || 175); shop.updatedAt = Date.now(); pushCloudDelta('admin'); renderTabVPHCalc(); showToast('🎯 Objectif VPH Prod mis à jour'); };
 const elObjS = document.getElementById('inp-obj-vph-sale');
@@ -7112,8 +7132,9 @@ const cDay = computeDateProduction(sd, dIso);
 sumCA += (Number(cDay.estimatedCA) || 0);
 sumObj += (Number(cDay.targetCA) || 0);
 });
-const hpS = Math.max(0.5, (Number(sd.hoursProd) || 22) * nDays);
-const hsS = Math.max(0.5, (Number(sd.hoursSale) || 24) * nDays);
+const spMap = sd.vphPeriodHours && sd.vphPeriodHours[periodKey];
+const hpS = Math.max(0.5, Number(spMap && spMap.prod !== undefined ? spMap.prod : (Number(sd.hoursProd) || 22) * nDays) || 22);
+const hsS = Math.max(0.5, Number(spMap && spMap.sale !== undefined ? spMap.sale : (Number(sd.hoursSale) || 24) * nDays) || 24);
 const vp = (sumCA / hpS).toFixed(1).replace('.', ',');
 const vs = (sumCA / hsS).toFixed(1).replace('.', ',');
 const vc = (sumCA / (hpS + hsS)).toFixed(1).replace('.', ',');
