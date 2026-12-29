@@ -3559,6 +3559,21 @@ bar.classList.remove('hidden');
 window.addEventListener('scroll', syncStickyForecastHeaderTop, { passive: true });
 window.addEventListener('resize', syncStickyForecastHeaderTop, { passive: true });
 
+function isForecastDateLocked(dateISO) {
+if (!dateISO) return false;
+if (session && session.role === 'direction') return false;
+return dateISO < todayISO();
+}
+function autoSavePastForecasts(shopData, shopId) {
+if (!shopData || !shopData.dailyForecasts) return;
+const today = todayISO();
+if (!shopData.validatedDates) shopData.validatedDates = {};
+Object.keys(shopData.dailyForecasts).forEach(function(dIso) {
+if (dIso < today && !shopData.validatedDates[dIso]) {
+shopData.validatedDates[dIso] = Date.now();
+}
+});
+}
 function getRealSaleCA(shopId, dateISO) {
   const sd = state.shops && state.shops[shopId];
   const dayMap = sd && sd.dailyForecasts && sd.dailyForecasts[dateISO];
@@ -3571,6 +3586,7 @@ function renderTabForecast() {
 const shopId = (session.activeShopId === 'ALL_NETWORK' ? SHOPS[0].id : session.activeShopId);
 const shop = state.shops[shopId];
 const shopMeta = SHOPS.find(function(s) { return s.id === shopId; }) || SHOPS[0];
+autoSavePastForecasts(shop, shopId);
 const weekDates = getWeekDatesFromMonday(session.weekMondayISO);
 if (!weatherCache[shopId]) fetchWeatherForShop(shopId);
 const dayCalcs = weekDates.map(function(dIso) {
@@ -3613,7 +3629,8 @@ html += '<input id="fcast-ca-n1-inp" type="number" min="0" value="' + Math.round
 html += '<span class="font-bold text-stone-600">€</span>';
 html += '</div>';
 html += '<span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-sky-50 text-sky-900 border border-sky-200">🎒 ' + esc(shopMeta.zone) + '</span>';
-html += '<button type="button" id="open-copy-days-btn" class="rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold px-3 py-2">📋 Copier un jour → plusieurs jours</button>';
+html += '<button type="button" id="open-copy-days-btn" class="rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold px-3 py-2">📋 Reporter / Copier en masse</button>';
+html += '<button type="button" id="open-clear-days-btn" class="rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 text-xs font-bold px-3 py-2">🗑️ Effacer en masse</button>';
 html += '<button type="button" id="toggle-julvis-panel-btn" class="rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-3 py-2">🤖 Conseils Julius IA</button>';
 html += (canManageProductDoughMargin() ? '<button type="button" id="fcast-prod-margin-btn" class="rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-3 py-2">➕ Marge Pâte / Pétrie</button>' : '') + '<button type="button" id="fcast-manage-prods-btn" class="rounded-xl bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold px-3 py-2">➕/🗑️ Produits & Liens</button><button type="button" id="print-trat-pat-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-2">🖨️ Imprimer Prévisions Traiteur / Pâtisserie</button>';
 html += '</div></div>';
@@ -3743,12 +3760,16 @@ const vac = getVacationForDate(dIso);
 const hol = getHolidayName(dIso);
 const calc = dayCalcs[idx];
 const isValidated = !!(shop.validatedDates && shop.validatedDates[dIso]);
+const isPastDay = dIso < todayISO();
+const isDayLocked = isForecastDateLocked(dIso);
 const opSt = getShopOpeningStatus(shopId, dIso);
 const headBg = !opSt.isOpen ? 'bg-slate-200' : (calc.caStatus === 'UNDER' ? 'bg-amber-50' : (calc.caStatus === 'OVER' ? 'bg-rose-50' : 'bg-stone-100'));
 html += '<th colspan="3" class="p-2 border-r border-stone-300 min-w-[190px] align-top ' + headBg + '">';
 html += '<div class="flex items-center justify-between gap-1">';
 html += '<span class="font-extrabold text-stone-900 text-xs">' + WEEK_LABELS[idx] + ' ' + formatShortFR(dIso) + '</span>';
-if (isValidated) html += '<span class="text-[9px] bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded font-bold" title="Journée validée dans l\'historique">✓ Validé</span>';
+if (isDayLocked) html += '<span class="text-[9px] bg-stone-800 text-amber-300 px-1.5 py-0.2 rounded font-bold" title="Jour dépassé : enregistré automatiquement et verrouillé (Direction uniquement)">🔒 Archivé</span>';
+else if (isPastDay && session.role === 'direction') html += '<span class="text-[9px] bg-amber-200 text-amber-950 px-1.5 py-0.2 rounded font-bold" title="Jour dépassé (modifiable par la Direction)">🔓 Passé (Admin)</span>';
+else if (isValidated) html += '<span class="text-[9px] bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded font-bold" title="Journée validée dans l\'historique">✓ Validé</span>';
 html += '</div>';
 html += '<button type="button" data-edit-weather="' + dIso + '" class="mt-1 w-full text-left rounded-lg bg-white/90 hover:bg-white border border-stone-200 px-2 py-1 flex items-center justify-between text-[10px]" title="Cliquer pour renseigner/corriger la météo de ce jour">';
 if (w) {
@@ -3808,7 +3829,8 @@ const prevN1Val = getHistoricalRealQty(shop, addDaysISO(dIso, -364), p.id);
 html += '<td class="px-1 py-1.5 text-center text-[11px] text-slate-500 bg-stone-50/70 border-r border-stone-100 font-medium">' + (prevS1Val !== '' ? prevS1Val : '') + '</td>';
 html += '<td class="px-1 py-1.5 text-center text-[11px] text-slate-500 bg-stone-50/70 border-r border-stone-100 font-medium">' + (prevN1Val !== '' ? prevN1Val : '') + '</td>';
 html += '<td class="px-1.5 py-1 text-center border-r border-stone-300">';
-html += '<input type="number" min="0" data-fcast-date="' + dIso + '" data-fcast-pid="' + p.id + '" value="' + curVal + '" class="fcast-inp w-14 rounded-lg border border-stone-300 focus:border-amber-600 focus:ring-1 focus:ring-amber-500 px-1.5 py-1 text-center font-extrabold text-stone-900 text-xs">';
+const cellLocked = isForecastDateLocked(dIso);
+html += '<input type="number" min="0" data-fcast-date="' + dIso + '" data-fcast-pid="' + p.id + '" value="' + curVal + '"' + (cellLocked ? ' disabled title="Date dépassée : verrouillée (Admin uniquement)"' : '') + ' class="fcast-inp w-14 rounded-lg border ' + (cellLocked ? 'border-stone-200 bg-stone-100 text-stone-500 cursor-not-allowed' : 'border-stone-300 focus:border-amber-600 focus:ring-1 focus:ring-amber-500 text-stone-900') + ' px-1.5 py-1 text-center font-extrabold text-xs">';
 if (autoT > 0) {
 html += '<div class="text-[9.5px] font-bold text-emerald-700 mt-0.5" title="Ajouté automatiquement aux pétries pour le Traiteur">+' + autoT + ' tr.</div>';
 }
@@ -3914,6 +3936,7 @@ b.onclick = function() { session.familyFilter = b.getAttribute('data-fam-btn'); 
 container.querySelectorAll('.fcast-inp').forEach(function(inp) {
 inp.oninput = function() {
 const dIso = inp.getAttribute('data-fcast-date');
+if (isForecastDateLocked(dIso)) return;
 const pid = inp.getAttribute('data-fcast-pid');
 const val = clampNum(inp.value, 0, 50000, 0);
 ensureDayForecastExists(shop, dIso)[pid] = val; markShopDayDirty(shopId, dIso);
@@ -3928,6 +3951,7 @@ pushCloudDeltaDebounced('forecast', 600);
 };
 inp.onchange = function() {
 const dIso = inp.getAttribute('data-fcast-date');
+if (isForecastDateLocked(dIso)) return;
 const pid = inp.getAttribute('data-fcast-pid');
 const val = Math.max(0, Number(inp.value) || 0);
 ensureDayForecastExists(shop, dIso)[pid] = val; markShopDayDirty(shopId, dIso);
@@ -3972,6 +3996,8 @@ if (caN1Inp) caN1Inp.onchange = function(e) {
   showToast('💾 CA N-1 enregistré pour la semaine');
 };
 document.getElementById('open-copy-days-btn').onclick = openCopyDayModal;
+const clrBtn = document.getElementById('open-clear-days-btn');
+if (clrBtn) clrBtn.onclick = openClearDaysModal;
 document.getElementById('apply-s1-n1-week-btn').onclick = function() {
 let updatedCells = 0;
 weekDates.forEach(function(dIso) {
@@ -4095,19 +4121,63 @@ document.getElementById('cp-exec-btn').onclick = function() {
 const srcDate = document.getElementById('cp-src-day').value;
 const srcMap = ensureDayForecastExists(shop, srcDate);
 let count = 0;
+let skippedPast = 0;
 document.querySelectorAll('.cp-dst-cb:checked').forEach(function(cb) {
-if (cb.value !== srcDate) {
+if (cb.value === srcDate) return;
+if (isForecastDateLocked(cb.value)) { skippedPast++; return; }
 shop.dailyForecasts[cb.value] = JSON.parse(JSON.stringify(srcMap)); markShopDayDirty(session.activeShopId, cb.value);
 shop.validatedDates[cb.value] = Date.now();
 count++;
-}
 });
+if (skippedPast > 0) showToast('🔒 ' + skippedPast + ' jour(s) dépassé(s) ignoré(s) (verrouillé Direction)', 'warn');
 if (!count) { showToast('Cochez au moins un jour cible différent du jour source', 'warn'); return; }
 shop.updatedAt = Date.now();
 pushCloudDelta('forecast');
 closeModal();
 renderTabForecast();
 showToast('✅ Prévisions copiées à l\'identique sur ' + count + ' jour(s)');
+};
+}
+
+function openClearDaysModal() {
+const shopId = (session.activeShopId === 'ALL_NETWORK' ? SHOPS[0].id : session.activeShopId);
+const shop = state.shops[shopId];
+const weekDates = getWeekDatesFromMonday(session.weekMondayISO);
+const isAdmin = session.role === 'direction';
+let h = '<div class="space-y-4 text-xs">';
+h += '<div class="rounded-xl bg-rose-50 border border-rose-300 p-3 text-rose-950 font-medium">🗑️ <strong>Effacement en masse des prévisions :</strong> Cochez les jours à remettre à 0.' + (isAdmin ? ' (Mode Admin : vous pouvez aussi effacer les jours dépassés).' : ' Les jours dépassés sont automatiquement enregistrés et verrouillés : seule la Direction peut les modifier ou les effacer.') + '</div>';
+h += '<div><label class="block font-bold mb-1.5">Jours à effacer (remise à 0 de tous les produits) :</label><div class="grid grid-cols-2 sm:grid-cols-4 gap-2">';
+weekDates.forEach(function(dIso, idx) {
+const locked = isForecastDateLocked(dIso);
+h += '<label class="flex items-center gap-2 p-2 rounded-xl border ' + (locked ? 'border-stone-200 bg-stone-100 opacity-60 cursor-not-allowed' : 'border-rose-200 bg-rose-50/40 cursor-pointer') + '"><input type="checkbox" value="' + dIso + '"' + (locked ? ' disabled' : '') + ' class="clr-dst-cb w-4 h-4 accent-rose-700"><span class="font-semibold">' + WEEK_LABELS[idx] + ' ' + formatShortFR(dIso) + (locked ? ' 🔒' : '') + '</span></label>';
+});
+h += '</div></div>';
+h += '<div class="flex flex-wrap items-center justify-between gap-2">';
+h += '<button type="button" id="clr-check-unlocked-btn" class="rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold px-3 py-2">Tout cocher (jours autorisés)</button>';
+h += '<button type="button" id="clr-exec-btn" class="rounded-xl bg-rose-700 hover:bg-rose-800 text-white font-bold px-4 py-2.5">🗑️ Effacer les prévisions cochées</button>';
+h += '</div></div>';
+openModal('Effacer des prévisions en masse', h, false);
+document.getElementById('clr-check-unlocked-btn').onclick = function() {
+document.querySelectorAll('.clr-dst-cb:not(:disabled)').forEach(function(cb) { cb.checked = true; });
+};
+document.getElementById('clr-exec-btn').onclick = function() {
+let count = 0;
+document.querySelectorAll('.clr-dst-cb:checked').forEach(function(cb) {
+const dIso = cb.value;
+if (isForecastDateLocked(dIso)) return;
+const zeroMap = {};
+state.products.forEach(function(p) { zeroMap[p.id] = 0; });
+shop.dailyForecasts[dIso] = zeroMap;
+markShopDayDirty(shopId, dIso);
+if (dIso >= todayISO() && shop.validatedDates) delete shop.validatedDates[dIso];
+count++;
+});
+if (!count) { showToast('Cochez au moins un jour autorisé à effacer', 'warn'); return; }
+shop.updatedAt = Date.now();
+pushCloudDelta('forecast');
+closeModal();
+renderTabForecast();
+showToast('🗑️ Prévisions effacées sur ' + count + ' jour(s)');
 };
 }
 function openImportHistoryModal() {
@@ -10107,20 +10177,39 @@ saveLocal(false); pushCloudDelta('catalog'); renderAdminCatalogTab(); showToast(
 });
 }
 
+function focusNetworkSection(targetTabId, matchText) {
+const dest = document.getElementById('tab-' + targetTabId);
+if (!dest) return;
+const netEl = document.getElementById('tab-network');
+if (!netEl) return;
+netEl.classList.remove('hidden');
+renderTabNetwork().then(function() {
+const kids = Array.prototype.slice.call(netEl.children);
+let picked = null;
+for (let i = 0; i < kids.length; i++) {
+if (kids[i].textContent && kids[i].textContent.indexOf(matchText) !== -1) {
+picked = kids[i];
+break;
+}
+}
+dest.innerHTML = '';
+if (picked) {
+dest.appendChild(picked);
+} else {
+dest.innerHTML = '<div class="bg-white rounded-2xl border border-stone-200 p-4 text-xs text-slate-600">Contenu en cours de chargement...</div>';
+}
+netEl.classList.add('hidden');
+});
+}
+
 function renderAdminRightsTab() {
 if (session.role !== 'direction') return;
-const container = document.getElementById('tab-admin_rights');
-if (!container) return;
-container.innerHTML = '<div class="bg-white rounded-2xl border border-stone-200 p-4 text-xs text-slate-600">Gérez les droits de chaque profil et les accès sur mesure dans <strong>Supervision & Alertes</strong> (ou utilisez le bouton ci-dessous). <button type="button" id="go-full-net-rights" class="ml-2 rounded-xl bg-amber-700 text-white font-bold px-3 py-1.5">Ouvrir Supervision & Droits →</button></div>';
-document.getElementById('go-full-net-rights').onclick = function() { switchTab('network'); };
+focusNetworkSection('admin_rights', 'Gestion des Vues (Onglets & Sous-onglets)');
 }
 
 function renderAdminDeployTab() {
 if (session.role !== 'direction') return;
-const container = document.getElementById('tab-admin_deploy');
-if (!container) return;
-container.innerHTML = '<div class="bg-white rounded-2xl border border-stone-200 p-4 text-xs text-slate-600">Sauvegardes 00h00 et déploiement GitHub/Vercel sont accessibles dans <strong>Supervision & Alertes</strong>. <button type="button" id="go-full-net-deploy" class="ml-2 rounded-xl bg-emerald-700 text-white font-bold px-3 py-1.5">Ouvrir Sauvegardes & MAJ Site →</button></div>';
-document.getElementById('go-full-net-deploy').onclick = function() { switchTab('network'); };
+focusNetworkSection('admin_deploy', 'Sauvegardes Automatiques de Minuit (00h00)');
 }
 
 function renderActiveTab() {
