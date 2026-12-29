@@ -11834,7 +11834,7 @@ state.locks[lkKey] = { deviceId: DEVICE_ID, ts: Date.now(), revokedAt: 0 };
 }
 }
 }
-pullRtdbEventsFallback();
+pollRtdbEventsFallback();
 pullCloudDeltas(false);
 }, 2500);
 }
