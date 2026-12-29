@@ -2423,6 +2423,20 @@ function pullRtdbSnapshotOnStart() {
       }
     }).catch(function() {});
 }
+
+function pollRtdbEventsFallback() {
+  const baseUrl = getRtdbUrl();
+  if (!baseUrl) return;
+  fetch(baseUrl + '/portal_events.json?orderBy=%22ts%22&limitToLast=20', { cache: 'no-store' })
+    .then(function(r) { return r.ok ? r.json() : null; })
+    .then(function(data) {
+      if (!data || typeof data !== 'object') return;
+      Object.keys(data).forEach(function(k) {
+        if (data[k]) applyRtdbIncomingEvent(data[k]);
+      });
+    }).catch(function() {});
+}
+
 // ===== FIN MOTEUR RTDB =====
 
 
@@ -4310,9 +4324,11 @@ const customAcc = check.customAccess || null;
 const lockKey = customAcc ? ('custom_' + customAcc.id) : profile;
 const lock = state.locks[lockKey];
 const now = Date.now();
-if (!forceTakeover && profile !== 'direction' && lock && lock.deviceId !== DEVICE_ID && (now - lock.ts < 90000)) {
-pendingTakeoverProfile = profile;
-document.getElementById('login-lock-msg').textContent = 'Ce profil est actuellement ouvert sur un autre poste (actif il y a ' + Math.round((now - lock.ts) / 1000) + 's).';
+if (!forceTakeover && lock && lock.deviceId && lock.deviceId !== DEVICE_ID && (now - (Number(lock.ts) || 0) < 90000)) {
+pendingTakeoverProfile = null;
+document.getElementById('login-lock-msg').textContent = '🔒 Connexion bloquée : ce profil est déjà ouvert sur un autre poste (actif il y a ' + Math.round((now - Number(lock.ts)) / 1000) + 's). Une seule connexion est autorisée à la fois. Déconnectez l\'autre poste ou attendez ~90s.';
+const tkBtn = document.getElementById('force-takeover-btn');
+if (tkBtn) tkBtn.classList.add('hidden');
 lockBox.classList.remove('hidden');
 return;
 }
@@ -8235,6 +8251,20 @@ html += '<input id="sec-net-key" type="password" value="' + esc(secCfg.networkKe
 html += '<button type="button" id="sec-save-key-btn" class="rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold px-3 py-1.5">Signer Canal</button>';
 html += '<button type="button" id="sec-toggle-cloud-btn" class="rounded-lg font-bold px-3 py-1.5 ' + (secCfg.cloudEnabled !== false ? 'bg-emerald-700 text-white' : 'bg-rose-700 text-white') + '">' + (secCfg.cloudEnabled !== false ? '☁️ Cloud ON' : '🔒 Cloud OFF (100% Local)') + '</button>';
 html += '</div></div>';
+html += '<div class="bg-emerald-950 text-white rounded-2xl border-2 border-emerald-500 shadow-sm p-4 space-y-2.5 text-xs">';
+html += '<div class="flex flex-wrap items-center justify-between gap-2">';
+html += '<div><div class="font-extrabold text-sm text-emerald-300">⚡ Temps Réel Firebase Realtime Database (Live 9 Boutiques)</div>';
+html += '<div class="text-emerald-100/80 mt-0.5">Collez l\'URL de votre base Firebase RTDB (ex: https://votre-projet-default-rtdb.europe-west1.firebasedatabase.app). Double canal : flux SSE instantané + secours polling toutes les 2,5 s.</div></div>';
+html += '<span id="rtdb-admin-status-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ' + (getRtdbUrl() ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-stone-950') + '">' + (getRtdbUrl() ? '✅ URL configurée' : '⏳ Non configurée') + '</span>';
+html += '</div>';
+html += '<div class="flex flex-wrap items-center gap-2">';
+html += '<input id="adm-rtdb-url-inp" type="url" value="' + esc(getRtdbUrl()) + '" placeholder="https://votre-base-default-rtdb.europe-west1.firebasedatabase.app" class="flex-1 min-w-[260px] rounded-lg bg-stone-900 border border-emerald-400/60 text-white px-3 py-2 font-mono text-xs">';
+html += '<button type="button" id="adm-rtdb-save-btn" class="rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3.5 py-2">💾 Enregistrer</button>';
+html += '<button type="button" id="adm-rtdb-test-btn" class="rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold px-3.5 py-2">🧪 Tester</button>';
+html += '<button type="button" id="adm-rtdb-syncnow-btn" class="rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold px-3.5 py-2">🔄 Pousser l\'état complet</button>';
+html += '</div>';
+html += '<div id="adm-rtdb-diag" class="text-[11px] text-emerald-200/90">Astuce : créez une base en mode test dans Firebase Console → Realtime Database, puis collez l\'URL ci-dessus.</div>';
+html += '</div>';
 html += '<div class="bg-white rounded-2xl border-2 border-rose-200 shadow-sm p-4 space-y-3">';
 html += '<div class="flex flex-wrap items-center justify-between gap-3">';
 html += '<div><h2 class="font-extrabold text-base text-stone-900 flex items-center gap-2">🚨 Centre d\'Alertes CA Objectif (Direction)</h2>';
@@ -8629,6 +8659,57 @@ html += '<div class="font-bold text-slate-900">💬 État de la liaison GitHub &
 html += '<div id="gh-diag-msg">Cliquez sur <strong>🧪 Tester Connexion GitHub</strong> pour vérifier si votre navigateur peut joindre GitHub et envoyer un fichier.</div>';
 html += '</div></div>';
 container.innerHTML = html;
+const rtdbSaveBtn = document.getElementById('adm-rtdb-save-btn');
+if (rtdbSaveBtn) {
+  rtdbSaveBtn.onclick = function() {
+    const val = (document.getElementById('adm-rtdb-url-inp').value || '').trim();
+    saveRtdbUrl(val);
+    const diag = document.getElementById('adm-rtdb-diag');
+    if (diag) diag.textContent = val ? '✅ URL enregistrée et flux temps réel relancé.' : 'ℹ️ URL effacée (retour en mode local / ntfy).';
+    showToast(val ? '⚡ Firebase RTDB enregistré & connecté' : 'ℹ️ Firebase RTDB désactivé');
+    renderTabNetwork();
+  };
+}
+const rtdbTestBtn = document.getElementById('adm-rtdb-test-btn');
+if (rtdbTestBtn) {
+  rtdbTestBtn.onclick = async function() {
+    const val = (document.getElementById('adm-rtdb-url-inp').value || '').trim().replace(/\/+$/, '');
+    const diag = document.getElementById('adm-rtdb-diag');
+    if (!val || !/^https:\/\//.test(val)) {
+      if (diag) diag.textContent = '⚠️ Collez une URL valide commençant par https://';
+      return;
+    }
+    if (diag) diag.textContent = '⏳ Test lecture/écriture en cours...';
+    try {
+      const rGet = await fetch(val + '/portal_events.json', { cache: 'no-store' });
+      if (!rGet.ok) {
+        if (diag) diag.textContent = '❌ Erreur HTTP ' + rGet.status + ' (vérifiez les règles Firebase : read/write true pour le test).';
+        return;
+      }
+      if (diag) diag.textContent = '✅ Connexion Firebase RTDB réussie ! Lecture OK (HTTP 200). Cliquez sur "Enregistrer" pour activer le live.';
+      showToast('✅ Test Firebase RTDB OK !');
+    } catch (err) {
+      if (diag) diag.textContent = '❌ Impossible de joindre Firebase (' + (err && err.message ? err.message : 'CORS / bloqué') + ').';
+    }
+  };
+}
+const rtdbSyncNowBtn = document.getElementById('adm-rtdb-syncnow-btn');
+if (rtdbSyncNowBtn) {
+  rtdbSyncNowBtn.onclick = function() {
+    const val = getRtdbUrl();
+    if (!val) { showToast('Enregistrez d\'abord une URL Firebase RTDB', 'warn'); return; }
+    fetch(val + '/portal_snapshot.json', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(state)
+    }).then(function(r) {
+      if (r && r.ok) showToast('✅ État complet poussé vers Firebase RTDB !');
+      else showToast('Erreur push Firebase (' + (r ? r.status : '?') + ')', 'error');
+    }).catch(function() {
+      showToast('Impossible de joindre Firebase RTDB', 'error');
+    });
+  };
+}
 document.getElementById('sec-save-key-btn').onclick = function() {
 if (!state.securitySettings) state.securitySettings = { cloudEnabled: true, networkKey: '' };
 state.securitySettings.networkKey = document.getElementById('sec-net-key').value.trim();
@@ -11732,6 +11813,7 @@ state.locks[lkKey] = { deviceId: DEVICE_ID, ts: Date.now(), revokedAt: 0 };
 }
 }
 }
+pullRtdbEventsFallback();
 pullCloudDeltas(false);
 }, 2500);
 }
