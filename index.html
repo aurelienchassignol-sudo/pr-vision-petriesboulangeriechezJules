@@ -302,7 +302,12 @@ table{border-collapse:collapse}ul{list-style:none;padding:0;margin:0}h1,h2,h3,p{
 <section id="tab-mad_list" class="tab-panel hidden space-y-4"></section>
 <section id="tab-sos_list" class="tab-panel hidden space-y-4"></section>
 <section id="tab-rh_validation" class="tab-panel hidden space-y-4"></section>
+<section id="tab-section_summary" class="tab-panel hidden space-y-4"></section>
 <section id="tab-network" class="tab-panel hidden space-y-5"></section>
+<section id="tab-admin_catalog" class="tab-panel hidden space-y-5"></section>
+<section id="tab-admin_rights" class="tab-panel hidden space-y-5"></section>
+<section id="tab-admin_deploy" class="tab-panel hidden space-y-5"></section>
+
 </main>
 <footer class="bg-white border-t border-stone-200 py-2.5 px-4 text-xs text-slate-600">
 <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-2">
@@ -1875,7 +1880,10 @@ id: 'network',
 label: '🔐 Admin & Supervision',
 adminOnly: true,
 subTabs: [
-{ id: 'network', label: 'Supervision, Droits Profils, Alertes & MAJ Site', adminOnly: true }
+{ id: 'network', label: 'Supervision & Alertes', adminOnly: true },
+{ id: 'admin_catalog', label: 'Catalogues Farines & MP (+/-)', adminOnly: true },
+{ id: 'admin_rights', label: 'Droits Profils & Accès', adminOnly: true },
+{ id: 'admin_deploy', label: 'Sauvegardes, Zelty & MAJ Site', adminOnly: true }
 ]
 }
 ];
@@ -1896,7 +1904,7 @@ if (session.role === 'direction') {
 return {
 isAdmin: true,
 mainTabs: ['production', 'commerce_engagements', 'vph_rh', 'network'],
-subTabs: ['overview', 'forecast', 'petries', 'flour', 'raw_materials', 'ft', 'commerce', 'commitments', 'vph_calc', 'mad_list', 'sos_list', 'rh_validation', 'network']
+subTabs: ['overview', 'forecast', 'petries', 'flour', 'raw_materials', 'ft', 'commerce', 'commitments', 'vph_calc', 'mad_list', 'sos_list', 'rh_validation', 'network', 'admin_catalog', 'admin_rights', 'admin_deploy']
 };
 }
 if (session.role === 'custom' && session.customAccessId) {
@@ -1935,7 +1943,7 @@ return mt.subTabs.some(function(st) { return !st.adminOnly && perms.subTabs.inde
 function canAccessTab(subTabId) {
 const perms = getProfilePermissionsForSession();
 if (perms.isAdmin) return true;
-if (subTabId === 'network' || subTabId === 'rh_validation') return false;
+if (subTabId === 'network' || subTabId === 'rh_validation' || subTabId === 'admin_catalog' || subTabId === 'admin_rights' || subTabId === 'admin_deploy') return false;
 const parentMain = getMainTabForSubTab(subTabId);
 if (perms.mainTabs.indexOf(parentMain) === -1) return false;
 return perms.subTabs.indexOf(subTabId) !== -1;
@@ -5257,7 +5265,7 @@ html += '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 font-
 html += '</div>';
 html += '<button type="button" id="autofill-flour-btn" class="rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold px-3 py-2">⚡ Calculer depuis Pétries (' + rng.daysCount + 'j)</button>';
 html += '<button type="button" id="toggle-hide-unord-btn" class="rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-semibold px-3 py-2">' + (session.hideUnorderable ? 'Afficher toutes les réf.' : 'Masquer non-commandables') + '</button>';
-html += '<button type="button" id="open-add-flour-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-2">➕ Ajouter Farine / Fournisseur</button>';
+
 html += '</div></div>';
 html += '<div class="bg-amber-50/70 rounded-xl border border-amber-200 p-3 grid grid-cols-1 lg:grid-cols-3 gap-3 text-xs">';
 html += '<div class="flex flex-wrap items-center gap-2">';
@@ -5302,22 +5310,20 @@ html += '<button type="button" data-pdf-sup="' + sup.id + '" class="rounded-xl b
 html += '<button type="button" data-mail-sup="' + sup.id + '" class="rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold px-3 py-2">✉️ Envoyer Commande (' + (sup.emails || []).length + ' mails + copie magasin)</button>';
 html += '</div></div>';
 html += '<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="bg-stone-50 text-slate-600 border-b border-stone-200"><tr>';
-html += '<th class="p-2.5 text-center w-16">Actif</th><th class="p-2.5 text-left w-36">Code Réf. Fourn.</th><th class="p-2.5 text-left">Désignation Farine</th><th class="p-2.5 text-center w-20">Sac (kg)</th><th class="p-2.5 text-center w-32">Conso (' + formatShortFR(rng.startDate) + '→' + formatShortFR(rng.endDate) + ')</th><th class="p-2.5 text-center w-24">Stock (kg)</th><th class="p-2.5 text-center w-24">Sacs Cde</th><th class="p-2.5 text-right w-24">Poids</th><th class="p-2.5 text-center w-12">Suppr.</th>';
+html += '<th class="p-2.5 text-left w-36">Code Réf. Fourn.</th><th class="p-2.5 text-left">Désignation Farine</th><th class="p-2.5 text-center w-20">Sac (kg)</th><th class="p-2.5 text-center w-32">Conso (' + formatShortFR(rng.startDate) + '→' + formatShortFR(rng.endDate) + ')</th><th class="p-2.5 text-center w-24">Stock (kg)</th><th class="p-2.5 text-center w-24">Sacs Cde</th><th class="p-2.5 text-right w-24">Poids</th>';
 html += '</tr></thead><tbody class="divide-y divide-stone-100">';
 supFlours.forEach(function(fl) {
 const ord = shop.flourOrder[fl.id] || { bags: 0, stockKg: 0 };
 const consoPeriodKg = (periodKgMap[fl.code] || 0).toFixed(1);
 const lineKg = (fl.orderable ? (Number(ord.bags) || 0) * (Number(fl.bagKg) || 25) : 0);
 html += '<tr class="' + (fl.orderable ? 'hover:bg-amber-50/30' : 'bg-stone-50 opacity-60') + '">';
-html += '<td class="p-2 text-center"><input type="checkbox" data-fl-toggle="' + fl.id + '"' + (fl.orderable ? ' checked' : '') + ' class="w-4 h-4 accent-amber-700"></td>';
-html += '<td class="p-2"><input type="text" data-fl-ref="' + fl.id + '" value="' + esc(fl.refCode || '') + '" class="w-full rounded-lg border border-stone-300 px-2 py-1 text-xs font-mono font-bold text-amber-900 bg-amber-50/40"></td>';
-html += '<td class="p-2"><input type="text" data-fl-name="' + fl.id + '" value="' + esc(fl.name) + '" class="w-full rounded-lg border border-transparent hover:border-stone-300 focus:border-amber-600 px-2 py-1 text-xs font-semibold text-stone-800"></td>';
-html += '<td class="p-2 text-center"><input type="number" min="1" data-fl-bagkg="' + fl.id + '" value="' + fl.bagKg + '" class="w-16 rounded-lg border border-stone-300 px-1.5 py-1 text-center font-semibold"></td>';
+html += '<td class="p-2 font-mono font-bold text-amber-900">' + esc(fl.refCode || '—') + '</td>';
+html += '<td class="p-2 font-semibold text-stone-800">' + esc(fl.name) + '</td>';
+html += '<td class="p-2 text-center font-semibold">' + fl.bagKg + ' kg</td>';
 html += '<td class="p-2 text-center text-slate-600 font-medium">' + consoPeriodKg + ' kg/' + rng.daysCount + 'j</td>';
 html += '<td class="p-2 text-center"><input type="number" min="0" data-fl-stock="' + fl.id + '" value="' + (ord.stockKg || 0) + '" class="w-16 rounded-lg border border-stone-300 px-1.5 py-1 text-center"></td>';
 html += '<td class="p-2 text-center"><input type="number" min="0" data-fl-bags="' + fl.id + '" value="' + (ord.bags || 0) + '"' + (!fl.orderable ? ' disabled' : '') + ' class="w-16 rounded-lg border border-amber-400 bg-amber-50 px-1.5 py-1 text-center font-extrabold text-stone-900"></td>';
 html += '<td class="p-2 text-right font-bold ' + (lineKg > 0 ? 'text-emerald-700' : 'text-slate-400') + '">' + lineKg + ' kg</td>';
-html += '<td class="p-2 text-center"><button type="button" data-fl-del="' + fl.id + '" class="text-rose-500 hover:text-rose-700 font-bold">🗑️</button></td>';
 html += '</tr>';
 });
 html += '</tbody></table></div></div>';
@@ -6167,9 +6173,7 @@ html += '<div class="flex flex-wrap items-center gap-2">';
 html += '<div class="flex items-center gap-1.5 bg-emerald-50 border border-emerald-300 rounded-xl px-2.5 py-1.5 text-xs"><label class="font-bold text-emerald-950">📅 Livraison souhaitée :</label><input id="rm-delivery-date-inp" type="date" value="' + esc(desiredDate) + '" class="rounded-lg border border-emerald-400 bg-white px-2 py-1 text-xs font-extrabold text-emerald-950"></div>';
 html += '<button type="button" id="rm-pdf-active-btn" class="rounded-xl bg-stone-800 hover:bg-stone-700 text-white text-xs font-bold px-3.5 py-2">📄 BDC PDF (' + filledCount + ' ligne(s))</button>';
 html += '<button type="button" id="rm-validate-send-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold px-4 py-2">✅ Valider & Envoyer par Mail (' + filledCount + ')</button>';
-if (canManageRawMaterialsCatalog()) {
-  html += '<button type="button" id="rm-add-ref-btn" class="rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-3.5 py-2">➕ Ajouter référence</button>';
-}
+
 html += '</div></div>';
 
 // Sous-onglets Fournisseurs
@@ -6213,14 +6217,14 @@ const allSections = sectionsOrder.concat(extraSections);
 
 html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">';
 html += '<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="bg-stone-100 text-slate-700 border-b border-stone-200"><tr>';
-html += '<th class="p-2.5 text-left w-28">CODE</th><th class="p-2.5 text-left">DÉSIGNATION</th><th class="p-2.5 text-center w-36">COLISAGE</th><th class="p-2.5 text-center w-28">COMMANDE</th>' + (canManageRawMaterialsCatalog() ? '<th class="p-2.5 text-center w-16">RETIRER</th>' : '');
+html += '<th class="p-2.5 text-left w-28">CODE</th><th class="p-2.5 text-left">DÉSIGNATION</th><th class="p-2.5 text-center w-36">COLISAGE</th><th class="p-2.5 text-center w-28">COMMANDE</th>'';
 html += '</tr></thead><tbody class="divide-y divide-stone-100">';
 
 let shownCount = 0;
 allSections.forEach(function(secName) {
   const secItems = filteredItems.filter(function(x) { return (x.section || 'AUTRES') === secName; });
   if (!secItems.length) return;
-  html += '<tr class="bg-stone-800 text-amber-300 font-extrabold"><td colspan="' + (canManageRawMaterialsCatalog() ? '5' : '4') + '" class="px-3 py-1.5 text-[11px] tracking-wider uppercase">' + esc(secName) + ' (' + secItems.length + ')</td></tr>';
+  html += '<tr class="bg-stone-800 text-amber-300 font-extrabold"><td colspan="'4'" class="px-3 py-1.5 text-[11px] tracking-wider uppercase">' + esc(secName) + ' (' + secItems.length + ')</td></tr>';
   secItems.forEach(function(rm) {
     shownCount++;
     const ord = shop.rawMatOrder[rm.id] || { stock: 0, packs: 0 };
@@ -6230,9 +6234,7 @@ allSections.forEach(function(secName) {
     html += '<td class="p-2 font-bold text-stone-900">' + esc(rm.name) + '</td>';
     html += '<td class="p-2 text-center text-slate-700 font-semibold">' + esc(rm.unit || '—') + '</td>';
     html += '<td class="p-2 text-center"><input type="number" min="0" data-rm-packs="' + esc(rm.id) + '" value="' + (packsVal > 0 ? packsVal : '') + '" placeholder="0" class="w-20 rounded-lg border ' + (packsVal > 0 ? 'border-emerald-500 bg-white text-emerald-900' : 'border-amber-400 bg-amber-50 text-stone-900') + ' px-2 py-1 text-center font-extrabold"></td>';
-    if (canManageRawMaterialsCatalog()) {
-      html += '<td class="p-2 text-center"><button type="button" data-rm-remove="' + esc(rm.id) + '" class="rounded bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold px-2 py-0.5 text-[11px]" title="Retirer cette référence">🗑️</button></td>';
-    }
+
     html += '</tr>';
   });
 });
@@ -8542,6 +8544,10 @@ pushCloudDelta('commitments');
 closeModal();
 if (typeof onSavedCallback === 'function') onSavedCallback();
 else if (session.tab === 'network') renderTabNetwork();
+else if (session.tab === 'admin_catalog') renderAdminCatalogTab();
+else if (session.tab === 'admin_rights') renderAdminRightsTab();
+else if (session.tab === 'admin_deploy') renderAdminDeployTab();
+else if (session.tab === 'section_summary') renderSectionSummary(session.mainTab);
 else renderTabCommitments();
 showToast('✅ Engagement "' + draft.title + '" enregistré et publié aux boutiques');
 };
@@ -9912,6 +9918,210 @@ showToast('🏪 Bascule sur le pilotage de ' + sid);
 });
 }
 
+
+function renderSectionSummary(mainTabId) {
+const mt = NAV_STRUCTURE.find(function(m) { return m.id === mainTabId; }) || NAV_STRUCTURE[0];
+const scheme = getMainTabColorScheme(mt.id);
+const shopId = (session.activeShopId === 'ALL_NETWORK' ? SHOPS[0].id : session.activeShopId);
+const shop = state.shops[shopId];
+const shopMeta = SHOPS.find(function(s) { return s.id === shopId; }) || SHOPS[0];
+const weekDates = getWeekDatesFromMonday(session.weekMondayISO);
+const calc0 = computeDateProduction(shop, weekDates[0]);
+let weekCA = 0, weekObj = 0;
+weekDates.forEach(function(dIso) {
+const c = computeDateProduction(shop, dIso);
+weekCA += c.estimatedCA;
+weekObj += c.targetCA;
+});
+const openSos = (state.sosList || []).filter(function(x) { return x.status !== 'VALIDATED'; }).length;
+const openAlerts = (state.caAlertsLog || []).filter(function(a) { return a.status !== 'ACK'; }).length;
+
+let h = '<div class="bg-white rounded-2xl border-2 border-stone-200 shadow-sm p-5 space-y-4">';
+h += '<div class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 pb-3">';
+h += '<div><span class="text-[11px] font-extrabold uppercase px-2.5 py-0.5 rounded-full ' + scheme.badgeCls + '">Résumé de l'onglet</span>';
+h += '<h2 class="text-lg font-extrabold text-stone-900 mt-1.5">' + esc(mt.label) + ' — ' + esc(session.role === 'direction' && session.activeShopId === 'ALL_NETWORK' ? 'Réseau 9 Boutiques' : shopMeta.name) + '</h2>';
+h += '<p class="text-xs text-slate-500 mt-0.5">Aperçu rapide avant d'ouvrir l'un des sous-onglets ci-dessous.</p></div>';
+h += '</div>';
+
+h += '<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">';
+if (mainTabId === 'production') {
+h += '<div class="rounded-xl bg-amber-50 border border-amber-200 p-3.5"><div class="font-bold text-amber-900">Pétries ' + esc(formatShortFR(weekDates[0])) + '</div><div class="text-xl font-extrabold text-stone-900 mt-1">' + calc0.totalBreadPieces + ' pces</div><div class="text-slate-600 mt-0.5">' + (state.flours || []).length + ' farines • ' + (state.rawMaterials || []).length + ' réf. MP</div></div>';
+h += '<div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3.5"><div class="font-bold text-emerald-900">Levain J+1</div><div class="text-xl font-extrabold text-emerald-900 mt-1">' + fmtG(calc0.levainEveningForJ1.totalProduceG) + '</div><div class="text-slate-600 mt-0.5">Pour ' + esc(formatShortFR(addDaysISO(weekDates[0], 1))) + '</div></div>';
+h += '<div class="rounded-xl bg-stone-50 border border-stone-200 p-3.5"><div class="font-bold text-stone-800">Fiches Techniques</div><div class="text-xl font-extrabold text-stone-900 mt-1">' + (state.fts || []).length + ' FT</div><div class="text-slate-600 mt-0.5">Réseau & Fêtes</div></div>';
+} else if (mainTabId === 'commerce_engagements') {
+h += '<div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3.5"><div class="font-bold text-emerald-900">CA Semaine Prévu</div><div class="text-xl font-extrabold text-stone-900 mt-1">' + weekCA.toLocaleString('fr-FR') + ' €</div><div class="text-slate-600 mt-0.5">Obj. ' + weekObj.toLocaleString('fr-FR') + ' €</div></div>';
+h += '<div class="rounded-xl bg-amber-50 border border-amber-200 p-3.5"><div class="font-bold text-amber-900">Campagnes Engagement</div><div class="text-xl font-extrabold text-amber-900 mt-1">' + (state.engagements || []).length + '</div><div class="text-slate-600 mt-0.5">Suivi réseau & boutiques</div></div>';
+h += '<div class="rounded-xl bg-stone-50 border border-stone-200 p-3.5"><div class="font-bold text-stone-800">Boutiques</div><div class="text-xl font-extrabold text-stone-900 mt-1">' + SHOPS.length + '</div><div class="text-slate-600 mt-0.5">Zone A Lyon</div></div>';
+} else if (mainTabId === 'vph_rh') {
+h += '<div class="rounded-xl bg-sky-50 border border-sky-200 p-3.5"><div class="font-bold text-sky-900">Heures Boutique</div><div class="text-xl font-extrabold text-stone-900 mt-1">' + ((Number(shop.hoursProd)||22) + (Number(shop.hoursSale)||24)) + ' h/j</div><div class="text-slate-600 mt-0.5">' + (shop.hoursProd||22) + 'h prod + ' + (shop.hoursSale||24) + 'h vente</div></div>';
+h += '<div class="rounded-xl bg-amber-50 border border-amber-200 p-3.5"><div class="font-bold text-amber-900">MAD / SOS en attente</div><div class="text-xl font-extrabold text-amber-900 mt-1">' + openSos + '</div><div class="text-slate-600 mt-0.5">Validation Direction</div></div>';
+h += '<div class="rounded-xl bg-stone-50 border border-stone-200 p-3.5"><div class="font-bold text-stone-800">Vivier MAD</div><div class="text-xl font-extrabold text-stone-900 mt-1">' + (state.madStaffList || []).length + '</div><div class="text-slate-600 mt-0.5">Collaborateurs</div></div>';
+} else {
+h += '<div class="rounded-xl bg-rose-50 border border-rose-200 p-3.5"><div class="font-bold text-rose-900">Alertes CA ouvertes</div><div class="text-xl font-extrabold text-rose-900 mt-1">' + openAlerts + '</div><div class="text-slate-600 mt-0.5">Supervision 9 boutiques</div></div>';
+h += '<div class="rounded-xl bg-amber-50 border border-amber-200 p-3.5"><div class="font-bold text-amber-900">Catalogues</div><div class="text-xl font-extrabold text-amber-900 mt-1">' + (state.flours || []).length + ' / ' + (state.rawMaterials || []).length + '</div><div class="text-slate-600 mt-0.5">Farines / Matières Premières</div></div>';
+h += '<div class="rounded-xl bg-stone-50 border border-stone-200 p-3.5"><div class="font-bold text-stone-800">Profils Sur Mesure</div><div class="text-xl font-extrabold text-stone-900 mt-1">' + (state.customAccesses || []).length + '</div><div class="text-slate-600 mt-0.5">Accès personnalisés</div></div>';
+}
+h += '</div>';
+
+h += '<div class="flex flex-wrap gap-2 pt-2">';
+(mt.subTabs || []).forEach(function(st) {
+if (!canAccessTab(st.id)) return;
+h += '<button type="button" data-sum-go-sub="' + esc(st.id) + '" class="rounded-xl bg-stone-900 hover:bg-amber-700 text-white text-xs font-extrabold px-4 py-2.5 transition">Ouvrir : ' + esc(st.label) + ' →</button>';
+});
+h += '</div></div>';
+
+const sec = document.getElementById('tab-section_summary');
+if (sec) {
+sec.innerHTML = h;
+sec.querySelectorAll('[data-sum-go-sub]').forEach(function(btn) {
+btn.onclick = function() { switchTab(btn.getAttribute('data-sum-go-sub')); };
+});
+}
+}
+
+function showMainTabSummary(mainTabId) {
+if (!canAccessMainTab(mainTabId)) return;
+session.mainTab = mainTabId;
+session.pinnedMainTab = mainTabId;
+hoveredOrPinnedMainTab = mainTabId;
+session.tab = 'section_summary';
+document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.add('hidden'); });
+const sumEl = document.getElementById('tab-section_summary');
+if (sumEl) sumEl.classList.remove('hidden');
+updateMainTabButtonsVisual();
+const mt = NAV_STRUCTURE.find(function(m) { return m.id === mainTabId; });
+const crumb = document.getElementById('active-subtab-crumb');
+if (crumb && mt) crumb.textContent = mt.label + ' › Résumé';
+renderSubTabsBar();
+persistActiveSession();
+renderSectionSummary(mainTabId);
+}
+
+function renderAdminCatalogTab() {
+if (session.role !== 'direction') return;
+ensureRawMaterialsState();
+const container = document.getElementById('tab-admin_catalog');
+if (!container) return;
+if (!session.admCatSub) session.admCatSub = 'flour';
+if (session.admRmSup === undefined) session.admRmSup = 'metro';
+
+let html = '';
+html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">';
+html += '<div><h2 class="font-extrabold text-base text-stone-900">🛠️ Administration Catalogues — Farines & Matières Premières</h2><p class="text-xs text-slate-500">Ajout, modification et suppression exclusives à la Direction (les boutiques commandent uniquement).</p></div>';
+html += '<div class="flex gap-2">';
+html += '<button type="button" id="adm-cat-tab-flour" class="rounded-xl px-4 py-2 text-xs font-extrabold ' + (session.admCatSub === 'flour' ? 'bg-amber-700 text-white' : 'bg-stone-100 text-stone-800') + '">🌾 Farines (' + state.flours.length + ')</button>';
+html += '<button type="button" id="adm-cat-tab-rm" class="rounded-xl px-4 py-2 text-xs font-extrabold ' + (session.admCatSub === 'rm' ? 'bg-indigo-700 text-white' : 'bg-stone-100 text-stone-800') + '">📦 Matières Premières (' + state.rawMaterials.length + ')</button>';
+html += '</div></div>';
+
+if (session.admCatSub === 'flour') {
+html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 space-y-3 text-xs">';
+html += '<div class="flex flex-wrap items-center justify-between gap-2"><div class="font-extrabold text-sm text-stone-900">Catalogue Farines</div><button type="button" id="adm-fl-add-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-4 py-2">➕ Ajouter Farine / Fournisseur</button></div>';
+html += '<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="bg-stone-100 text-slate-700"><tr><th class="p-2 text-center">Actif</th><th class="p-2 text-left">Code</th><th class="p-2 text-left">Désignation</th><th class="p-2 text-center">Sac (kg)</th><th class="p-2 text-center">Suppr.</th></tr></thead><tbody class="divide-y divide-stone-100">';
+state.flours.forEach(function(fl) {
+html += '<tr><td class="p-2 text-center"><input type="checkbox" data-adm-fl-tog="' + fl.id + '"' + (fl.orderable ? ' checked' : '') + ' class="accent-amber-700"></td>';
+html += '<td class="p-2"><input type="text" data-adm-fl-ref="' + fl.id + '" value="' + esc(fl.refCode || '') + '" class="w-28 rounded border px-2 py-1 font-mono font-bold"></td>';
+html += '<td class="p-2"><input type="text" data-adm-fl-nm="' + fl.id + '" value="' + esc(fl.name) + '" class="w-full rounded border px-2 py-1 font-semibold"></td>';
+html += '<td class="p-2 text-center"><input type="number" min="1" data-adm-fl-kg="' + fl.id + '" value="' + fl.bagKg + '" class="w-16 rounded border px-1.5 py-1 text-center"></td>';
+html += '<td class="p-2 text-center"><button type="button" data-adm-fl-del="' + fl.id + '" class="rounded bg-rose-100 text-rose-800 font-bold px-2 py-1">🗑️</button></td></tr>';
+});
+html += '</tbody></table></div></div>';
+} else {
+const sups = state.rawMaterialSuppliers || [];
+const curSup = sups.find(function(x) { return x.id === session.admRmSup; }) || sups[0];
+const items = (state.rawMaterials || []).filter(function(r) { return r.supplierId === curSup.id; });
+html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 space-y-3 text-xs">';
+html += '<div class="flex flex-wrap items-center justify-between gap-2"><div class="flex flex-wrap gap-2">';
+sups.forEach(function(s) {
+html += '<button type="button" data-adm-rm-sup="' + s.id + '" class="rounded-xl px-3.5 py-1.5 font-extrabold ' + (s.id === curSup.id ? 'bg-amber-700 text-white' : 'bg-stone-100 text-stone-800') + '">' + esc(s.name) + '</button>';
+});
+html += '</div><button type="button" id="adm-rm-add-btn" class="rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold px-4 py-2">➕ Ajouter Référence (' + esc(curSup.name) + ')</button></div>';
+html += '<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="bg-stone-100 text-slate-700"><tr><th class="p-2 text-left">Code</th><th class="p-2 text-left">Désignation</th><th class="p-2 text-center">Rayon</th><th class="p-2 text-center">Colisage</th><th class="p-2 text-center">Suppr.</th></tr></thead><tbody class="divide-y divide-stone-100">';
+items.forEach(function(rm) {
+html += '<tr><td class="p-2"><input type="text" data-adm-rm-code="' + rm.id + '" value="' + esc(rm.refCode || '') + '" class="w-24 rounded border px-1.5 py-1 font-mono font-bold"></td>';
+html += '<td class="p-2"><input type="text" data-adm-rm-name="' + rm.id + '" value="' + esc(rm.name) + '" class="w-full rounded border px-2 py-1 font-semibold"></td>';
+html += '<td class="p-2 text-center font-bold">' + esc(rm.section || '') + '</td>';
+html += '<td class="p-2"><input type="text" data-adm-rm-unit="' + rm.id + '" value="' + esc(rm.unit || '') + '" class="w-28 rounded border px-1.5 py-1 text-center"></td>';
+html += '<td class="p-2 text-center"><button type="button" data-adm-rm-del="' + rm.id + '" class="rounded bg-rose-100 text-rose-800 font-bold px-2 py-1">🗑️</button></td></tr>';
+});
+html += '</tbody></table></div></div>';
+}
+
+container.innerHTML = html;
+document.getElementById('adm-cat-tab-flour').onclick = function() { session.admCatSub = 'flour'; renderAdminCatalogTab(); };
+document.getElementById('adm-cat-tab-rm').onclick = function() { session.admCatSub = 'rm'; renderAdminCatalogTab(); };
+const addFlBtn = document.getElementById('adm-fl-add-btn');
+if (addFlBtn) addFlBtn.onclick = openAddFlourModal;
+container.querySelectorAll('[data-adm-fl-tog]').forEach(function(cb) {
+cb.onchange = function() { const fl = state.flours.find(function(x){return x.id===cb.getAttribute('data-adm-fl-tog');}); if (fl) { fl.orderable = cb.checked; pushCloudDelta('flour_catalog'); } };
+});
+container.querySelectorAll('[data-adm-fl-ref]').forEach(function(inp) {
+inp.onchange = function() { const fl = state.flours.find(function(x){return x.id===inp.getAttribute('data-adm-fl-ref');}); if (fl) { fl.refCode = inp.value.trim(); pushCloudDelta('flour_catalog'); } };
+});
+container.querySelectorAll('[data-adm-fl-nm]').forEach(function(inp) {
+inp.onchange = function() { const fl = state.flours.find(function(x){return x.id===inp.getAttribute('data-adm-fl-nm');}); if (fl) { fl.name = inp.value.trim() || fl.name; pushCloudDelta('flour_catalog'); } };
+});
+container.querySelectorAll('[data-adm-fl-kg]').forEach(function(inp) {
+inp.onchange = function() { const fl = state.flours.find(function(x){return x.id===inp.getAttribute('data-adm-fl-kg');}); if (fl) { fl.bagKg = Math.max(1, Number(inp.value)||25); pushCloudDelta('flour_catalog'); } };
+});
+container.querySelectorAll('[data-adm-fl-del]').forEach(function(btn) {
+btn.onclick = function() { state.flours = state.flours.filter(function(x){return x.id!==btn.getAttribute('data-adm-fl-del');}); pushCloudDelta('flour_catalog'); renderAdminCatalogTab(); showToast('🗑️ Farine supprimée'); };
+});
+container.querySelectorAll('[data-adm-rm-sup]').forEach(function(btn) {
+btn.onclick = function() { session.admRmSup = btn.getAttribute('data-adm-rm-sup'); renderAdminCatalogTab(); };
+});
+const addRmBtn = document.getElementById('adm-rm-add-btn');
+if (addRmBtn) {
+addRmBtn.onclick = function() {
+const sup = (state.rawMaterialSuppliers || []).find(function(x){return x.id===session.admRmSup;}) || { id: 'metro', name: 'Métro' };
+let m = '<div class="space-y-3 text-xs"><div class="font-extrabold">Ajouter une référence — ' + esc(sup.name) + '</div>';
+m += '<div class="grid grid-cols-2 gap-2"><input id="admr-code" placeholder="Code" class="rounded border p-2 font-mono"><select id="admr-sec" class="rounded border p-2"><option>FRAIS</option><option>SEC</option><option>SURGELÉS</option><option>EMBALLAGE</option><option>PETIT MATÉRIEL</option></select></div>';
+m += '<input id="admr-name" placeholder="Désignation..." class="w-full rounded border p-2 font-bold"><input id="admr-unit" value="CARTON" class="w-full rounded border p-2">';
+m += '<button type="button" id="admr-ok" class="rounded-xl bg-indigo-700 text-white font-bold px-4 py-2">Ajouter</button></div>';
+openModal('Ajouter Référence MP', m, false);
+document.getElementById('admr-ok').onclick = function() {
+const nm = (document.getElementById('admr-name').value||'').trim();
+if (!nm) return;
+state.rawMaterials.push({ id: 'rm_'+sup.id+'_'+Date.now(), refCode: (document.getElementById('admr-code').value||'').trim(), name: nm, unit: (document.getElementById('admr-unit').value||'CARTON').trim(), packSize: 1, section: document.getElementById('admr-sec').value||'SEC', supplierId: sup.id, supplierName: sup.name, autoMode: 'MANUAL', orderable: true });
+saveLocal(false); pushCloudDelta('catalog'); closeModal(); renderAdminCatalogTab(); showToast('✅ Référence ajoutée');
+};
+};
+}
+container.querySelectorAll('[data-adm-rm-code]').forEach(function(inp) {
+inp.onchange = function() { const r = state.rawMaterials.find(function(x){return x.id===inp.getAttribute('data-adm-rm-code');}); if (r) { r.refCode = inp.value.trim(); saveLocal(false); pushCloudDelta('catalog'); } };
+});
+container.querySelectorAll('[data-adm-rm-name]').forEach(function(inp) {
+inp.onchange = function() { const r = state.rawMaterials.find(function(x){return x.id===inp.getAttribute('data-adm-rm-name');}); if (r) { r.name = inp.value.trim() || r.name; saveLocal(false); pushCloudDelta('catalog'); } };
+});
+container.querySelectorAll('[data-adm-rm-unit]').forEach(function(inp) {
+inp.onchange = function() { const r = state.rawMaterials.find(function(x){return x.id===inp.getAttribute('data-adm-rm-unit');}); if (r) { r.unit = inp.value.trim() || r.unit; saveLocal(false); pushCloudDelta('catalog'); } };
+});
+container.querySelectorAll('[data-adm-rm-del]').forEach(function(btn) {
+btn.onclick = function() {
+const rid = btn.getAttribute('data-adm-rm-del');
+if (!Array.isArray(state.deletedRawMaterialIds)) state.deletedRawMaterialIds = [];
+if (state.deletedRawMaterialIds.indexOf(rid) === -1) state.deletedRawMaterialIds.push(rid);
+state.rawMaterials = state.rawMaterials.filter(function(x){return x.id!==rid;});
+saveLocal(false); pushCloudDelta('catalog'); renderAdminCatalogTab(); showToast('🗑️ Référence retirée');
+};
+});
+}
+
+function renderAdminRightsTab() {
+if (session.role !== 'direction') return;
+const container = document.getElementById('tab-admin_rights');
+if (!container) return;
+container.innerHTML = '<div class="bg-white rounded-2xl border border-stone-200 p-4 text-xs text-slate-600">Gérez les droits de chaque profil et les accès sur mesure dans <strong>Supervision & Alertes</strong> (ou utilisez le bouton ci-dessous). <button type="button" id="go-full-net-rights" class="ml-2 rounded-xl bg-amber-700 text-white font-bold px-3 py-1.5">Ouvrir Supervision & Droits →</button></div>';
+document.getElementById('go-full-net-rights').onclick = function() { switchTab('network'); };
+}
+
+function renderAdminDeployTab() {
+if (session.role !== 'direction') return;
+const container = document.getElementById('tab-admin_deploy');
+if (!container) return;
+container.innerHTML = '<div class="bg-white rounded-2xl border border-stone-200 p-4 text-xs text-slate-600">Sauvegardes 00h00, API Zelty et déploiement GitHub/Vercel sont accessibles dans <strong>Supervision & Alertes</strong>. <button type="button" id="go-full-net-deploy" class="ml-2 rounded-xl bg-emerald-700 text-white font-bold px-3 py-1.5">Ouvrir Sauvegardes & MAJ Site →</button></div>';
+document.getElementById('go-full-net-deploy').onclick = function() { switchTab('network'); };
+}
+
 function renderActiveTab() {
 if (!session.loggedIn) return;
 const isGeneralNetwork = (session.role === 'direction' && session.activeShopId === 'ALL_NETWORK');
@@ -9986,6 +10196,7 @@ btn.onclick = function(e) {
 e.stopPropagation();
 const mId = btn.getAttribute('data-maintab');
 openSubTabsDrawer(mId, true);
+showMainTabSummary(mId);
 };
 });
 if (topNavShell) {
