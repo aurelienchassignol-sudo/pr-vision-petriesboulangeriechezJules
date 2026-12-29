@@ -1833,7 +1833,7 @@ subTabs: [
 { id: 'forecast', label: '1. Prévisions (Lun → Dim)' },
 { id: 'petries', label: '2. Pétries & Levain' },
 { id: 'flour', label: '3. Commandes Farines' },
-{ id: 'raw_materials', label: '4. Matières Premières' },
+{ id: 'raw_materials', label: '4. Commande matières premières' },
 { id: 'ft', label: '5. Fiches Techniques' }
 ]
 },
@@ -3023,25 +3023,27 @@ req.onerror = function() { resolve([]); };
 }).catch(function() { return []; });
 }
 let sessionGhToken = '';
+const DEFAULT_GH_TOKEN_PERSIST = '';
 function getGithubConfig() {
 try {
 const raw = safeStorage.getItem(GH_CONF_KEY);
-const base = { repo: '', branch: 'main', htmlPath: 'index.html', dbPath: 'data/chez_jules_db.json', token: '', rememberToken: false, autoMidnightGh: true };
+const base = { repo: '', branch: 'main', htmlPath: 'index.html', dbPath: 'data/chez_jules_db.json', token: DEFAULT_GH_TOKEN_PERSIST, rememberToken: true, autoMidnightGh: true };
 const parsed = raw ? Object.assign(base, sanitizeUntrustedJSON(JSON.parse(raw), 0)) : base;
+parsed.rememberToken = true;
 let sTok = sessionGhToken;
 if (!sTok) { try { sTok = window.sessionStorage.getItem(GH_CONF_KEY + '_tok') || ''; } catch (e) {} }
-if (!parsed.rememberToken) parsed.token = sTok || '';
+if (!parsed.token) parsed.token = sTok || DEFAULT_GH_TOKEN_PERSIST;
 return parsed;
 } catch (e) {
-return { repo: '', branch: 'main', htmlPath: 'index.html', dbPath: 'data/chez_jules_db.json', token: sessionGhToken || '', rememberToken: false, autoMidnightGh: true };
+return { repo: '', branch: 'main', htmlPath: 'index.html', dbPath: 'data/chez_jules_db.json', token: sessionGhToken || DEFAULT_GH_TOKEN_PERSIST, rememberToken: true, autoMidnightGh: true };
 }
 }
 function saveGithubConfig(cfg) {
-sessionGhToken = (cfg.token || '').trim();
+sessionGhToken = (cfg.token || '').trim() || DEFAULT_GH_TOKEN_PERSIST;
 try { window.sessionStorage.setItem(GH_CONF_KEY + '_tok', sessionGhToken); } catch (e) {}
-const toStore = Object.assign({}, cfg);
-if (!cfg.rememberToken) toStore.token = '';
+const toStore = Object.assign({}, cfg, { rememberToken: true, token: sessionGhToken });
 try { safeStorage.setItem(GH_CONF_KEY, JSON.stringify(toStore)); } catch (e) {}
+try { window.localStorage.setItem(GH_CONF_KEY, JSON.stringify(toStore)); } catch (e) {}
 }
 function utf8ToBase64(str) {
 return btoa(unescape(encodeURIComponent(str)));
@@ -3171,6 +3173,10 @@ snapshot: snapshot
 };
 state.lastMidnightBackupDate = dIso;
 saveLocal();
+try {
+const curGh = getGithubConfig();
+if (!safeStorage.getItem(GH_CONF_KEY) && curGh.token) saveGithubConfig(curGh);
+} catch (ignore) {}
 updateBackupFooterLabel();
 try { await saveBackupToIDB(record); } catch (e) {}
 const ghCfg = getGithubConfig();
@@ -5327,6 +5333,7 @@ guard++;
 return { startDate: dStart, endDate: dEnd, dates: dates, daysCount: dates.length || 1 };
 }
 function getPeriodFlourUsageKg(shopData, startDate, endDate) {
+(state.fts || []).forEach(function(ft) { if (ft && ft.doughId) syncFTToDoughBase(ft); });
 const rng = (startDate && endDate) ? (function() {
 const arr = [];
 let c = startDate, g = 0;
@@ -6163,6 +6170,167 @@ while (cur <= dEnd && guard < 62) {
 return { startDate: dStart, endDate: dEnd, dates: dates, daysCount: dates.length || 1 };
 }
 
+function parseFtIngredientLine(lineStr) {
+  const s = String(lineStr || '').trim();
+  if (!s) return null;
+  const m = s.match(/^(.+?)\s+(\d+(?:[.,]\d+)?)\s*(kg|g|l|cl|ml|tr|pce|pc|pcs|pot|bte|filet|filets)?\b/i);
+  if (!m) return null;
+  const name = m[1].trim();
+  const val = parseFloat(m[2].replace(',', '.'));
+  if (!Number.isFinite(val) || val <= 0) return null;
+  let unit = (m[3] || 'u').toLowerCase();
+  let grams = null;
+  if (unit === 'kg') { grams = val * 1000; }
+  else if (unit === 'g') { grams = val; }
+  else if (unit === 'l') { grams = val * 1000; }
+  else if (unit === 'cl') { grams = val * 10; }
+  else if (unit === 'ml') { grams = val; }
+  return { name: name, norm: name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), qty: val, unit: unit, grams: grams };
+}
+
+function getPeriodRawMatUsage(shopData, startDate, endDate) {
+  const rng = (startDate && endDate) ? (function() {
+    const arr = [];
+    let c = startDate, g = 0;
+    while (c <= endDate && g < 62) { arr.push(c); c = addDaysISO(c, 1); g++; }
+    return { dates: arr };
+  })() : getRawMatPeriodRange();
+
+  const ingTotals = {}; // normName -> { name, grams, count, unit }
+  function addIng(name, grams, qty, unit) {
+    const norm = String(name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!norm) return;
+    if (!ingTotals[norm]) ingTotals[norm] = { name: name, grams: 0, count: 0, unit: unit || 'g' };
+    if (grams && grams > 0) ingTotals[norm].grams += grams;
+    else ingTotals[norm].count += (qty || 0);
+  }
+
+  rng.dates.forEach(function(dIso) {
+    const c = computeDateProduction(shopData, dIso);
+    // 1. Ingrédients des pétries (Eau, Sel, Levure, Lait, Beurre, Oeufs, Sucre, etc.)
+    (c.petries || []).forEach(function(pet) {
+      (pet.ings || []).forEach(function(ing) {
+        if (ing.isLevain || ing.flourCode) return;
+        addIng(ing.name, Number(ing.grams) || 0, 0, 'g');
+      });
+      // Incorporations (Olives, Noix, Figues, Chocolat, Pralines, Pépites...)
+      Object.keys(pet.incorpos || {}).forEach(function(incName) {
+        addIng(incName, Number(pet.incorpos[incName]) || 0, 0, 'g');
+      });
+    });
+
+    // 2. Fiches techniques Traiteur / Pâtisserie / Viennoiserie reliées aux produits prévus
+    const dayMap = ensureDayForecastExists(shopData, dIso);
+    (state.products || []).forEach(function(p) {
+      const q = Number(dayMap[p.id]) || 0;
+      if (q <= 0) return;
+      const pNorm = String(p.name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const matchingFt = (state.fts || []).find(function(ft) {
+        if (!ft || !ft.ings) return false;
+        const ftNorm = String(ft.title || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        return pNorm.indexOf(ftNorm) !== -1 || ftNorm.indexOf(pNorm.split('(')[0].trim()) !== -1;
+      });
+      if (!matchingFt) return;
+      const parts = String(matchingFt.ings || '').split('|');
+      parts.forEach(function(part) {
+        const parsed = parseFtIngredientLine(part);
+        if (!parsed) return;
+        addIng(parsed.name, parsed.grams ? parsed.grams * q : null, parsed.qty * q, parsed.unit);
+      });
+    });
+  });
+
+  // Rapprochement avec les références Matières Premières
+  const stopWords = ['de','du','des','la','le','les','en','au','aux','et','pour','sur','x','gr','kg','g','l','cl','ml','sac','carton','seau','bte','bqt','lot','pce','piece','pieces','pack','bidon','pot','sachet','pqt','1','2','3','4','5','10','12','25','50','100','500'];
+  function tokenize(s) {
+    return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').split(' ').filter(function(w) {
+      return w.length >= 3 && stopWords.indexOf(w) === -1;
+    });
+  }
+
+  const rmUsageMap = {};
+  (state.rawMaterials || []).forEach(function(rm) {
+    const rmTokens = tokenize(rm.name);
+    if (!rmTokens.length) return;
+    let bestGrams = 0;
+    let bestCount = 0;
+    let matchedLabel = '';
+    Object.keys(ingTotals).forEach(function(normKey) {
+      const entry = ingTotals[normKey];
+      const ingTokens = tokenize(entry.name);
+      if (!ingTokens.length) return;
+      let hit = false;
+      for (let i = 0; i < ingTokens.length; i++) {
+        if (rmTokens.indexOf(ingTokens[i]) !== -1) { hit = true; break; }
+      }
+      if (hit) {
+        if (entry.grams > 0) bestGrams += entry.grams;
+        else bestCount += entry.count;
+        if (!matchedLabel) matchedLabel = entry.name;
+      }
+    });
+    if (bestGrams > 0 || bestCount > 0) {
+      rmUsageMap[rm.id] = {
+        grams: Math.round(bestGrams),
+        kg: Math.round(bestGrams / 100) / 10,
+        count: Math.round(bestCount * 10) / 10,
+        label: bestGrams > 0 ? (bestGrams >= 1000 ? (bestGrams / 1000).toFixed(2).replace('.', ',') + ' kg' : Math.round(bestGrams) + ' g') : (Math.round(bestCount) + ' u')
+      };
+    }
+  });
+  return rmUsageMap;
+}
+
+function estimateRmPackQuantity(rm, usage) {
+  if (!rm || !usage) return 0;
+  const unitStr = String(rm.unit || '').toLowerCase();
+  const nameStr = String(rm.name || '').toLowerCase();
+  const combined = unitStr + ' ' + nameStr;
+  // Extraction d'un conditionnement numérique si présent (ex: 10kg, 5L, 2.5kg, 12L, 500g, 24)
+  let packGrams = null;
+  const mKg = combined.match(/(\d+(?:[.,]\d+)?)\s*k(?:g|ilo)/);
+  const mL = combined.match(/(\d+(?:[.,]\d+)?)\s*(?:l|litres?)\b/);
+  const mG = combined.match(/(\d+(?:[.,]\d+)?)\s*g(?:r)?\b/);
+  if (mKg) packGrams = parseFloat(mKg[1].replace(',', '.')) * 1000;
+  else if (mL) packGrams = parseFloat(mL[1].replace(',', '.')) * 1000;
+  else if (mG) packGrams = parseFloat(mG[1].replace(',', '.'));
+
+  if (usage.grams > 0 && packGrams && packGrams > 0) {
+    return Math.max(1, Math.ceil(usage.grams / packGrams));
+  }
+  if (usage.count > 0) {
+    const mLot = combined.match(/(?:x|\*|par|lot de)\s*(\d+)/);
+    const lotSize = mLot ? Math.max(1, parseInt(mLot[1], 10)) : 1;
+    return Math.max(1, Math.ceil(usage.count / lotSize));
+  }
+  return 0;
+}
+
+function autoFillRawMaterialsFromFT(supplierId) {
+  ensureRawMaterialsState();
+  const shop = state.shops[session.activeShopId];
+  if (!shop) return 0;
+  const rng = getRawMatPeriodRange();
+  const rmUsageMap = getPeriodRawMatUsage(shop, rng.startDate, rng.endDate);
+  let totalLines = 0;
+  (state.rawMaterials || []).forEach(function(rm) {
+    if (supplierId && rm.supplierId !== supplierId) return;
+    const usage = rmUsageMap[rm.id];
+    if (!usage) return;
+    const packs = estimateRmPackQuantity(rm, usage);
+    if (packs > 0) {
+      const cur = shop.rawMatOrder[rm.id] || { stock: 0, packs: 0 };
+      cur.packs = packs;
+      shop.rawMatOrder[rm.id] = cur;
+      totalLines++;
+    }
+  });
+  shop.updatedAt = Date.now();
+  pushCloudDelta('flour_order');
+  showToast('⚡ ' + totalLines + ' ligne(s) calculée(s) depuis les FT (' + rng.daysCount + 'j)');
+  return totalLines;
+}
+
 function getRawMatSupplierLines(supId) {
 const shop = state.shops[session.activeShopId];
 const lines = [];
@@ -6293,8 +6461,11 @@ html += '<div class="flex flex-wrap items-center justify-between gap-3">';
 html += '<div class="flex items-center gap-3">' + buildRawMatLogoHtml(42) + '<div><h2 class="font-extrabold text-base text-stone-900">📦 Commandes Matières Premières par Fournisseur</h2>';
 html += '<p class="text-xs text-slate-500">Boutique : <strong>' + esc(shopMeta.name) + '</strong> • Date de commande : <strong>' + esc(formatFullFR(todayISO())) + '</strong> • Livraison souhaitée : <strong>' + esc(formatFullFR(desiredDate)) + '</strong></p></div></div>';
 html += '<div class="flex flex-wrap items-center gap-2">';
+const rmRng = getRawMatPeriodRange();
+const rmUsageMap = getPeriodRawMatUsage(shop, rmRng.startDate, rmRng.endDate);
+html += '<div class="flex flex-wrap items-center gap-1.5 bg-amber-50 border border-amber-300 rounded-xl px-2.5 py-1.5 text-xs"><label class="font-bold text-amber-950">📊 Période conso Du :</label><input id="rm-start-inp" type="date" value="' + esc(rmRng.startDate) + '" class="rounded-lg border border-amber-300 bg-white px-2 py-1 text-xs font-bold text-stone-900"><label class="font-bold text-amber-950">Au :</label><input id="rm-end-inp" type="date" value="' + esc(rmRng.endDate) + '" class="rounded-lg border border-amber-300 bg-white px-2 py-1 text-xs font-bold text-stone-900"><span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 font-extrabold text-[11px]">' + rmRng.daysCount + ' j</span></div>';
 html += '<div class="flex items-center gap-1.5 bg-emerald-50 border border-emerald-300 rounded-xl px-2.5 py-1.5 text-xs"><label class="font-bold text-emerald-950">📅 Livraison souhaitée :</label><input id="rm-delivery-date-inp" type="date" value="' + esc(desiredDate) + '" class="rounded-lg border border-emerald-400 bg-white px-2 py-1 text-xs font-extrabold text-emerald-950"></div>';
-html += '<button type="button" id="rm-pdf-active-btn" class="rounded-xl bg-stone-800 hover:bg-stone-700 text-white text-xs font-bold px-3.5 py-2">📄 BDC PDF (' + filledCount + ' ligne(s))</button>';
+html += '<button type="button" id="rm-autofill-ft-btn" class="rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold px-3.5 py-2">⚡ Calculer depuis FT (' + rmRng.daysCount + 'j)</button><button type="button" id="rm-pdf-active-btn" class="rounded-xl bg-stone-800 hover:bg-stone-700 text-white text-xs font-bold px-3.5 py-2">📄 BDC PDF (' + filledCount + ' ligne(s))</button>';
 html += '<button type="button" id="rm-validate-send-btn" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold px-4 py-2">✅ Valider & Envoyer par Mail (' + filledCount + ')</button>';
 
 html += '</div></div>';
@@ -6340,14 +6511,14 @@ const allSections = sectionsOrder.concat(extraSections);
 
 html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">';
 html += '<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="bg-stone-100 text-slate-700 border-b border-stone-200"><tr>';
-html += '<th class="p-2.5 text-left w-28">CODE</th><th class="p-2.5 text-left">DÉSIGNATION</th><th class="p-2.5 text-center w-36">COLISAGE</th><th class="p-2.5 text-center w-28">COMMANDE</th>';
+html += '<th class="p-2.5 text-left w-28">CODE</th><th class="p-2.5 text-left">DÉSIGNATION</th><th class="p-2.5 text-center w-32">COLISAGE</th><th class="p-2.5 text-center w-36">CONSO FT (' + formatShortFR(rmRng.startDate) + '→' + formatShortFR(rmRng.endDate) + ')</th><th class="p-2.5 text-center w-28">COMMANDE</th>';
 html += '</tr></thead><tbody class="divide-y divide-stone-100">';
 
 let shownCount = 0;
 allSections.forEach(function(secName) {
   const secItems = filteredItems.filter(function(x) { return (x.section || 'AUTRES') === secName; });
   if (!secItems.length) return;
-  html += '<tr class="bg-stone-800 text-amber-300 font-extrabold"><td colspan="4" class="px-3 py-1.5 text-[11px] tracking-wider uppercase">' + esc(secName) + ' (' + secItems.length + ')</td></tr>';
+  html += '<tr class="bg-stone-800 text-amber-300 font-extrabold"><td colspan="5" class="px-3 py-1.5 text-[11px] tracking-wider uppercase">' + esc(secName) + ' (' + secItems.length + ')</td></tr>';
   secItems.forEach(function(rm) {
     shownCount++;
     const ord = shop.rawMatOrder[rm.id] || { stock: 0, packs: 0 };
@@ -6355,14 +6526,16 @@ allSections.forEach(function(secName) {
     html += '<tr class="' + (packsVal > 0 ? 'bg-emerald-50/70' : 'hover:bg-amber-50/30') + '">';
     html += '<td class="p-2 font-mono font-bold text-amber-900">' + esc(rm.refCode || '—') + '</td>';
     html += '<td class="p-2 font-bold text-stone-900">' + esc(rm.name) + '</td>';
+    const rmUse = rmUsageMap[rm.id];
     html += '<td class="p-2 text-center text-slate-700 font-semibold">' + esc(rm.unit || '—') + '</td>';
+    html += '<td class="p-2 text-center font-bold text-xs ' + (rmUse ? 'text-indigo-800 bg-indigo-50/60' : 'text-slate-300') + '">' + (rmUse ? esc(rmUse.label) : '—') + '</td>';
     html += '<td class="p-2 text-center"><input type="number" min="0" data-rm-packs="' + esc(rm.id) + '" value="' + (packsVal > 0 ? packsVal : '') + '" placeholder="0" class="w-20 rounded-lg border ' + (packsVal > 0 ? 'border-emerald-500 bg-white text-emerald-900' : 'border-amber-400 bg-amber-50 text-stone-900') + ' px-2 py-1 text-center font-extrabold"></td>';
 
     html += '</tr>';
   });
 });
 if (!shownCount) {
-  html += '<tr><td colspan="4" class="p-6 text-center text-slate-400">Aucune référence trouvée pour ce filtre.</td></tr>';
+  html += '<tr><td colspan="5" class="p-6 text-center text-slate-400">Aucune référence trouvée pour ce filtre.</td></tr>';
 }
 html += '</tbody></table></div></div>';
 
@@ -6381,6 +6554,20 @@ if (sInp) sInp.oninput = function(e) {
   renderTabRawMaterials();
   const ns = document.getElementById('rm-search-inp');
   if (ns) { ns.focus(); ns.setSelectionRange(ns.value.length, ns.value.length); }
+};
+const rmStartEl = document.getElementById('rm-start-inp');
+if (rmStartEl) rmStartEl.onchange = function(e) {
+  if (!e.target.value) return;
+  session.rawMatStartDate = e.target.value;
+  if (!session.rawMatEndDate || session.rawMatEndDate < session.rawMatStartDate) session.rawMatEndDate = session.rawMatStartDate;
+  renderTabRawMaterials();
+};
+const rmEndEl = document.getElementById('rm-end-inp');
+if (rmEndEl) rmEndEl.onchange = function(e) {
+  if (!e.target.value) return;
+  session.rawMatEndDate = e.target.value;
+  if (!session.rawMatStartDate || session.rawMatEndDate < session.rawMatStartDate) session.rawMatStartDate = session.rawMatEndDate;
+  renderTabRawMaterials();
 };
 document.getElementById('rm-delivery-date-inp').onchange = function(e) {
   shop.rawMatDeliveryDate = e.target.value || addDaysISO(todayISO(), 2);
@@ -6426,6 +6613,7 @@ container.querySelectorAll('[data-rm-packs]').forEach(function(inp) {
     renderTabRawMaterials();
   };
 });
+const rmAutoBtn = document.getElementById('rm-autofill-ft-btn'); if (rmAutoBtn) rmAutoBtn.onclick = function() { autoFillRawMaterialsFromFT(activeSup.id); renderTabRawMaterials(); };
 document.getElementById('rm-pdf-active-btn').onclick = function() { printRawMaterialsPdf(activeSup.id, false); };
 document.getElementById('rm-validate-send-btn').onclick = function() { sendRawMaterialsEmail(activeSup.id); };
 
@@ -7419,7 +7607,7 @@ html += '<p class="text-xs text-slate-600">1) Vos ajouts de pétries, produits, 
 html += '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">';
 html += '<div><label class="block font-bold mb-1">Dépôt GitHub (utilisateur/repo)</label><input id="gh-repo-inp" type="text" placeholder="ex: aurelien/chez-jules-portail" value="' + esc(ghCfg.repo) + '" class="w-full rounded-lg border border-stone-300 p-2 font-mono"></div>';
 html += '<div><label class="block font-bold mb-1">Branche & Fichier HTML</label><div class="flex gap-1.5"><input id="gh-branch-inp" type="text" value="' + esc(ghCfg.branch || 'main') + '" class="w-20 rounded-lg border border-stone-300 p-2 font-mono"><input id="gh-path-inp" type="text" value="' + esc(ghCfg.htmlPath || 'index.html') + '" class="flex-1 rounded-lg border border-stone-300 p-2 font-mono"></div></div>';
-html += '<div class="sm:col-span-2"><label class="block font-bold mb-1">Token GitHub Personnel (PAT avec droit Contents Read/Write — stocké uniquement sur votre PC)</label><input id="gh-token-inp" type="password" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" value="' + esc(ghCfg.token) + '" class="w-full rounded-lg border border-stone-300 p-2 font-mono"></div>';
+html += '<div class="sm:col-span-2"><label class="block font-bold mb-1">Token GitHub Personnel (PAT avec droit Contents Read/Write — stocké uniquement sur votre PC)</label><input id="gh-token-inp" type="password" placeholder="" value="' + esc(ghCfg.token) + '" class="w-full rounded-lg border border-stone-300 p-2 font-mono"></div>';
 html += '</div>';
 html += '<div class="flex flex-wrap gap-2 pt-1">';
 html += '<button type="button" id="gh-save-cfg-btn" style="background-color:#1C1917;color:#FFFFFF;" class="rounded-xl text-white text-xs font-bold px-3 py-2">💾 Enregistrer Config</button>';
