@@ -616,6 +616,15 @@ table{border-collapse:collapse}ul{list-style:none;padding:0;margin:0}h1,h2,h3,p{
 </style>
 </head>
 <body>
+<script>
+window.addEventListener('error', function(e) {
+  var box = document.getElementById('login-error');
+  if (box) {
+    box.classList.remove('hidden');
+    box.textContent = 'Erreur JS : ' + (e.message || e) + ' (ligne ' + (e.lineno || '?') + ')';
+  }
+});
+</script>
 <div id="print-sheet"></div>
 <div id="toast-box" class="no-print fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
 <div id="modal-overlay" class="no-print hidden fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-3 sm:p-4">
@@ -7014,7 +7023,7 @@ const isAdmin = session.role === 'direction';
 let html = '';
 html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">';
 html += '<div><h2 class="font-extrabold text-base text-stone-900">⏱️ Calcul & Suivi VPH sur Période — ' + esc(shopMeta.name) + '</h2>';
-html += '<p class="text-xs text-slate-500">Choisissez la période (Du → Au) et saisissez directement le <strong>nombre total d'heures</strong> Prod et Vente sur cette période.</p></div>';
+html += '<p class="text-xs text-slate-500">Choisissez la période (Du → Au) et saisissez directement le <strong>nombre total d\'heures</strong> Prod et Vente sur cette période.</p></div>';
 html += '<div class="flex flex-wrap items-center gap-2 text-xs">';
 html += '<div class="flex flex-wrap items-center gap-1.5 bg-amber-50 border border-amber-300 rounded-xl px-2.5 py-1.5">';
 html += '<label for="vph-start-inp" class="font-bold text-amber-950">Du :</label>';
@@ -11099,8 +11108,8 @@ initApp();
 console.error('Erreur initialisation Chez Jules:', err);
 }
 })();
-
-
+</script>
+<script>
 (function initJulius3DLogin() {
   const wrap = document.getElementById('julius-3d-wrap');
   const bread = document.getElementById('julius-bread-3d');
@@ -11114,7 +11123,7 @@ console.error('Erreur initialisation Chez Jules:', err);
     'Besoin d’un coup de main ? Je suis Julius IA !'
   ];
   let pIdx = 0;
-  screen.addEventListener('mousemove', function(e) {
+  document.addEventListener('mousemove', function(e) {
     if (screen.classList.contains('hidden')) return;
     const rect = wrap.getBoundingClientRect();
     const cx = rect.left + rect.width / 2;
@@ -11140,7 +11149,6 @@ console.error('Erreur initialisation Chez Jules:', err);
     });
   }
 })();
-
 </script>
 </body>
 </html>
