@@ -557,7 +557,7 @@ table{border-collapse:collapse}ul{list-style:none;padding:0;margin:0}h1,h2,h3,p{
 (function() {
 'use strict';
 try {
-const STORAGE_KEY = 'chez_jules_portal_v2027_unified';
+const STORAGE_KEY = 'chez_jules_portal_v2027_vienn12';
 const LEGACY_KEY  = 'chez_jules_portal_v2026_stable';
 const DEVICE_KEY  = 'chez_jules_device_id_v1';
 const GH_CONF_KEY = 'chez_jules_github_bridge_v1';
@@ -995,11 +995,18 @@ const DEFAULT_PRODUCTS = [
 { id: 'bonhomme_brioche', name: 'Bonhomme Brioche Fêtes (85g)', family: 'Brioche', dough: 'brioche', weightG: 85, price: 2.50, defQty: 10 },
 { id: 'viennois_nat', name: 'Viennois Nature (150g)', family: 'Viennoiserie', dough: 'viennois', weightG: 150, price: 1.65, defQty: 10 },
 { id: 'viennois_choc', name: 'Viennois Chocolat (140g + 10g pépites)', family: 'Viennoiserie', dough: 'viennois', weightG: 140, incorpoName: 'Pépites Chocolat', incorpoG: 10, price: 1.95, defQty: 18 },
-{ id: 'croissant', name: 'Croissant Pur Beurre', family: 'Viennoiserie', dough: null, weightG: 0, price: 1.35, defQty: 110 },
-{ id: 'pain_choc', name: 'Pain au Chocolat Artisanal', family: 'Viennoiserie', dough: null, weightG: 0, price: 1.45, defQty: 130 },
-{ id: 'pain_raisin_suisse', name: 'Pain aux Raisins & Pain Suisse', family: 'Viennoiserie', dough: null, weightG: 0, price: 2.10, defQty: 35 },
-{ id: 'chausson_pommes', name: 'Chausson aux Pommes & Kouign-Amann', family: 'Viennoiserie', dough: null, weightG: 0, price: 2.15, defQty: 28 },
-{ id: 'cookie_chouq', name: 'Cookies Fleur de Sel & Sachets Chouquettes', family: 'Viennoiserie', dough: null, weightG: 0, price: 2.60, defQty: 26 },
+{ id: 'croissant', name: 'Croissants', family: 'Viennoiserie', dough: null, weightG: 0, price: 1.35, defQty: 110 },
+{ id: 'pain_choc', name: 'Pains Choc', family: 'Viennoiserie', dough: null, weightG: 0, price: 1.45, defQty: 130 },
+{ id: 'pain_raisin_suisse', name: 'Pains aux raisins', family: 'Viennoiserie', dough: null, weightG: 0, price: 2.1, defQty: 35 },
+{ id: 'bicolore', name: 'Bicolore', family: 'Viennoiserie', dough: null, weightG: 0, price: 2.2, defQty: 20 },
+{ id: 'chausson_pommes', name: 'Chaussons aux pommes', family: 'Viennoiserie', dough: null, weightG: 0, price: 2.15, defQty: 28 },
+{ id: 'croissant_pain_choc_amandes', name: 'Croissants/Pain Choc Amandes', family: 'Viennoiserie', dough: null, weightG: 0, price: 2.6, defQty: 15 },
+{ id: 'mini_croissant', name: 'Mini Croissant', family: 'Viennoiserie', dough: null, weightG: 0, price: 0.85, defQty: 20 },
+{ id: 'mini_pain_choc', name: 'Mini P.choc', family: 'Viennoiserie', dough: null, weightG: 0, price: 0.9, defQty: 20 },
+{ id: 'croissant_cafe', name: 'Croissant café', family: 'Viennoiserie', dough: null, weightG: 0, price: 1.8, defQty: 12 },
+{ id: 'chouquettes', name: 'Chouquettes', family: 'Viennoiserie', dough: null, weightG: 0, price: 2.5, defQty: 20 },
+{ id: 'kouign_amann', name: 'KOUIGN-AMANN', family: 'Viennoiserie', dough: null, weightG: 0, price: 2.3, defQty: 15 },
+{ id: 'suisse', name: 'Suisse', family: 'Viennoiserie', dough: null, weightG: 0, price: 2.1, defQty: 15 },
 { id: 'pizza_base', name: 'Pizza Boulangère Garnie', family: 'Traiteur', dough: 'tradition', weightG: 700, price: 11.50, defQty: 4 },
 { id: 'tr_rosette', name: 'Sandwich Rosette (Ficelle Trad)', family: 'Traiteur', dough: null, price: 4.60, defQty: 12, bridge: { prodId: 'ficelle_trad', factor: 1 } },
 { id: 'tr_jb', name: 'Sandwich Jambon Beurre (1/2 Baguette Trad)', family: 'Traiteur', dough: null, price: 4.60, defQty: 20, bridge: { prodId: 'trad_bag', factor: 0.5 } },
@@ -1324,6 +1331,22 @@ function normalizeLoadedState(parsed) {
 const def = createDefaultState();
 if (!parsed || typeof parsed !== 'object') return def;
 if (!Array.isArray(parsed.doughBases) || !parsed.doughBases.length) parsed.doughBases = def.doughBases;
+const viennoiserieTargetIds = ['croissant','pain_choc','pain_raisin_suisse','bicolore','chausson_pommes','croissant_pain_choc_amandes','mini_croissant','mini_pain_choc','croissant_cafe','chouquettes','kouign_amann','suisse'];
+const legacyViennoiserieIds = ['cookie_chouq'];
+const hasOldVienn = Array.isArray(parsed.products) && (
+  parsed.products.some(function(p) { return p && p.id === 'cookie_chouq'; }) ||
+  !parsed.products.some(function(p) { return p && p.id === 'bicolore'; })
+);
+if (Array.isArray(parsed.products) && hasOldVienn) {
+  parsed.products = parsed.products.filter(function(p) { return p && legacyViennoiserieIds.indexOf(p.id) === -1; });
+  viennoiserieTargetIds.forEach(function(vid) {
+    const dp = def.products.find(function(x) { return x.id === vid; });
+    if (!dp) return;
+    const ex = parsed.products.find(function(y) { return y && y.id === vid; });
+    if (ex) { ex.name = dp.name; ex.family = 'Viennoiserie'; }
+    else parsed.products.push(JSON.parse(JSON.stringify(dp)));
+  });
+}
 if (!Array.isArray(parsed.products) || !parsed.products.length) {
 parsed.products = def.products;
 } else {
@@ -4721,8 +4744,7 @@ return groups;
 }
 function buildViennoiserieTrayBlockHTML(shopData, datesArr, compactMode) {
 const items = state.products.filter(function(p) {
-if (p.family !== 'Viennoiserie') return false;
-return datesArr.some(function(d) { return (Number(ensureDayForecastExists(shopData, d)[p.id]) || 0) > 0; });
+return p.family === 'Viennoiserie';
 });
 if (!items.length) return '';
 let out = '<div class="p-box" style="border:1.5px solid #000;background:#FFFBEB;margin-top:5px;">';
