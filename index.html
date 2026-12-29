@@ -5368,7 +5368,7 @@ pushCloudDelta('flour_order');
 showToast('📧 Mail 2 du magasin enregistré : ' + (shop.shopEmail2 || '(vide)'));
 };
 document.getElementById('shop-delivery-note').onchange = function(e) { shop.deliveryNote = e.target.value; shop.updatedAt = Date.now(); pushCloudDelta('flour_order'); };
-document.getElementById('open-add-flour-btn').onclick = openAddFlourModal;
+const openAddFlourBtn = document.getElementById('open-add-flour-btn'); if (openAddFlourBtn) openAddFlourBtn.onclick = openAddFlourModal;
 container.querySelectorAll('[data-add-email-btn]').forEach(function(btn) {
 btn.onclick = function() {
 const supId = btn.getAttribute('data-add-email-btn');
@@ -6217,14 +6217,14 @@ const allSections = sectionsOrder.concat(extraSections);
 
 html += '<div class="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">';
 html += '<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="bg-stone-100 text-slate-700 border-b border-stone-200"><tr>';
-html += '<th class="p-2.5 text-left w-28">CODE</th><th class="p-2.5 text-left">DÉSIGNATION</th><th class="p-2.5 text-center w-36">COLISAGE</th><th class="p-2.5 text-center w-28">COMMANDE</th>'';
+html += '<th class="p-2.5 text-left w-28">CODE</th><th class="p-2.5 text-left">DÉSIGNATION</th><th class="p-2.5 text-center w-36">COLISAGE</th><th class="p-2.5 text-center w-28">COMMANDE</th>';
 html += '</tr></thead><tbody class="divide-y divide-stone-100">';
 
 let shownCount = 0;
 allSections.forEach(function(secName) {
   const secItems = filteredItems.filter(function(x) { return (x.section || 'AUTRES') === secName; });
   if (!secItems.length) return;
-  html += '<tr class="bg-stone-800 text-amber-300 font-extrabold"><td colspan="'4'" class="px-3 py-1.5 text-[11px] tracking-wider uppercase">' + esc(secName) + ' (' + secItems.length + ')</td></tr>';
+  html += '<tr class="bg-stone-800 text-amber-300 font-extrabold"><td colspan="4" class="px-3 py-1.5 text-[11px] tracking-wider uppercase">' + esc(secName) + ' (' + secItems.length + ')</td></tr>';
   secItems.forEach(function(rm) {
     shownCount++;
     const ord = shop.rawMatOrder[rm.id] || { stock: 0, packs: 0 };
@@ -6305,56 +6305,7 @@ container.querySelectorAll('[data-rm-packs]').forEach(function(inp) {
 });
 document.getElementById('rm-pdf-active-btn').onclick = function() { printRawMaterialsPdf(activeSup.id, false); };
 document.getElementById('rm-validate-send-btn').onclick = function() { sendRawMaterialsEmail(activeSup.id); };
-if (canManageRawMaterialsCatalog()) {
-  const addRefBtn = document.getElementById('rm-add-ref-btn');
-  if (addRefBtn) {
-    addRefBtn.onclick = function() {
-      let m = '<div class="space-y-3 text-xs">';
-      m += '<div class="rounded-xl bg-indigo-50 border border-indigo-200 p-2.5 text-indigo-950 font-bold">➕ Ajouter une référence — ' + esc(activeSup.name) + '</div>';
-      m += '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">';
-      m += '<div><label class="block font-bold mb-1">Code article</label><input id="nrm-code" type="text" placeholder="Ex: 123456" class="w-full rounded-lg border p-2 font-mono"></div>';
-      m += '<div><label class="block font-bold mb-1">Rayon / Section</label><select id="nrm-sec" class="w-full rounded-lg border p-2 font-bold"><option>FRAIS</option><option>SEC</option><option>SURGELÉS</option><option>EMBALLAGE</option><option>PETIT MATÉRIEL</option></select></div>';
-      m += '<div class="sm:col-span-2"><label class="block font-bold mb-1">Désignation</label><input id="nrm-name" type="text" placeholder="Nom exact du produit..." class="w-full rounded-lg border p-2 font-bold"></div>';
-      m += '<div class="sm:col-span-2"><label class="block font-bold mb-1">Colisage</label><input id="nrm-unit" type="text" placeholder="Ex: CARTON, 1 KG, LOT..." value="CARTON" class="w-full rounded-lg border p-2"></div>';
-      m += '</div><button type="button" id="nrm-confirm-btn" class="rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold px-4 py-2">💾 Ajouter à ' + esc(activeSup.name) + '</button></div>';
-      openModal('Ajouter une référence MP', m, false);
-      document.getElementById('nrm-confirm-btn').onclick = function() {
-        const nm = (document.getElementById('nrm-name').value || '').trim();
-        if (!nm) { showToast('Saisissez une désignation', 'warn'); return; }
-        const newRm = {
-          id: 'rm_' + activeSup.id + '_' + Date.now(),
-          refCode: (document.getElementById('nrm-code').value || '').trim(),
-          name: nm,
-          unit: (document.getElementById('nrm-unit').value || 'CARTON').trim(),
-          packSize: 1,
-          section: document.getElementById('nrm-sec').value || 'SEC',
-          supplierId: activeSup.id,
-          supplierName: activeSup.name,
-          autoMode: 'MANUAL',
-          orderable: true
-        };
-        state.rawMaterials.push(newRm);
-        saveLocal(false);
-        pushCloudDelta('catalog');
-        closeModal();
-        renderTabRawMaterials();
-        showToast('✅ Référence ajoutée chez ' + activeSup.name);
-      };
-    };
-  }
-  container.querySelectorAll('[data-rm-remove]').forEach(function(btn) {
-    btn.onclick = function() {
-      const rid = btn.getAttribute('data-rm-remove');
-      if (!Array.isArray(state.deletedRawMaterialIds)) state.deletedRawMaterialIds = [];
-      if (state.deletedRawMaterialIds.indexOf(rid) === -1) state.deletedRawMaterialIds.push(rid);
-      state.rawMaterials = (state.rawMaterials || []).filter(function(x) { return x.id !== rid; });
-      saveLocal(false);
-      pushCloudDelta('catalog');
-      renderTabRawMaterials();
-      showToast('🗑️ Référence retirée du catalogue');
-    };
-  });
-}
+
 }
 
 function renderTabCommerce() {
@@ -9938,9 +9889,9 @@ const openAlerts = (state.caAlertsLog || []).filter(function(a) { return a.statu
 
 let h = '<div class="bg-white rounded-2xl border-2 border-stone-200 shadow-sm p-5 space-y-4">';
 h += '<div class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 pb-3">';
-h += '<div><span class="text-[11px] font-extrabold uppercase px-2.5 py-0.5 rounded-full ' + scheme.badgeCls + '">Résumé de l'onglet</span>';
+h += '<div><span class="text-[11px] font-extrabold uppercase px-2.5 py-0.5 rounded-full ' + scheme.badgeCls + '">Résumé de l\'onglet</span>';
 h += '<h2 class="text-lg font-extrabold text-stone-900 mt-1.5">' + esc(mt.label) + ' — ' + esc(session.role === 'direction' && session.activeShopId === 'ALL_NETWORK' ? 'Réseau 9 Boutiques' : shopMeta.name) + '</h2>';
-h += '<p class="text-xs text-slate-500 mt-0.5">Aperçu rapide avant d'ouvrir l'un des sous-onglets ci-dessous.</p></div>';
+h += '<p class="text-xs text-slate-500 mt-0.5">Aperçu rapide avant d\'ouvrir l\'un des sous-onglets ci-dessous.</p></div>';
 h += '</div>';
 
 h += '<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">';
@@ -10143,6 +10094,10 @@ else if (session.tab === 'mad_list') renderTabMadList();
 else if (session.tab === 'sos_list') renderTabSosList();
 else if (session.tab === 'rh_validation') renderTabRhValidation();
 else if (session.tab === 'network') renderTabNetwork();
+else if (session.tab === 'admin_catalog') renderAdminCatalogTab();
+else if (session.tab === 'admin_rights') renderAdminRightsTab();
+else if (session.tab === 'admin_deploy') renderAdminDeployTab();
+else if (session.tab === 'section_summary') renderSectionSummary(session.mainTab);
 }
 function initApp() {
 renderLoginProfileOptions();
