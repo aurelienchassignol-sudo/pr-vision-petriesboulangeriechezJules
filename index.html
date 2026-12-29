@@ -2070,7 +2070,7 @@ function summarizeSnapshotDiff(prevState, nextState) {
     });
   }
   if (JSON.stringify(prevState.engagements || []) !== JSON.stringify(nextState.engagements || [])) {
-    changes.push({ actor: 'Admin / Direction', shopId: 'ALL_NETWORK', tag: 'engagements', summary: 'Campagnes d'engagements modifiées' });
+    changes.push({ actor: 'Admin / Direction', shopId: 'ALL_NETWORK', tag: 'engagements', summary: 'Campagnes d\'engagements modifiées' });
   }
   if (JSON.stringify(prevState.fts || []) !== JSON.stringify(nextState.fts || [])) {
     changes.push({ actor: 'Admin / Direction', shopId: 'ALL_NETWORK', tag: 'ft', summary: 'Fiches techniques mises à jour' });
