@@ -426,7 +426,7 @@ table{border-collapse:collapse}ul{list-style:none;padding:0;margin:0}h1,h2,h3,p{
 <option value="villefranche">Jules Villefranche</option>
 <option value="caluire">Jules Caluire</option>
 <option value="saintpaul">Jules St paul</option>
-<option value="direction">Direction & Supervision Réseau</option>
+<option value="direction">Aurélien RR</option>
 </select>
 </div>
 <div>
@@ -3242,13 +3242,15 @@ if (hiddenShops.indexOf(s.id) !== -1) return;
 opts += '<option value="' + esc(s.id) + '">Boutique — ' + esc(s.name) + '</option>';
 });
 if (hiddenShops.indexOf('direction') === -1) {
-opts += '<option value="direction">Direction & Supervision Réseau</option>';
+const dirLabel = (state && state.directionLoginLabel && String(state.directionLoginLabel).trim()) ? String(state.directionLoginLabel).trim() : 'Aurélien RR';
+opts += '<option value="direction">' + esc(dirLabel) + '</option>';
 }
 const custList = (state && Array.isArray(state.customAccesses)) ? state.customAccesses.filter(function(a) { return a && a.active !== false; }) : [];
 if (custList.length) {
 opts += '<optgroup label="🔑 Profils Sur Mesure">';
 custList.forEach(function(acc) {
-opts += '<option value="custom_' + esc(acc.id) + '">Profil — ' + esc(acc.name) + (acc.readOnly ? ' (Lecture)' : '') + '</option>';
+const dispLbl = (acc.loginLabel && String(acc.loginLabel).trim()) ? String(acc.loginLabel).trim() : acc.name;
+opts += '<option value="custom_' + esc(acc.id) + '">' + esc(dispLbl) + (acc.readOnly ? ' (Lecture)' : '') + '</option>';
 });
 opts += '</optgroup>';
 }
@@ -4744,7 +4746,7 @@ return groups;
 }
 function buildViennoiserieTrayBlockHTML(shopData, datesArr, compactMode) {
 const items = state.products.filter(function(p) {
-return p.family === 'Viennoiserie';
+return p.family === 'Viennoiserie' && p.id !== 'viennois_nat' && p.id !== 'viennois_choc';
 });
 if (!items.length) return '';
 let out = '<div class="p-box" style="border:1.5px solid #000;background:#FFFBEB;margin-top:5px;">';
@@ -7093,8 +7095,9 @@ html += '</tbody></table></div></div>';
 // Form to create a new custom profile with main + sub-tabs
 html += '<div class="rounded-xl bg-stone-50 border border-stone-200 p-3.5 space-y-3 text-xs">';
 html += '<div class="font-extrabold text-stone-900">2. Créer un Nouveau Profil Sur Mesure (avec choix des onglets & sous-onglets)</div>';
-html += '<div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">';
-html += '<div><label class="block font-bold mb-1">Nom du profil à créer</label><input id="ca-acc-name" type="text" placeholder="Ex: Responsable Production / Renfort Vente" class="w-full rounded-lg border border-stone-300 bg-white p-2 font-semibold"></div>';
+html += '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">';
+html += '<div><label class="block font-bold mb-1">Nom interne du profil</label><input id="ca-acc-name" type="text" placeholder="Ex: Responsable Production / Admin 2" class="w-full rounded-lg border border-stone-300 bg-white p-2 font-semibold"></div>';
+html += '<div><label class="block font-bold mb-1">Texte affiché à la connexion</label><input id="ca-acc-login-label" type="text" placeholder="Ex: Aurélien RR / Admin" class="w-full rounded-lg border border-amber-400 bg-white p-2 font-bold text-stone-900"></div>';
 html += '<div><label class="block font-bold mb-1">Code d\'accès confidentiel (min. 4 car.)</label><input id="ca-acc-code" type="password" placeholder="Saisir le code" class="w-full rounded-lg border border-stone-300 bg-white p-2 font-mono"></div>';
 html += '<div><label class="block font-bold mb-1">Périmètre Boutiques</label><select id="ca-acc-scope" class="w-full rounded-lg border border-stone-300 bg-white p-2 font-semibold"><option value="ALL">Toutes les 9 boutiques</option><option value="SELECTED">Boutiques sélectionnées ci-dessous</option></select></div>';
 html += '</div>';
@@ -7124,6 +7127,11 @@ html += '<button type="button" id="ca-acc-create-btn" class="rounded-xl bg-amber
 html += '</div></div>';
 
 if (!Array.isArray(state.hiddenShops)) state.hiddenShops = [];
+const curDirLoginLabel = (state.directionLoginLabel && String(state.directionLoginLabel).trim()) ? String(state.directionLoginLabel).trim() : 'Aurélien RR';
+html += '<div class="rounded-xl bg-stone-50 border border-stone-300 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">';
+html += '<div><span class="font-extrabold text-stone-900">🪪 Texte de connexion Direction / Admin :</span> <span class="text-slate-500">Affiché dans la fenêtre de connexion</span></div>';
+html += '<div class="flex items-center gap-2"><input id="adm-dir-login-label-inp" type="text" value="' + esc(curDirLoginLabel) + '" placeholder="Aurélien RR" class="w-56 rounded-lg border border-amber-400 bg-white px-2.5 py-1.5 font-extrabold text-stone-900"><button type="button" id="adm-dir-login-label-btn" class="rounded-lg bg-stone-900 hover:bg-stone-800 text-white font-bold px-3 py-1.5">Enregistrer</button></div>';
+html += '</div>';
 html += '<div class="rounded-xl bg-amber-50/70 border border-amber-200 p-3 space-y-2 text-xs">';
 html += '<div class="font-extrabold text-amber-950">👁️ Profils préenregistrés visibles dans la fenêtre de connexion</div>';
 html += '<div class="flex flex-wrap gap-2">';
@@ -7142,7 +7150,8 @@ const accMain = Array.isArray(acc.tabs) ? acc.tabs : DEFAULT_SHOP_ALLOWED_MAIN;
 const accSub = Array.isArray(acc.subTabs) ? acc.subTabs : DEFAULT_SHOP_ALLOWED_SUB;
 html += '<div class="bg-stone-50 border border-stone-200 rounded-xl p-3 text-xs space-y-2">';
 html += '<div class="flex flex-wrap items-center justify-between gap-2">';
-html += '<div class="flex flex-wrap items-center gap-2"><span class="font-extrabold text-stone-900">' + esc(acc.name) + '</span> <span class="px-2 py-0.5 rounded-full text-[10px] ' + (isAct ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-slate-600') + '">' + (isAct ? 'Actif' : 'Désactivé') + '</span> <span class="text-slate-500">(' + esc(sTxt) + ')</span> <label class="inline-flex items-center gap-1 ml-2 font-bold text-indigo-900 cursor-pointer"><input type="checkbox" data-acc-edit-pmargin="' + esc(acc.id) + '"' + (acc.canProductDoughMargin ? ' checked' : '') + ' class="accent-indigo-700"><span>Marge pâte / pétrie</span></label><label class="inline-flex items-center gap-1 ml-2 font-bold text-amber-950 cursor-pointer"><input type="checkbox" data-acc-edit-rmcat="' + esc(acc.id) + '"' + (acc.canRawMaterialsCatalog ? ' checked' : '') + ' class="accent-amber-700"><span>Catalogue MP (+/-)</span></label></div>';
+const curAccLbl = (acc.loginLabel && String(acc.loginLabel).trim()) ? String(acc.loginLabel).trim() : acc.name;
+html += '<div class="flex flex-wrap items-center gap-2"><span class="font-extrabold text-stone-900">' + esc(acc.name) + '</span> <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-950 border border-amber-300 text-[10px] font-bold">Connexion : ' + esc(curAccLbl) + '</span> <input type="text" data-acc-edit-loginlbl="' + esc(acc.id) + '" value="' + esc(curAccLbl) + '" placeholder="Texte connexion" class="rounded border border-stone-300 bg-white px-2 py-0.5 text-[11px] font-semibold w-40"> <span class="px-2 py-0.5 rounded-full text-[10px] ' + (isAct ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-slate-600') + '">' + (isAct ? 'Actif' : 'Désactivé') + '</span> <span class="text-slate-500">(' + esc(sTxt) + ')</span> <label class="inline-flex items-center gap-1 ml-2 font-bold text-indigo-900 cursor-pointer"><input type="checkbox" data-acc-edit-pmargin="' + esc(acc.id) + '"' + (acc.canProductDoughMargin ? ' checked' : '') + ' class="accent-indigo-700"><span>Marge pâte / pétrie</span></label><label class="inline-flex items-center gap-1 ml-2 font-bold text-amber-950 cursor-pointer"><input type="checkbox" data-acc-edit-rmcat="' + esc(acc.id) + '"' + (acc.canRawMaterialsCatalog ? ' checked' : '') + ' class="accent-amber-700"><span>Catalogue MP (+/-)</span></label></div>';
 html += '<div class="flex items-center gap-1.5">';
 html += '<button type="button" data-toggle-acc="' + esc(acc.id) + '" class="rounded-lg bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold px-2.5 py-1">' + (isAct ? 'Désactiver' : 'Activer') + '</button>';
 html += '<button type="button" data-del-acc="' + esc(acc.id) + '" class="rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold px-2.5 py-1">Supprimer</button>';
@@ -7730,6 +7739,17 @@ pushCloudDelta('admin');
 showToast('🔑 Sous-onglet mis à jour pour ' + sid);
 };
 });
+container.querySelectorAll('[data-acc-edit-loginlbl]').forEach(function(inp) {
+inp.onchange = function() {
+const aid = inp.getAttribute('data-acc-edit-loginlbl');
+const acc = (state.customAccesses || []).find(function(x) { return x.id === aid; });
+if (!acc) return;
+acc.loginLabel = inp.value.trim() || acc.name;
+renderLoginProfileOptions();
+pushCloudDelta('catalog');
+showToast('🪪 Texte de connexion mis à jour pour ' + acc.name);
+};
+});
 container.querySelectorAll('[data-acc-edit-main]').forEach(function(cb) {
 cb.onchange = function() {
 const parts = cb.getAttribute('data-acc-edit-main').split(':');
@@ -7790,6 +7810,16 @@ pushCloudDelta('catalog');
 showToast('👁️ Liste de connexion mise à jour');
 };
 });
+const dirLblBtn = document.getElementById('adm-dir-login-label-btn');
+if (dirLblBtn) {
+dirLblBtn.onclick = function() {
+const v = (document.getElementById('adm-dir-login-label-inp').value || '').trim() || 'Aurélien RR';
+state.directionLoginLabel = v;
+renderLoginProfileOptions();
+pushCloudDelta('catalog');
+showToast('🪪 Texte de connexion Direction mis à jour : ' + v);
+};
+}
 document.getElementById('ca-acc-create-btn').onclick = function() {
 const nm = (document.getElementById('ca-acc-name').value || '').trim();
 const rawCode = (document.getElementById('ca-acc-code').value || '').trim();
@@ -7805,9 +7835,11 @@ const subTabs = [];
 container.querySelectorAll('.ca-acc-subtab-cb:checked').forEach(function(cb) { subTabs.push(cb.value); });
 if (!tabs.length) tabs.push('production');
 if (!subTabs.length) subTabs.push('forecast');
+const loginLbl = (document.getElementById('ca-acc-login-label') && document.getElementById('ca-acc-login-label').value || '').trim() || nm;
 const newAcc = {
 id: 'acc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
 name: nm,
+loginLabel: loginLbl,
 codeHash: hashSecret(rawCode, false),
 scope: scope,
 shopIds: shopIds,
