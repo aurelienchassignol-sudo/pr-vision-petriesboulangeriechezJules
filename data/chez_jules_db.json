@@ -4,7 +4,7 @@
     "cloudEnabled": true,
     "networkKey": ""
   },
-  "updatedAt": 1798708915703,
+  "updatedAt": 1798708929204,
   "caAlertSettings": {
     "minPct": -3,
     "maxPct": 5
@@ -20357,7 +20357,8 @@
   "locks": {
     "direction": {
       "deviceId": "pc_qp0rod29_mxioe5tc",
-      "ts": 0
+      "ts": 1798708930841,
+      "revokedAt": 0
     }
   },
   "levainFormula": {
@@ -22429,6 +22430,15 @@
     }
   ],
   "auditLog": [
+    {
+      "id": "aud_loc_1798708929236_ALL_NETWORK_lock",
+      "ts": 1798708929236,
+      "actor": "Admin / Direction",
+      "shopId": "ALL_NETWORK",
+      "tag": "lock",
+      "summary": "Admin / Direction — Connexion / Verrou",
+      "origin": "local"
+    },
     {
       "id": "aud_loc_1798708915735_ALL_NETWORK_unlock",
       "ts": 1798708915735,
