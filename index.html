@@ -779,6 +779,12 @@ window.addEventListener('error', function(e) {
 </div>
 </div>
 
+<div id="live-presence-bar" class="bg-stone-950/90 border-t border-stone-800 text-stone-200 px-3 sm:px-6 py-1 text-[10.5px] flex flex-wrap items-center gap-1.5">
+  <span class="font-extrabold text-emerald-400 shrink-0 mr-1">🟢 EN LIGNE (<span id="live-presence-count">0</span>) :</span>
+  <div id="live-presence-chips" class="flex flex-wrap items-center gap-1">
+    <span class="text-stone-400 italic">Détection en cours...</span>
+  </div>
+</div>
 <div id="live-change-ticker" class="hidden bg-amber-950/95 border-t border-amber-500/40 text-amber-100 px-3 sm:px-6 py-1.5 text-[11px] flex items-center justify-between gap-2">
   <div class="flex items-center gap-2 min-w-0">
     <span class="live-dot bg-emerald-400 shrink-0"></span>
@@ -2089,6 +2095,85 @@ function summarizeSnapshotDiff(prevState, nextState) {
   }
   return changes.length ? changes[0] : null;
 }
+const PRESENCE_TTL_MS = 22000;
+let lastPresenceBeatTs = 0;
+
+function getOnlineProfilesSummary() {
+  const now = Date.now();
+  const locks = (state && state.locks) ? state.locks : {};
+  const online = [];
+  Object.keys(locks).forEach(function(k) {
+    const lk = locks[k];
+    if (!lk || !lk.ts) return;
+    if ((now - Number(lk.ts)) < PRESENCE_TTL_MS && !(Number(lk.revokedAt) > Number(lk.ts))) {
+      let label = k;
+      let isDir = false;
+      if (k === 'direction') {
+        label = (state.directionLoginLabel && String(state.directionLoginLabel).trim()) ? String(state.directionLoginLabel).trim() : 'Direction';
+        isDir = true;
+      } else if (k.indexOf('custom_') === 0) {
+        const cid = k.slice(7);
+        const acc = (state.customAccesses || []).find(function(a) { return a && a.id === cid; });
+        label = acc ? (acc.loginLabel || acc.name) : 'Profil';
+      } else {
+        const sObj = SHOPS.find(function(s) { return s.id === k; });
+        label = sObj ? sObj.name.replace(/^Jules\s+/i, '') : k;
+      }
+      online.push({ key: k, label: label, isDir: isDir, ts: Number(lk.ts), isMe: (lk.deviceId === DEVICE_ID) });
+    }
+  });
+  online.sort(function(a, b) {
+    if (a.isDir !== b.isDir) return a.isDir ? -1 : 1;
+    return a.label.localeCompare(b.label);
+  });
+  return online;
+}
+
+function renderLivePresenceBar() {
+  const cntEl = document.getElementById('live-presence-count');
+  const chipsEl = document.getElementById('live-presence-chips');
+  if (!cntEl || !chipsEl) return;
+  const online = getOnlineProfilesSummary();
+  cntEl.textContent = String(online.length);
+  if (!online.length) {
+    chipsEl.innerHTML = '<span class="text-stone-400 italic">Aucune boutique connectée détectée</span>';
+    return;
+  }
+  chipsEl.innerHTML = online.map(function(o) {
+    const ago = Math.max(0, Math.round((Date.now() - o.ts) / 1000));
+    const cls = o.isDir
+      ? 'bg-amber-500/25 border border-amber-400/60 text-amber-200'
+      : (o.isMe ? 'bg-emerald-500/30 border border-emerald-400 text-emerald-100' : 'bg-emerald-900/60 border border-emerald-500/50 text-emerald-200');
+    return '<span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-bold ' + cls + '" title="Actif il y a ' + ago + 's">'
+      + '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>'
+      + esc(o.label) + (o.isMe ? ' (vous)' : '')
+      + '</span>';
+  }).join('');
+}
+
+function sendPresenceHeartbeat(forceNow) {
+  if (!session || !session.loggedIn || !session.role) return;
+  if (state.securitySettings && state.securitySettings.cloudEnabled === false) return;
+  const now = Date.now();
+  if (!forceNow && (now - lastPresenceBeatTs) < 8000) return;
+  lastPresenceBeatTs = now;
+  const lkKey = getActiveSessionLockKey();
+  if (!lkKey) return;
+  state.locks[lkKey] = { deviceId: DEVICE_ID, ts: now, revokedAt: 0 };
+  const sig = signCloudPayload(now, DEVICE_ID, session.activeShopId);
+  sendNtfyJsonPacket({
+    sender: DEVICE_ID,
+    tabSender: TAB_INSTANCE_ID,
+    ts: now,
+    sig: sig,
+    tag: 'presence',
+    type: 'CHEZ_JULES_PRESENCE',
+    lockKey: lkKey,
+    locks: (function() { var o = {}; o[lkKey] = state.locks[lkKey]; return o; })()
+  }).catch(function() {});
+  renderLivePresenceBar();
+}
+
 function renderLiveAuditTicker(latestEv) {
   ensureAuditState();
   const bar = document.getElementById('live-change-ticker');
@@ -3466,6 +3551,19 @@ return Promise.any(requests).then(function(res) {
 function applyIncomingCloudMessage(msg) {
 if (!msg || typeof msg !== 'object') return false;
 if (msg.tabSender && msg.tabSender === TAB_INSTANCE_ID) return false;
+if (msg.type === 'CHEZ_JULES_PRESENCE' && msg.locks) {
+  Object.keys(msg.locks).forEach(function(k) {
+    const inc = msg.locks[k];
+    const cur = state.locks[k];
+    if (!inc || typeof inc !== 'object') return;
+    const incTs = Number(inc.ts) || 0;
+    const curTs = (cur && Number(cur.ts)) || 0;
+    if (!cur || incTs >= curTs) state.locks[k] = inc;
+  });
+  renderLivePresenceBar();
+  return false;
+}
+
 if (!msg.tabSender && msg.sender === DEVICE_ID) return false;
 const expectedSig = signCloudPayload(msg.ts, msg.sender, msg.shopId);
 if (expectedSig && msg.sig !== expectedSig) return false;
@@ -3530,6 +3628,7 @@ state.locks[k] = inc;
 }
 });
 if (checkAndEnforceSessionRevocation()) return false;
+renderLivePresenceBar();
 }
 if (msg.caAlertSettings) {
 state.caAlertSettings = msg.caAlertSettings;
@@ -11917,6 +12016,8 @@ state.locks[lkKey] = { deviceId: DEVICE_ID, ts: Date.now(), revokedAt: 0 };
 }
 }
 }
+sendPresenceHeartbeat(false);
+renderLivePresenceBar();
 pollRtdbEventsFallback();
 pullCloudDeltas(false);
 }, 2500);
