@@ -849,6 +849,12 @@ const LEGACY_KEY  = 'chez_jules_portal_v2026_stable';
 const DEVICE_KEY  = 'chez_jules_device_id_v1';
 const GH_CONF_KEY = 'chez_jules_github_bridge_v1';
 const CLOUD_TOPIC = 'chez-jules-reseau-lyon-live-2026-v5';
+const CLOUD_TOPICS_POOL = [
+  'chez-jules-reseau-lyon-live-2026-v5',
+  'chez-jules-lyon-direct-b-2026',
+  'chez-jules-lyon-direct-c-2026'
+];
+let liveRelayStats = { sent: 0, recv: 0, lastOk: 0, lastErr: '', activeChannel: 'Direct Multi-Canal' };
 const IDB_NAME    = 'ChezJulesBackupsDB';
 const IDB_STORE   = 'midnight_backups';
 const memStorageFallback = {};
@@ -2525,23 +2531,26 @@ function pushFullLiveBroadcast(reasonTag) {
   const now = Date.now();
   if (now - lastFullLivePushTs < 400) return;
   lastFullLivePushTs = now;
-  const sig = signCloudPayload(now, DEVICE_ID, session.activeShopId || 'ALL_NETWORK');
-  const fullState = buildLightFullStateForLiveSync();
+  const sid = session.activeShopId || 'ALL_NETWORK';
+  const sig = signCloudPayload(now, DEVICE_ID, sid);
+  const compactShop = (sid !== 'ALL_NETWORK' && state.shops && state.shops[sid]) ? state.shops[sid] : null;
   const payload = {
     sender: DEVICE_ID,
     tabSender: TAB_INSTANCE_ID,
     ts: now,
     sig: sig,
-    tag: reasonTag || 'full_live',
-    type: 'CHEZ_JULES_FULL_LIVE',
-    actor: (session && session.role === 'direction') ? 'Admin / Direction' : getAuditActorLabel(session.activeShopId, reasonTag),
-    shopId: session.activeShopId || 'ALL_NETWORK',
-    auditLog: (state.auditLog || []).slice(0, 40),
-    fullState: fullState
+    tag: reasonTag || 'live_delta',
+    type: 'CHEZ_JULES_LIVE_DELTA',
+    actor: (session && session.role === 'direction') ? 'Admin / Direction' : getAuditActorLabel(sid, reasonTag),
+    shopId: sid,
+    shopData: compactShop,
+    sosList: (state.sosList || []).slice(0, 20),
+    engagements: (state.engagements || []).slice(0, 15),
+    auditLog: (state.auditLog || []).slice(0, 15)
   };
   sendNtfyJsonPacket(payload).then(function(res) {
     if (res && res.ok) {
-      setSyncIndicator(true, '📡 Live diffusé partout (' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ')');
+      setSyncIndicator(true, '📡 Live diffusé (' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ')');
     }
   }).catch(function() {
     setSyncIndicator(false, 'Cloud bloqué / hors ligne (Local actif)');
@@ -3430,9 +3439,27 @@ allowedSubTabs: rawShop.allowedSubTabs
 
 function sendNtfyJsonPacket(payloadObj) {
 const bodyStr = JSON.stringify(payloadObj);
-return fetch('https://ntfy.sh/' + getActiveCloudTopic(), {
-method: 'POST',
-body: bodyStr
+// Evite les paquets géants rejetés par ntfy.sh (limite ~4KB-300KB selon proxy)
+if (bodyStr.length > 260000) {
+  return Promise.resolve({ ok: false, skippedOversize: true });
+}
+const nk = (state.securitySettings && state.securitySettings.networkKey || '').trim();
+const topics = nk ? [getActiveCloudTopic()] : CLOUD_TOPICS_POOL;
+const requests = topics.map(function(tp) {
+  return fetch('https://ntfy.sh/' + tp, {
+    method: 'POST',
+    body: bodyStr
+  });
+});
+return Promise.any(requests).then(function(res) {
+  if (res && res.ok) {
+    liveRelayStats.sent++;
+    liveRelayStats.lastOk = Date.now();
+    liveRelayStats.lastErr = '';
+  }
+  return res;
+}).catch(function() {
+  return requests[0].catch(function() { return { ok: false }; });
 });
 }
 
@@ -3448,7 +3475,7 @@ let newAlertReceived = false;
 const auditMerged = mergeAuditEntries(msg.auditLog);
 if (auditMerged) changed = true;
 const prevSnap = JSON.parse(JSON.stringify(state));
-if (msg.type === 'CHEZ_JULES_FULL_LIVE' && msg.fullState && typeof msg.fullState === 'object' && msg.fullState.shops) {
+if (false && msg.type === 'CHEZ_JULES_FULL_LIVE' && msg.fullState && typeof msg.fullState === 'object' && msg.fullState.shops) {
   const incFullTs = Number(msg.fullState.updatedAt) || Number(msg.ts) || 0;
   const curFullTs = Number(state.updatedAt) || 0;
   if (incFullTs >= curFullTs) {
@@ -3850,7 +3877,7 @@ cloudEventSource = null;
 }
 cloudEventSourceTopic = topic;
 try {
-const es = new EventSource('https://ntfy.sh/' + topic + '/sse?since=2h');
+const es = new EventSource('https://ntfy.sh/' + topic + '/sse?since=6h');
 es.onopen = function() {
 setSyncIndicator(true, 'Flux Direct Temps Réel Connecté');
 };
@@ -3869,13 +3896,41 @@ cloudEventSource = es;
 } catch (e) {}
 }
 
+let extraStreamSources = [];
+function ensureBackupLiveStreams() {
+  if (!('EventSource' in window)) return;
+  const nk = (state.securitySettings && state.securitySettings.networkKey || '').trim();
+  if (nk) return;
+  const primary = getActiveCloudTopic();
+  const wanted = CLOUD_TOPICS_POOL.filter(function(t) { return t !== primary; });
+  if (extraStreamSources.length === wanted.length) return;
+  extraStreamSources.forEach(function(s) { try { s.close(); } catch (e) {} });
+  extraStreamSources = wanted.map(function(tp) {
+    try {
+      const es2 = new EventSource('https://ntfy.sh/' + tp + '/sse?since=6h');
+      es2.onmessage = function(ev) {
+        if (!ev || !ev.data) return;
+        try { handleRawNtfyEnvelope(JSON.parse(ev.data)); } catch (ignore) {}
+      };
+      return es2;
+    } catch (e) { return null; }
+  }).filter(Boolean);
+}
+
 function pullCloudDeltas(manual) {
 if (state.securitySettings && state.securitySettings.cloudEnabled === false) {
 setSyncIndicator(false, 'Synchro Cloud coupée (Local sécurisé)');
 return;
 }
 ensureCloudLiveStream();
-fetch('https://ntfy.sh/' + getActiveCloudTopic() + '/json?poll=1&since=12h', { cache: 'no-store' })
+ensureBackupLiveStreams();
+const nk = (state.securitySettings && state.securitySettings.networkKey || '').trim();
+const topics = nk ? [getActiveCloudTopic()] : CLOUD_TOPICS_POOL;
+Promise.all(topics.map(function(tp) {
+  return fetch('https://ntfy.sh/' + tp + '/json?poll=1&since=12h', { cache: 'no-store' })
+    .then(function(r) { return r.ok ? r.text() : ''; })
+    .catch(function() { return ''; });
+})).then(function(arr) { return arr.join('\n'); })
 .then(function(res) { return res.text(); })
 .then(function(text) {
 let anyApplied = false;
