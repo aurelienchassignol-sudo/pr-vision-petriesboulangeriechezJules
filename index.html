@@ -3832,6 +3832,167 @@ showToast('🚨 Nouvelle Alerte CA Objectif reçue d\'une boutique !', 'error');
 return changed;
 }
 
+
+// ===== RELAIS /api/live (MEME ORIGINE VERCEL — PRESENCE SERVEUR + DELTAS) =====
+let apiLiveSinceServerTs = 0;
+let apiLiveOnlineList = [];
+let apiLiveInFlight = false;
+let apiLiveLastBeatTs = 0;
+
+function getCurrentPresenceDescriptor() {
+  if (!session || !session.loggedIn || !session.role) return null;
+  const lkKey = getActiveSessionLockKey();
+  if (!lkKey) return null;
+  let label = lkKey;
+  let isDir = false;
+  if (session.role === 'direction') {
+    label = (state.directionLoginLabel && String(state.directionLoginLabel).trim()) ? String(state.directionLoginLabel).trim() : 'Direction';
+    isDir = true;
+  } else if (session.role === 'custom' && session.customAccessId) {
+    const acc = (state.customAccesses || []).find(function(a) { return a && a.id === session.customAccessId; });
+    label = acc ? (acc.loginLabel || acc.name) : 'Profil';
+  } else {
+    const sObj = SHOPS.find(function(s) { return s.id === session.role; });
+    label = sObj ? sObj.name.replace(/^Jules\s+/i, '') : session.role;
+  }
+  return { key: lkKey, label: label, isDir: isDir, shopId: session.activeShopId || '' };
+}
+
+function renderApiPresenceChips() {
+  const cntEl = document.getElementById('live-presence-count');
+  const chipsEl = document.getElementById('live-presence-chips');
+  if (!cntEl || !chipsEl) return;
+  const list = (apiLiveOnlineList && apiLiveOnlineList.length) ? apiLiveOnlineList : getOnlineProfilesSummary();
+  cntEl.textContent = String(list.length);
+  if (!list.length) {
+    chipsEl.innerHTML = '<span class="text-stone-400 italic">Aucune boutique connectée détectée</span>';
+    return;
+  }
+  chipsEl.innerHTML = list.map(function(o) {
+    const isMe = (o.deviceId && o.deviceId === DEVICE_ID) || !!o.isMe;
+    const ageSec = Math.max(0, Math.round((o.ageMs !== undefined ? o.ageMs : (Date.now() - (o.ts || Date.now()))) / 1000));
+    const cls = o.isDir
+      ? 'bg-amber-500/25 border border-amber-400/60 text-amber-200'
+      : (isMe ? 'bg-emerald-500/30 border border-emerald-400 text-emerald-100' : 'bg-emerald-900/60 border border-emerald-500/50 text-emerald-200');
+    return '<span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-bold ' + cls + '" title="Actif il y a ' + ageSec + 's">'
+      + '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>'
+      + esc(o.label) + (isMe ? ' (vous)' : '')
+      + '</span>';
+  }).join('');
+}
+
+function applyApiLiveEvent(ev) {
+  if (!ev || typeof ev !== 'object') return;
+  if (ev.tabSender && ev.tabSender === TAB_INSTANCE_ID) return;
+  if (ev.id && processedCloudEventIds[ev.id]) return;
+  if (ev.id) processedCloudEventIds[ev.id] = true;
+  const msg = Object.assign({
+    sender: ev.sender,
+    tabSender: ev.tabSender,
+    ts: ev.serverTs || Date.now(),
+    tag: ev.tag || 'sync',
+    shopId: ev.shopId || 'ALL_NETWORK',
+    actor: ev.actor || 'Réseau'
+  }, ev.payload || {});
+  if (msg.shopDelta && !msg.shopData) {
+    // applyIncomingCloudMessage handles shopDelta natively
+  }
+  applyIncomingCloudMessage(msg);
+}
+
+function postApiLiveDelta(tag, payloadObj, actorLabel, summaryTxt) {
+  if (state.securitySettings && state.securitySettings.cloudEnabled === false) return;
+  const desc = getCurrentPresenceDescriptor();
+  const body = {
+    id: 'api_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+    kind: 'delta',
+    deviceId: DEVICE_ID,
+    tabId: TAB_INSTANCE_ID,
+    actor: actorLabel || (desc ? desc.label : 'Réseau'),
+    shopId: session.activeShopId || 'ALL_NETWORK',
+    tag: tag || 'sync',
+    summary: summaryTxt || describeAuditTag(tag, null),
+    presence: desc,
+    payload: payloadObj || {}
+  };
+  fetch('/api/live', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  }).then(function(r) { return r.ok ? r.json() : null; })
+    .then(function(data) {
+      if (data && Array.isArray(data.online)) {
+        apiLiveOnlineList = data.online;
+        renderApiPresenceChips();
+      }
+      if (data && data.serverTs) apiLiveSinceServerTs = Math.max(apiLiveSinceServerTs, Number(data.serverTs));
+    }).catch(function() {});
+}
+
+function pollApiLive(forceBeat) {
+  if (state.securitySettings && state.securitySettings.cloudEnabled === false) return;
+  if (apiLiveInFlight) return;
+  const desc = getCurrentPresenceDescriptor();
+  const now = Date.now();
+  const needBeat = !!desc && (forceBeat || (now - apiLiveLastBeatTs) >= 7000);
+
+  if (needBeat) {
+    apiLiveLastBeatTs = now;
+    apiLiveInFlight = true;
+    fetch('/api/live', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        kind: 'heartbeat',
+        deviceId: DEVICE_ID,
+        tabId: TAB_INSTANCE_ID,
+        presence: desc
+      })
+    }).then(function(r) { return r.ok ? r.json() : null; })
+      .then(function(data) {
+        if (data && Array.isArray(data.online)) {
+          apiLiveOnlineList = data.online;
+          renderApiPresenceChips();
+        }
+      }).catch(function() {})
+      .finally(function() {
+        apiLiveInFlight = false;
+        fetchApiLiveEvents();
+      });
+    return;
+  }
+  fetchApiLiveEvents();
+}
+
+function fetchApiLiveEvents() {
+  fetch('/api/live?since=' + encodeURIComponent(String(apiLiveSinceServerTs || 0)), { cache: 'no-store' })
+    .then(function(r) { return r.ok ? r.json() : null; })
+    .then(function(data) {
+      if (!data || !data.ok) return;
+      if (Array.isArray(data.online)) {
+        apiLiveOnlineList = data.online;
+        renderApiPresenceChips();
+      }
+      if (Array.isArray(data.events) && data.events.length) {
+        data.events.forEach(function(ev) { applyApiLiveEvent(ev); });
+      }
+      if (data.serverTs) apiLiveSinceServerTs = Math.max(apiLiveSinceServerTs, Number(data.serverTs));
+    }).catch(function() {});
+}
+
+function notifyApiLiveLogout() {
+  const desc = getCurrentPresenceDescriptor();
+  if (!desc) return;
+  const payload = JSON.stringify({ kind: 'leave', key: desc.key, deviceId: DEVICE_ID, tabId: TAB_INSTANCE_ID });
+  try {
+    if (navigator.sendBeacon) {
+      navigator.sendBeacon('/api/live', new Blob([payload], { type: 'application/json' }));
+      return;
+    }
+  } catch (e) {}
+  fetch('/api/live', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, keepalive: true }).catch(function() {});
+}
+
 function pushCloudDelta(tag) {
 if (cloudPushTimer) { clearTimeout(cloudPushTimer); cloudPushTimer = null; }
 saveLocal(false);
@@ -3907,6 +4068,15 @@ return;
 }
 
 const shopDelta = buildCompactShopDelta(session.activeShopId);
+postApiLiveDelta(tag || 'sync', {
+  shopDelta: shopDelta,
+  sosList: tag === 'sos' ? state.sosList.slice(0, 25) : undefined,
+  madStaffList: tag === 'sos' ? (state.madStaffList || []).slice(0, 30) : undefined,
+  engagements: (tag === 'commitments' || tag === 'catalog') ? (state.engagements || []) : undefined,
+  caAlertsLog: tag === 'ca_alert' ? state.caAlertsLog.slice(0, 10) : undefined,
+  auditLog: (state.auditLog || []).slice(0, 20)
+}, localActor, localActor + ' — ' + describeAuditTag(tag, null));
+
 const payload = {
 sender: DEVICE_ID,
 tabSender: TAB_INSTANCE_ID,
@@ -4669,6 +4839,7 @@ updateBackupFooterLabel();
 persistActiveSession();
 renderLiveAuditTicker();
 pushCloudDelta('lock');
+pollApiLive(true);
 switchTab(targetSub);
 }
 function getActiveSessionLockKey() {
@@ -4696,6 +4867,7 @@ function logoutSession() {
 try { window.sessionStorage.removeItem(SESSION_PERSIST_KEY); } catch (ignore) {}
 if (session.role && state.locks[session.role] && state.locks[session.role].deviceId === DEVICE_ID) {
 state.locks[session.role] = { deviceId: DEVICE_ID, ts: 0 };
+notifyApiLiveLogout();
 pushCloudDelta('unlock');
 }
 session.loggedIn = false;
@@ -12016,8 +12188,9 @@ state.locks[lkKey] = { deviceId: DEVICE_ID, ts: Date.now(), revokedAt: 0 };
 }
 }
 }
-sendPresenceHeartbeat(false);
-renderLivePresenceBar();
+pollApiLive(false);
+renderApiPresenceChips();
+renderApiPresenceChips();
 pollRtdbEventsFallback();
 pullCloudDeltas(false);
 }, 2500);
