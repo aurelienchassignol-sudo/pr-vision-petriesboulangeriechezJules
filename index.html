@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://ntfy.sh https://api.github.com https://previsionspetriesboulangeriechezjul.vercel.app https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; object-src 'none'; base-uri 'none'; form-action 'none';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://ntfy.sh https://api.github.com https://previsionspetriesboulangeriechezjul.vercel.app object-src 'none'; base-uri 'none'; form-action 'none';">
 <meta name="referrer" content="no-referrer">
 <title>Chez Jules — Portail Unifié Réseau & Production (9 Boutiques • v8)</title>
 <style>
@@ -2206,14 +2206,7 @@ let rtdbActiveUrl = '';
 let rtdbPendingRefresh = false;
 
 function getRtdbUrl() {
-  let u = HARDCODED_RTDB_URL || '';
-  if (!u) {
-    try { u = safeStorage.getItem(RTDB_CONF_KEY) || ''; } catch (e) {}
-  }
-  if (!u && state && state.securitySettings && state.securitySettings.rtdbUrl) {
-    u = state.securitySettings.rtdbUrl;
-  }
-  return String(u || '').trim().replace(/\/+$/, '');
+  return ''; // Mode 100% Direct intégré (sans base de données Firebase)
 }
 
 function saveRtdbUrl(rawUrl) {
@@ -3857,7 +3850,7 @@ cloudEventSource = null;
 }
 cloudEventSourceTopic = topic;
 try {
-const es = new EventSource('https://ntfy.sh/' + topic + '/sse?since=30m');
+const es = new EventSource('https://ntfy.sh/' + topic + '/sse?since=2h');
 es.onopen = function() {
 setSyncIndicator(true, 'Flux Direct Temps Réel Connecté');
 };
@@ -3882,7 +3875,7 @@ setSyncIndicator(false, 'Synchro Cloud coupée (Local sécurisé)');
 return;
 }
 ensureCloudLiveStream();
-fetch('https://ntfy.sh/' + getActiveCloudTopic() + '/json?poll=1&since=2h', { cache: 'no-store' })
+fetch('https://ntfy.sh/' + getActiveCloudTopic() + '/json?poll=1&since=12h', { cache: 'no-store' })
 .then(function(res) { return res.text(); })
 .then(function(text) {
 let anyApplied = false;
@@ -8316,20 +8309,12 @@ html += '<input id="sec-net-key" type="password" value="' + esc(secCfg.networkKe
 html += '<button type="button" id="sec-save-key-btn" class="rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold px-3 py-1.5">Signer Canal</button>';
 html += '<button type="button" id="sec-toggle-cloud-btn" class="rounded-lg font-bold px-3 py-1.5 ' + (secCfg.cloudEnabled !== false ? 'bg-emerald-700 text-white' : 'bg-rose-700 text-white') + '">' + (secCfg.cloudEnabled !== false ? '☁️ Cloud ON' : '🔒 Cloud OFF (100% Local)') + '</button>';
 html += '</div></div>';
-html += '<div class="bg-emerald-950 text-white rounded-2xl border-2 border-emerald-500 shadow-sm p-4 space-y-2.5 text-xs">';
+html += '<div class="bg-emerald-950 text-white rounded-2xl border-2 border-emerald-500 shadow-sm p-4 space-y-2 text-xs">';
 html += '<div class="flex flex-wrap items-center justify-between gap-2">';
-html += '<div><div class="font-extrabold text-sm text-emerald-300">⚡ Temps Réel Firebase Realtime Database (Live 9 Boutiques)</div>';
-html += '<div class="text-emerald-100/80 mt-0.5">Collez l\'URL de votre base Firebase RTDB (ex: https://votre-projet-default-rtdb.europe-west1.firebasedatabase.app). Double canal : flux SSE instantané + secours polling toutes les 2,5 s.</div></div>';
-html += '<span id="rtdb-admin-status-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ' + (getRtdbUrl() ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-stone-950') + '">' + (getRtdbUrl() ? '✅ URL configurée' : '⏳ Non configurée') + '</span>';
-html += '</div>';
-html += '<div class="flex flex-wrap items-center gap-2">';
-html += '<input id="adm-rtdb-url-inp" type="url" value="' + esc(getRtdbUrl()) + '" placeholder="https://votre-base-default-rtdb.europe-west1.firebasedatabase.app" class="flex-1 min-w-[260px] rounded-lg bg-stone-900 border border-emerald-400/60 text-white px-3 py-2 font-mono text-xs">';
-html += '<button type="button" id="adm-rtdb-save-btn" class="rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3.5 py-2">💾 Enregistrer</button>';
-html += '<button type="button" id="adm-rtdb-test-btn" class="rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold px-3.5 py-2">🧪 Tester</button>';
-html += '<button type="button" id="adm-rtdb-syncnow-btn" class="rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold px-3.5 py-2">🔄 Pousser l\'état complet</button>';
-html += '</div>';
-html += '<div id="adm-rtdb-diag" class="text-[11px] text-emerald-200/90">Astuce : créez une base en mode test dans Firebase Console → Realtime Database, puis collez l\'URL ci-dessus.</div>';
-html += '</div>';
+html += '<div><div class="font-extrabold text-sm text-emerald-300">📡 Synchronisation EN DIRECT Intégrée (Sans Base de Données)</div>';
+html += '<div class="text-emerald-100/85 mt-0.5">Toutes les modifications (prévisions, pétries, farines, engagements, SOS, MAD) sont diffusées en direct entre les 9 boutiques et la Direction via le canal temps réel intégré (SSE + polling secours + BroadcastChannel inter-onglets). Aucune configuration Firebase requise.</div></div>';
+html += '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-600 text-white">✅ Actif automatiquement</span>';
+html += '</div></div>';
 html += '<div class="bg-white rounded-2xl border-2 border-rose-200 shadow-sm p-4 space-y-3">';
 html += '<div class="flex flex-wrap items-center justify-between gap-3">';
 html += '<div><h2 class="font-extrabold text-base text-stone-900 flex items-center gap-2">🚨 Centre d\'Alertes CA Objectif (Direction)</h2>';
