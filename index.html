@@ -3931,7 +3931,6 @@ Promise.all(topics.map(function(tp) {
     .then(function(r) { return r.ok ? r.text() : ''; })
     .catch(function() { return ''; });
 })).then(function(arr) { return arr.join('\n'); })
-.then(function(res) { return res.text(); })
 .then(function(text) {
 let anyApplied = false;
 if (text) {
